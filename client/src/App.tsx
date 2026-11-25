@@ -6,7 +6,6 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import PublicInfo from "./pages/PublicInfo";
-import Workspace from "./pages/Workspace";
 
 function Router() {
   return (
@@ -23,13 +22,6 @@ function Router() {
       <Route path="/contact" component={PublicInfo} />
       <Route path="/login" component={PublicInfo} />
       <Route path="/register-academy" component={PublicInfo} />
-      <Route path="/academy" component={Workspace} />
-      <Route path="/organizer" component={Workspace} />
-      <Route path="/organizer/review" component={Workspace} />
-      <Route path="/tournaments" component={Workspace} />
-      <Route path="/players" component={Workspace} />
-      <Route path="/organizer/fixtures" component={Workspace} />
-      <Route path="/resources" component={Workspace} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
