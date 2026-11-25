@@ -51,7 +51,7 @@ const cases = [
 ];
 
 function BrandMark() {
-  return <Link href="/" className="brand-link"><span className="brand-symbol" aria-hidden="true"><span /></span><span className="brand-wordmark"><strong>FOOTBALL</strong><small>ACADEMY NETWORK · KENYA</small></span></Link>;
+  return <Link href="/" className="brand-link"><span className="brand-symbol" aria-hidden="true"><span /></span><span className="brand-wordmark"><strong>KILELE</strong><small>CHALLENGE CUP · KENYA</small></span></Link>;
 }
 
 function StatusBadge({ children, tone = "gray" }: { children: React.ReactNode; tone?: string }) {

@@ -23,7 +23,7 @@ function BrandMark() {
   return (
     <div className="brand-lockup">
       <span className="brand-symbol" aria-hidden="true"><span /></span>
-      <span className="brand-wordmark"><strong>FOOTBALL</strong><small>ACADEMY NETWORK · KENYA</small></span>
+      <span className="brand-wordmark"><strong>KILELE</strong><small>CHALLENGE CUP · KENYA</small></span>
     </div>
   );
 }
@@ -111,7 +111,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="site-footer"><BrandMark /><span>Football only · Kenya-wide academy focus</span><span>Working title — final name to be provided</span></footer>
+      <footer className="site-footer"><BrandMark /><span>Football only · Kenya-wide academy focus</span><span>Kilele Challenge Cup · system preview</span></footer>
     </div>
   );
 }
