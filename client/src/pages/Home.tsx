@@ -28,7 +28,7 @@ function SiteHeader() {
         <Link href="/fixtures">Fixtures</Link>
         <Link href="/results">Results</Link>
       </nav>
-      <div className="header-actions"><Link href="/announcements" className="button button-dark button-small">Official updates <ArrowRight size={15} /></Link></div>
+      <div className="header-actions"><Link href="/login" className="button button-dark button-small">Coach login <ArrowRight size={15} /></Link></div>
     </header>
   );
 }
@@ -78,7 +78,8 @@ export default function Home() {
             <h1>Kilele<br />Challenge Cup</h1>
             <p className="hero-description">A football tournament platform being built for academies across Kenya. Find official tournament information, categories, fixtures and results in one place.</p>
             <div className="hero-actions">
-              <Link href="/football#overview" className="button button-light">Explore football tournament <ArrowRight size={17} /></Link>
+              <Link href="/register-academy" className="button button-light">Start academy registration <ArrowRight size={17} /></Link>
+              <Link href="/login" className="hero-text-link">Coach login</Link>
               <Link href="/football#categories" className="hero-text-link">KES 15,000 per category</Link>
             </div>
             <p className="hero-note"><ShieldCheck size={17} />Account access and team registration will open when the full system is ready.</p>
