@@ -107,6 +107,15 @@ const pages: Record<string, InfoPage> = {
     points: ["Verified organizer contacts", "No invented support details", "Private matters handled through authorized channels"],
     icon: MapPin,
   },
+  "/registration": {
+    eyebrow: "FOOTBALL TEAM REGISTRATION",
+    title: "Academy registration is not open yet.",
+    description: "Kilele is planned for academy/team entry. The entry fee is KES 15,000 per category, and late entry will cost more. Exact age categories, team caps, deadlines and the late-entry surcharge have not yet been published.",
+    emptyTitle: "Registration information only",
+    emptyText: "This page does not create an academy account or collect a team application. Player records, birth certificates, photos, uploads, OCR and payments are not active.",
+    points: ["KES 15,000 for each category entered", "Late-entry surcharge not yet published", "No live M-Pesa or payment collection"],
+    icon: FileCheck2,
+  },
   "/login": {
     eyebrow: "ACCOUNT ACCESS",
     title: "Account access is not open.",
@@ -132,7 +141,7 @@ function BrandMark() {
 }
 
 function SiteHeader() {
-  return <header className="site-header"><Link href="/" className="brand-link"><BrandMark /></Link><nav className="site-nav" aria-label="Public navigation"><Link href="/about">About</Link><Link href="/categories">Categories</Link><Link href="/academies">Academies</Link><Link href="/fixtures">Fixtures</Link><Link href="/results">Results</Link></nav><div className="header-actions"><Link href="/announcements" className="button button-dark button-small">Official updates <ArrowRight size={15} /></Link></div></header>;
+  return <header className="site-header"><Link href="/" className="brand-link"><BrandMark /></Link><nav className="site-nav" aria-label="Public navigation"><Link href="/football#overview">Football</Link><Link href="/football#categories">Categories</Link><Link href="/academies">Academies</Link><Link href="/fixtures">Fixtures</Link><Link href="/results">Results</Link></nav><div className="header-actions"><Link href="/announcements" className="button button-dark button-small">Official updates <ArrowRight size={15} /></Link></div></header>;
 }
 
 function RecordList({ records }: { records: PublicRecord[] }) {

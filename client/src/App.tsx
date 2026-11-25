@@ -4,6 +4,7 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import Football from "./pages/Football";
 import Home from "./pages/Home";
 import PublicInfo from "./pages/PublicInfo";
 
@@ -11,6 +12,8 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/football" component={Football} />
+      <Route path="/registration" component={PublicInfo} />
       <Route path="/about" component={PublicInfo} />
       <Route path="/categories" component={PublicInfo} />
       <Route path="/academies" component={PublicInfo} />

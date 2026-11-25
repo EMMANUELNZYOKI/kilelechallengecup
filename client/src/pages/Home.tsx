@@ -22,8 +22,8 @@ function SiteHeader() {
     <header className="site-header">
       <Link href="/" className="brand-link"><BrandMark /></Link>
       <nav className="site-nav" aria-label="Main navigation">
-        <Link href="/about">About</Link>
-        <Link href="/categories">Categories</Link>
+        <Link href="/football#overview">Football</Link>
+        <Link href="/football#categories">Categories</Link>
         <Link href="/academies">Academies</Link>
         <Link href="/fixtures">Fixtures</Link>
         <Link href="/results">Results</Link>
@@ -78,8 +78,8 @@ export default function Home() {
             <h1>Kilele<br />Challenge Cup</h1>
             <p className="hero-description">A football tournament platform being built for academies across Kenya. Find official tournament information, categories, fixtures and results in one place.</p>
             <div className="hero-actions">
-              <a href="#official-events" className="button button-light">View tournament information <ArrowRight size={17} /></a>
-              <Link href="/about" className="hero-text-link">About the competition</Link>
+              <Link href="/football#overview" className="button button-light">Explore football tournament <ArrowRight size={17} /></Link>
+              <Link href="/football#categories" className="hero-text-link">KES 15,000 per category</Link>
             </div>
             <p className="hero-note"><ShieldCheck size={17} />Account access and team registration will open when the full system is ready.</p>
           </div>
@@ -87,7 +87,7 @@ export default function Home() {
         </section>
 
         <section className="intro-strip" aria-label="Platform scope">
-          <span>Football only</span><span>Kenya-wide academy focus</span><span>Published records only</span>
+          <span>Football only</span><span>Kenya-wide academy focus</span><span>KES 15,000 per category</span><span>Published records only</span>
         </section>
 
         <section className="section tournaments-section" id="official-events">
@@ -105,7 +105,7 @@ export default function Home() {
                   {!dateRange(edition) && !edition.primary_venue && <span>Dates and venue have not been published</span>}
                 </div>
                 {edition.summary && <p className="edition-summary">{edition.summary}</p>}
-                <Link href="/categories" className="card-link">View categories <ArrowRight size={15} /></Link>
+                <Link href="/football#categories" className="card-link">View categories <ArrowRight size={15} /></Link>
               </article>
             )) : (
               <div className="public-event-state" role={editionState.status === "error" ? "alert" : "status"}>
