@@ -7,6 +7,7 @@
 - [ ] Complete the public-facing Kilele Challenge Cup portal for football academies across Kenya.
 - [ ] Add real football event information, registration guidance, and published fixtures and standings when organizers provide official event details. Do not invent dates, fees, sponsors, or official information; keep illustrative content clearly marked as demo/sample.
 - [ ] Roadmap pages include About, Categories, Academies, Fixtures, Results, Standings, Match Centre, Announcements, Contact, Login, and Register Academy. Public data must come only from approved records; unconfigured sections must show honest empty states.
+- [x] Connect public editions, categories, approved academy profiles, published fixtures, approved published results, and announcements to the connected Supabase project using a checked-in migration, explicit select-only grants, and RLS policies. Public pages show loading, error, and empty states and never substitute invented records; public clients have no write access.
 
 ## Organizer tournament operations
 - [ ] Build organizer tools to create tournaments, divisions, age rules and cutoff dates, schedules, fixtures, results, and standings.

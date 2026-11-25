@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import {
   ArrowDownRight,
@@ -13,11 +14,12 @@ import {
   Trophy,
   UsersRound,
 } from "lucide-react";
+import { getPublishedEditions, type PublicEdition } from "@/lib/public-data";
 
-const sampleTournaments = [
-  { name: "Academy Cup · sample listing", region: "Kenya-wide", age: "Age groups set by organizer", state: "DEMO" },
-  { name: "County Football Series · sample listing", region: "County-based", age: "Rules shown before registration", state: "DEMO" },
-];
+type EditionState =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "success"; editions: PublicEdition[] };
 
 function BrandMark() {
   return (
@@ -28,7 +30,35 @@ function BrandMark() {
   );
 }
 
+function formatDate(value: string | null): string | null {
+  if (!value) return null;
+  const date = new Date(value.length === 10 ? `${value}T12:00:00` : value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("en-KE", { day: "numeric", month: "short", year: "numeric" }).format(date);
+}
+
+function dateRange(edition: PublicEdition): string | null {
+  const start = formatDate(edition.start_date);
+  const end = formatDate(edition.end_date);
+  if (start && end) return start === end ? start : `${start} – ${end}`;
+  return start ?? end;
+}
+
 export default function Home() {
+  const [editionState, setEditionState] = useState<EditionState>({ status: "loading" });
+
+  useEffect(() => {
+    let active = true;
+    getPublishedEditions()
+      .then((editions) => {
+        if (active) setEditionState({ status: "success", editions });
+      })
+      .catch(() => {
+        if (active) setEditionState({ status: "error" });
+      });
+    return () => { active = false; };
+  }, []);
+
   return (
     <div className="portal-shell">
       <header className="site-header">
@@ -85,18 +115,35 @@ export default function Home() {
         <section className="section tournaments-section" id="tournaments">
           <div className="section-heading">
             <div><div className="eyebrow dark-eyebrow"><span className="eyebrow-line" /> FIND YOUR NEXT FIXTURE</div><h2>One place for the<br /><em>football calendar.</em></h2></div>
-            <p>Discover events, check age categories and requirements, then follow fixtures and standings from a single tournament page.</p>
+            <p>Discover officially published events, check age categories and requirements, then follow fixtures and results from a single tournament page.</p>
           </div>
-          <div className="tournament-grid">
-            {sampleTournaments.map((tournament, index) => (
-              <article className="tournament-card" key={tournament.name}>
-                <div className={`tournament-card-top tone-${index}`}><span className="event-category">FOOTBALL · SAMPLE EVENT</span><span className="event-mark">0{index + 1}</span></div>
-                <div className="tournament-card-content"><div className="event-title-row"><h3>{tournament.name}</h3><span className="demo-badge">{tournament.state}</span></div><div className="event-meta"><span><MapPin size={14} />{tournament.region}</span><span><UsersRound size={14} />{tournament.age}</span></div><Link href="/tournaments" className="card-link">View tournament structure <ArrowRight size={16} /></Link></div>
+          <div className="tournament-grid" aria-live="polite">
+            {editionState.status === "success" && editionState.editions.length > 0 ? (
+              editionState.editions.map((edition, index) => (
+                <article className="tournament-card" key={edition.id}>
+                  <div className={`tournament-card-top tone-${index % 2}`}><span className="event-category">FOOTBALL · PUBLISHED EDITION</span><span className="event-mark">{String(index + 1).padStart(2, "0")}</span></div>
+                  <div className="tournament-card-content">
+                    <div className="event-title-row"><h3>{edition.name}</h3>{edition.season_label && <span className="demo-badge">{edition.season_label}</span>}</div>
+                    <div className="event-meta">
+                      {dateRange(edition) && <span><CalendarDays size={14} />{dateRange(edition)}</span>}
+                      {edition.primary_venue && <span><MapPin size={14} />{edition.primary_venue}</span>}
+                      {!dateRange(edition) && !edition.primary_venue && <span>Dates and venue not published</span>}
+                    </div>
+                    {edition.summary && <p className="edition-summary">{edition.summary}</p>}
+                    <Link href="/categories" className="card-link">View published categories <ArrowRight size={16} /></Link>
+                  </div>
+                </article>
+              ))
+            ) : (
+              <article className="public-event-state" role={editionState.status === "error" ? "alert" : "status"}>
+                <span className="mini-label">SUPABASE · PUBLISHED PUBLIC CONTENT</span>
+                <h3>{editionState.status === "loading" ? "Checking published editions" : editionState.status === "error" ? "Published editions are unavailable" : "No tournament editions published yet"}</h3>
+                <p>{editionState.status === "loading" ? "Loading approved public tournament details." : editionState.status === "error" ? "Public records could not be loaded. No sample events are shown as a fallback." : "Official tournament editions will appear here after an organizer publishes them."}</p>
               </article>
-            ))}
+            )}
             <article className="create-event-card"><div className="create-event-icon"><Trophy size={22} /></div><span className="mini-label">FOR TOURNAMENT ORGANIZERS</span><h3>Run your next event with a clearer process.</h3><p>Set age rules, publish fixtures, and review player eligibility with one connected workflow.</p><Link href="/organizer" className="button button-outline">Explore organizer tools <ArrowRight size={16} /></Link></article>
           </div>
-          <div className="sample-disclaimer"><span className="sample-dot" /> Sample content only. No real tournament dates, entries, or player records are published in this preview.</div>
+          <div className="sample-disclaimer"><span className="sample-dot" /> Only published public records appear here; no synthetic event listings are substituted.</div>
         </section>
 
         <section className="age-section" id="age-checks">

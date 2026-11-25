@@ -141,6 +141,19 @@ button:not(:disabled), a[href] { cursor: pointer; }
 .empty-state-copy h2 { margin: 6px 0; color: #213d2d; font-size: 17px; letter-spacing: -.035em; }
 .empty-state-copy p { max-width: 680px; margin: 0; color: #758279; font-size: 10px; line-height: 1.65; }
 .empty-state-panel .button { min-height: 37px; padding: 0 11px; font-size: 9px; white-space: nowrap; }
+.public-record-list { display: flex; flex-direction: column; gap: 10px; }
+.public-record-card { padding: 19px 21px; border: 1px solid #e2e9df; border-radius: 7px; background: #fff; box-shadow: 0 5px 18px rgba(31,64,42,.035); }
+.public-record-copy h2 { margin: 6px 0 0; color: #213d2d; font-size: 16px; letter-spacing: -.035em; }
+.public-record-copy .mini-label { display: block; line-height: 1.5; }
+.public-record-body { margin: 9px 0 0; color: #65756a; font-size: 10px; line-height: 1.7; white-space: pre-wrap; }
+.public-record-details { display: flex; flex-wrap: wrap; gap: 7px 15px; margin-top: 12px; color: #718078; font-size: 9px; }
+.public-record-details span { display: inline-flex; align-items: center; }
+.public-data-message { display: flex; flex-direction: column; gap: 6px; padding: 19px 21px; border: 1px solid #e2e9df; border-radius: 7px; color: #52685a; background: #fff; font-size: 10px; line-height: 1.6; }
+.public-data-error { border-color: #f0d8d1; color: #8b4a3f; background: #fff9f7; }
+.public-event-state { min-height: 100%; padding: 20px; border: 1px solid #e1e8dd; border-radius: 7px; background: #fff; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+.public-event-state h3 { margin: 9px 0 5px; color: #213d2d; font-size: 14px; }
+.public-event-state p { margin: 0; color: #718078; font-size: 10px; line-height: 1.65; }
+.edition-summary { margin: -4px 0 14px; color: #6f7f74; font-size: 10px; line-height: 1.6; }
 .info-principles { margin-top: 38px; }
 .principle-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
 .principle-card { min-height: 90px; padding: 15px; border: 1px solid #e4eae2; background: #f9faf7; border-radius: 6px; }
@@ -157,6 +170,8 @@ button:not(:disabled), a[href] { cursor: pointer; }
   .empty-state-icon { width: 40px; height: 40px; }
   .empty-state-copy { flex-basis: calc(100% - 55px); }
   .empty-state-panel .button { margin-left: 52px; }
+  .public-record-card { padding: 16px; }
+  .public-data-message { padding: 16px; }
   .principle-grid { grid-template-columns: 1fr; gap: 8px; }
   .principle-card { min-height: 65px; }
 }
