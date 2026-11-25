@@ -34,13 +34,15 @@ export default function Home() {
       <header className="site-header">
         <Link href="/" className="brand-link"><BrandMark /></Link>
         <nav className="site-nav" aria-label="Main navigation">
-          <a href="#tournaments">Tournaments</a>
-          <a href="#age-checks">Age checks</a>
-          <a href="#how-it-works">How it works</a>
+          <Link href="/about">About</Link>
+          <Link href="/categories">Categories</Link>
+          <Link href="/academies">Academies</Link>
+          <Link href="/fixtures">Fixtures</Link>
         </nav>
         <div className="header-actions">
           <span className="preview-chip"><span className="status-dot" /> PLATFORM PREVIEW</span>
-          <Link href="/academy" className="button button-dark button-small">Academy sign in <ArrowRight size={15} /></Link>
+          <Link href="/login" className="text-link header-login">Login</Link>
+          <Link href="/register-academy" className="button button-dark button-small">Register academy <ArrowRight size={15} /></Link>
         </div>
       </header>
 
@@ -111,7 +113,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="site-footer"><BrandMark /><span>Football only · Kenya-wide academy focus</span><span>Kilele Challenge Cup · system preview</span></footer>
+      <footer className="site-footer"><BrandMark /><span>Football only · Kenya-wide academy focus</span><span>Kilele Challenge Cup · system preview</span><Link href="/results">Results</Link><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Announcements</Link><Link href="/contact">Contact</Link></footer>
     </div>
   );
 }
