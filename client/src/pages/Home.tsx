@@ -78,7 +78,7 @@ export default function Home() {
             <h1>Kilele<br />Challenge Cup</h1>
             <p className="hero-description">A football tournament platform being built for academies across Kenya. Find official tournament information, categories, fixtures and results in one place.</p>
             <div className="hero-actions">
-              <Link href="/register-academy" className="button button-light">Start academy registration <ArrowRight size={17} /></Link>
+              <Link href="/register-academy" className="button button-tangerine">Start academy registration <ArrowRight size={17} /></Link>
               <Link href="/login" className="hero-text-link">Coach login</Link>
               <Link href="/football#categories" className="hero-text-link">KES 15,000 per category</Link>
             </div>
