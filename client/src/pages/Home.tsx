@@ -1,25 +1,117 @@
-import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
-import { Streamdown } from 'streamdown';
+import { Link } from "wouter";
+import {
+  ArrowDownRight,
+  ArrowRight,
+  BadgeCheck,
+  CalendarDays,
+  ChevronRight,
+  ClipboardCheck,
+  FileCheck2,
+  LockKeyhole,
+  MapPin,
+  ShieldCheck,
+  Trophy,
+  UsersRound,
+} from "lucide-react";
 
-/**
- * All content in this page are only for example, replace with your own feature implementation
- * When building pages, remember your instructions in Frontend Workflow, Frontend Best Practices, Design Guide and Common Pitfalls
- */
-export default function Home() {
-  // If theme is switchable in App.tsx, we can implement theme toggling like this:
-  // const { theme, toggleTheme } = useTheme();
+const sampleTournaments = [
+  { name: "Academy Cup · sample listing", region: "Kenya-wide", age: "Age groups set by organizer", state: "DEMO" },
+  { name: "County Football Series · sample listing", region: "County-based", age: "Rules shown before registration", state: "DEMO" },
+];
 
+function BrandMark() {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="brand-lockup">
+      <span className="brand-symbol" aria-hidden="true"><span /></span>
+      <span className="brand-wordmark"><strong>FOOTBALL</strong><small>ACADEMY NETWORK · KENYA</small></span>
+    </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <div className="portal-shell">
+      <header className="site-header">
+        <Link href="/" className="brand-link"><BrandMark /></Link>
+        <nav className="site-nav" aria-label="Main navigation">
+          <a href="#tournaments">Tournaments</a>
+          <a href="#age-checks">Age checks</a>
+          <a href="#how-it-works">How it works</a>
+        </nav>
+        <div className="header-actions">
+          <span className="preview-chip"><span className="status-dot" /> PLATFORM PREVIEW</span>
+          <Link href="/academy" className="button button-dark button-small">Academy sign in <ArrowRight size={15} /></Link>
+        </div>
+      </header>
+
       <main>
-        {/* Example: lucide-react for icons */}
-        <Loader2 className="animate-spin" />
-        Example Page
-        {/* Example: Streamdown for markdown rendering */}
-        <Streamdown>Any **markdown** content</Streamdown>
-        <Button variant="default">Example Button</Button>
+        <section className="hero-section">
+          <div className="hero-copy">
+            <div className="eyebrow"><span className="eyebrow-line" /> BUILT FOR KENYA'S FOOTBALL ACADEMIES</div>
+            <h1>Fair age groups<br /><em>start with clear records.</em></h1>
+            <p className="hero-description">A football tournament platform for academies, organizers and young players. Manage events and rosters in one place, with a careful age-review process before match day.</p>
+            <div className="hero-actions">
+              <a href="#tournaments" className="button button-lime">Explore tournaments <ArrowRight size={17} /></a>
+              <Link href="/organizer" className="text-link">Organizer workspace <ArrowDownRight size={16} /></Link>
+            </div>
+            <div className="hero-note"><ShieldCheck size={17} /><span>Document data is handled as private child information—not a public profile.</span></div>
+          </div>
+
+          <div className="hero-art" aria-label="Illustration of the age review process">
+            <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" />
+            <div className="pitch-mark pitch-center" /><div className="pitch-mark pitch-box" />
+            <div className="hero-stamp"><span>01</span><strong>ONE GAME.<br />FAIR RULES.</strong></div>
+            <div className="verification-card">
+              <div className="verification-card-top"><span className="icon-square"><FileCheck2 size={18} /></span><span className="mini-label">AGE REVIEW · PREVIEW</span><span className="sample-pill">SAMPLE</span></div>
+              <div className="verification-rule" />
+              <div className="verification-label">Tournament cutoff date</div>
+              <div className="verification-value">Set by the organizer</div>
+              <div className="verification-result"><span className="result-icon"><BadgeCheck size={17} /></span><span><b>Human review stays in control</b><small>Extracted details are suggestions, not proof.</small></span><ChevronRight size={15} className="result-arrow" /></div>
+            </div>
+            <div className="hero-side-note"><span className="side-note-line" /> RECORDS IN. FAIR PLAY OUT.</div>
+          </div>
+          <div className="hero-bottomline"><span>01 / ACADEMY TOURNAMENTS</span><span>02 / PLAYER ROSTERS</span><span>03 / AGE ELIGIBILITY REVIEW</span></div>
+        </section>
+
+        <section className="trust-strip" aria-label="Platform features">
+          <div><ShieldCheck size={19} /><span>Private player records</span></div>
+          <div><CalendarDays size={19} /><span>Clear tournament rules</span></div>
+          <div><ClipboardCheck size={19} /><span>People decide edge cases</span></div>
+          <div><MapPin size={19} /><span>Built for academies across Kenya</span></div>
+        </section>
+
+        <section className="section tournaments-section" id="tournaments">
+          <div className="section-heading">
+            <div><div className="eyebrow dark-eyebrow"><span className="eyebrow-line" /> FIND YOUR NEXT FIXTURE</div><h2>One place for the<br /><em>football calendar.</em></h2></div>
+            <p>Discover events, check age categories and requirements, then follow fixtures and standings from a single tournament page.</p>
+          </div>
+          <div className="tournament-grid">
+            {sampleTournaments.map((tournament, index) => (
+              <article className="tournament-card" key={tournament.name}>
+                <div className={`tournament-card-top tone-${index}`}><span className="event-category">FOOTBALL · SAMPLE EVENT</span><span className="event-mark">0{index + 1}</span></div>
+                <div className="tournament-card-content"><div className="event-title-row"><h3>{tournament.name}</h3><span className="demo-badge">{tournament.state}</span></div><div className="event-meta"><span><MapPin size={14} />{tournament.region}</span><span><UsersRound size={14} />{tournament.age}</span></div><Link href="/tournaments" className="card-link">View tournament structure <ArrowRight size={16} /></Link></div>
+              </article>
+            ))}
+            <article className="create-event-card"><div className="create-event-icon"><Trophy size={22} /></div><span className="mini-label">FOR TOURNAMENT ORGANIZERS</span><h3>Run your next event with a clearer process.</h3><p>Set age rules, publish fixtures, and review player eligibility with one connected workflow.</p><Link href="/organizer" className="button button-outline">Explore organizer tools <ArrowRight size={16} /></Link></article>
+          </div>
+          <div className="sample-disclaimer"><span className="sample-dot" /> Sample content only. No real tournament dates, entries, or player records are published in this preview.</div>
+        </section>
+
+        <section className="age-section" id="age-checks">
+          <div className="age-copy"><div className="eyebrow"><span className="eyebrow-line" /> AGE ASSURANCE, WITH HUMAN OVERSIGHT</div><h2>Catch mismatches.<br /><em>Don't outsource judgment.</em></h2><p>When an academy submits a player's record, the system can read candidate details from the certificate and calculate age against the tournament's cutoff date. Anything unclear or outside the rules is sent to an authorized organizer for review.</p><Link href="/organizer/review" className="button button-lime">See the review workspace <ArrowRight size={17} /></Link></div>
+          <div className="age-steps" id="how-it-works">
+            <div className="age-step"><span className="step-number">01</span><span className="step-icon"><UsersRound size={19} /></span><div><h3>Academy submits a roster</h3><p>Player and guardian details are collected only for an event-related purpose.</p></div></div>
+            <div className="age-step"><span className="step-number">02</span><span className="step-icon"><FileCheck2 size={19} /></span><div><h3>System suggests the DOB</h3><p>Text extraction can assist data entry. The calculated age uses the event's published cutoff date.</p></div></div>
+            <div className="age-step"><span className="step-number">03</span><span className="step-icon"><ShieldCheck size={19} /></span><div><h3>Organizer resolves exceptions</h3><p>A person checks the source record and records the decision. OCR alone never proves authenticity.</p></div></div>
+          </div>
+        </section>
+
+        <section className="privacy-band">
+          <div className="privacy-icon"><LockKeyhole size={22} /></div><div><span className="mini-label">CHILD-DATA SAFEGUARD</span><h2>Birth certificates aren't public profiles.</h2><p>Real document uploads are disabled in this preview. The production workflow needs private storage, role checks, clear guardian-consent and retention rules, and a human review path.</p></div><Link href="/resources" className="text-link">Read the approach <ArrowRight size={16} /></Link>
+        </section>
       </main>
+
+      <footer className="site-footer"><BrandMark /><span>Football only · Kenya-wide academy focus</span><span>Working title — final name to be provided</span></footer>
     </div>
   );
 }
