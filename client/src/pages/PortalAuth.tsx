@@ -222,11 +222,11 @@ export default function PortalAuthPage() {
 
   async function signOut() { await supabase.auth.signOut(); setApplications([]); setRoles([]); setSession(null); }
 
-  const isFullScreenAdmin = portal === "administration" && session && canReview;
+  const isFullScreenAdmin = Boolean(portal === "administration" && session && hasPortalRole);
 
   return <div className="portal-shell"><header className={`site-header${isFullScreenAdmin ? " admin-dashboard-chrome" : ""}`}><Link href="/portals" className="back-link"><ArrowLeft size={15} /> All portals</Link><span className="portal-auth-brand">Kilele Challenge Cup</span></header>
     <main className={`portal-auth-main${isFullScreenAdmin ? " admin-fullscreen-host" : ""}`}>
-      <section className="portal-auth-heading"><span className="portal-detail-icon">{portal === "academy" ? <Building2 size={23} /> : <ShieldCheck size={23} />}</span><p className="eyebrow dark-eyebrow">SECURE PORTAL ACCESS</p><h1>{portalNames[portal]}</h1><p>{portal === "academy" ? "Register an academy account, submit organization details and monitor its approval." : portal === "administration" ? "Administrator access is assigned by the system owner. Public registration cannot grant an admin role." : "Match Official accounts are invited by an administrator and limited to assigned matches."}</p></section>
+      {!isFullScreenAdmin && <section className="portal-auth-heading"><span className="portal-detail-icon">{portal === "academy" ? <Building2 size={23} /> : <ShieldCheck size={23} />}</span><p className="eyebrow dark-eyebrow">{portalNames[portal]}</p><h1>{portal === "administration" ? "Sign in to continue" : portalNames[portal]}</h1><p>{portal === "academy" ? "Register an academy account, submit organization details and monitor its approval." : portal === "administration" ? "Use your administrator account to open the operations dashboard." : "Match Official accounts are invited by an administrator and limited to assigned matches."}</p></section>}
       {loading ? <div className="portal-auth-card" role="status">Checking your secure session…</div> : !session ? <section className="portal-auth-card">
         <div className="portal-auth-tabs"><button type="button" className={mode === "signin" ? "active" : ""} onClick={() => { setMode("signin"); setError(""); }}>Sign in</button>{portal === "academy" && <button type="button" className={mode === "signup" ? "active" : ""} onClick={() => { setMode("signup"); setError(""); }}>Create academy account</button>}</div>
         <form className="portal-form" onSubmit={handleAuth}>
@@ -238,12 +238,14 @@ export default function PortalAuthPage() {
           {mode === "signin" && <button type="button" className="portal-text-button" onClick={() => { setMode("reset"); setError(""); }}>Forgot password?</button>}
           {mode !== "signin" && <button type="button" className="portal-text-button" onClick={() => { setMode("signin"); setError(""); }}>Back to sign in</button>}
         </form>
-        {portal !== "academy" && <p className="portal-auth-footnote">No self-registration is available for this role. Ask the system owner to provision authorized access.</p>}
-      </section> : portal === "administration" && canReview ? <SuperAdminDashboard
+        {portal !== "academy" && <p className="portal-auth-footnote">Sign in with an authorized account to continue.</p>}
+      </section> : portal === "administration" && hasPortalRole ? <SuperAdminDashboard
         email={session.user.email ?? ""}
+        roleLabel={canReview ? "Super Admin" : "Tournament Admin"}
         stats={adminStats}
         applications={applications}
         activities={activities}
+        fixtures={fixtures}
         busy={busy}
         onReview={(application, status) => void review(application, status)}
         onSignOut={() => void signOut()}

@@ -11,17 +11,42 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  RefreshCw,
   Search,
   Settings,
   ShieldCheck,
   Trophy,
   UserRound,
-  Users,
   WalletCards,
+  Users,
+  X,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
-type ReviewStatus = "under_review" | "approved" | "rejected" | "more_information_required";
+export type ReviewStatus =
+  | "under_review"
+  | "approved"
+  | "rejected"
+  | "more_information_required";
+export type AdminSection =
+  | "dashboard"
+  | "tournament-management"
+  | "academy-management"
+  | "team-management"
+  | "player-management"
+  | "player-verification"
+  | "payments-finance"
+  | "competition-management"
+  | "fixtures-scheduling"
+  | "match-officials"
+  | "match-management"
+  | "standings-statistics"
+  | "user-role-management"
+  | "notifications-communication"
+  | "news-announcements"
+  | "reports-exports"
+  | "audit-logs"
+  | "system-settings";
 
 export type AdminStats = {
   applications: number;
@@ -56,47 +81,320 @@ export type AdminActivity = {
   kind: "notification" | "audit";
 };
 
+export type AdminFixture = {
+  id: string;
+  kickoff_at: string | null;
+  venue: string | null;
+  match_status: string;
+};
+
 export type SuperAdminDashboardProps = {
   email: string;
+  roleLabel?: string;
   stats: AdminStats;
   applications: AdminApplication[];
   activities: AdminActivity[];
+  fixtures: AdminFixture[];
   busy: boolean;
   onReview: (application: AdminApplication, status: ReviewStatus) => void;
   onSignOut: () => void;
   onRefresh: () => void;
 };
 
-const navItems: Array<{ label: string; icon: typeof LayoutDashboard; count?: keyof AdminStats }> = [
-  { label: "Dashboard", icon: LayoutDashboard },
-  { label: "Tournament Management", icon: Trophy },
-  { label: "Academy Management", icon: Building2, count: "pendingApplications" },
-  { label: "Team Management", icon: Users, count: "teamSubmissions" },
-  { label: "Player Management", icon: UserRound },
-  { label: "Player Verification", icon: ShieldCheck },
-  { label: "Payments & Finance", icon: WalletCards },
-  { label: "Competition Management", icon: ClipboardCheck },
-  { label: "Fixtures & Scheduling", icon: CalendarDays },
-  { label: "Match Officials", icon: ShieldCheck },
-  { label: "Match Management", icon: Activity },
-  { label: "Standings & Statistics", icon: FileText },
+type NavItem = {
+  id: AdminSection;
+  label: string;
+  icon: typeof LayoutDashboard;
+  count?: keyof AdminStats;
+};
+
+type ModuleDefinition = {
+  eyebrow: string;
+  title: string;
+  description: string;
+  icon: typeof LayoutDashboard;
+  metricLabel: string;
+  metric: (stats: AdminStats) => number;
+  emptyTitle: string;
+  emptyBody: string;
+};
+
+const navItems: NavItem[] = [
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "tournament-management", label: "Tournament Management", icon: Trophy },
+  {
+    id: "academy-management",
+    label: "Academy Management",
+    icon: Building2,
+    count: "pendingApplications",
+  },
+  {
+    id: "team-management",
+    label: "Team Management",
+    icon: Users,
+    count: "teamSubmissions",
+  },
+  { id: "player-management", label: "Player Management", icon: UserRound },
+  {
+    id: "player-verification",
+    label: "Player Verification",
+    icon: ShieldCheck,
+  },
+  { id: "payments-finance", label: "Payments & Finance", icon: WalletCards },
+  {
+    id: "competition-management",
+    label: "Competition Management",
+    icon: ClipboardCheck,
+  },
+  {
+    id: "fixtures-scheduling",
+    label: "Fixtures & Scheduling",
+    icon: CalendarDays,
+  },
+  { id: "match-officials", label: "Match Officials", icon: ShieldCheck },
+  { id: "match-management", label: "Match Management", icon: Activity },
+  {
+    id: "standings-statistics",
+    label: "Standings & Statistics",
+    icon: FileText,
+  },
 ];
 
-const platformItems: Array<{ label: string; icon: typeof LayoutDashboard }> = [
-  { label: "User & Role Management", icon: Users },
-  { label: "Notifications & Communication", icon: Bell },
-  { label: "News & Announcements", icon: FileText },
-  { label: "Reports & Exports", icon: ClipboardCheck },
-  { label: "Audit Logs", icon: Activity },
-  { label: "System Settings", icon: Settings },
+const platformItems: NavItem[] = [
+  { id: "user-role-management", label: "User & Role Management", icon: Users },
+  {
+    id: "notifications-communication",
+    label: "Notifications & Communication",
+    icon: Bell,
+  },
+  { id: "news-announcements", label: "News & Announcements", icon: FileText },
+  { id: "reports-exports", label: "Reports & Exports", icon: ClipboardCheck },
+  { id: "audit-logs", label: "Audit Logs", icon: Activity },
+  { id: "system-settings", label: "System Settings", icon: Settings },
 ];
+
+const moduleDefinitions: Record<
+  Exclude<AdminSection, "dashboard">,
+  ModuleDefinition
+> = {
+  "tournament-management": {
+    eyebrow: "TOURNAMENT CONTROL",
+    title: "Tournament Management",
+    description:
+      "Configure editions, categories, deadlines, venues and tournament rules from one workspace.",
+    icon: Trophy,
+    metricLabel: "Configured records",
+    metric: () => 0,
+    emptyTitle: "No tournament configuration records yet",
+    emptyBody:
+      "Create or connect an edition before publishing tournament settings. This view will use configured data only.",
+  },
+  "academy-management": {
+    eyebrow: "ORGANIZATION WORKFLOW",
+    title: "Academy Management",
+    description:
+      "Review organization applications and keep approved academy records in one operational queue.",
+    icon: Building2,
+    metricLabel: "Applications",
+    metric: stats => stats.applications,
+    emptyTitle: "No academy applications",
+    emptyBody:
+      "New applications will appear here when an academy submits the onboarding form.",
+  },
+  "team-management": {
+    eyebrow: "TEAM OPERATIONS",
+    title: "Team Management",
+    description:
+      "Track team submissions, category entries and team approval work without leaving the administration portal.",
+    icon: Users,
+    metricLabel: "Pending submissions",
+    metric: stats => stats.teamSubmissions,
+    emptyTitle: "No team submissions",
+    emptyBody:
+      "Team category entries will appear here when approved academies submit teams.",
+  },
+  "player-management": {
+    eyebrow: "PLAYER OPERATIONS",
+    title: "Player Management",
+    description:
+      "Prepare the player registration workspace for authorized roster and player record management.",
+    icon: UserRound,
+    metricLabel: "Registered players",
+    metric: () => 0,
+    emptyTitle: "No player records",
+    emptyBody:
+      "Player records are not available yet. Once player registration is enabled, this module will show scoped rosters here.",
+  },
+  "player-verification": {
+    eyebrow: "SAFEGUARDING QUEUE",
+    title: "Player Verification",
+    description:
+      "Review verification work and keep eligibility decisions separate from general player administration.",
+    icon: ShieldCheck,
+    metricLabel: "Awaiting verification",
+    metric: () => 0,
+    emptyTitle: "Verification queue is clear",
+    emptyBody:
+      "No player verification records are available. Child records and documents remain private and are never fabricated.",
+  },
+  "payments-finance": {
+    eyebrow: "FINANCE CONTROL",
+    title: "Payments & Finance",
+    description:
+      "Monitor configured fees, payment status and finance records with role-appropriate visibility.",
+    icon: WalletCards,
+    metricLabel: "Finance records",
+    metric: () => 0,
+    emptyTitle: "No finance records",
+    emptyBody:
+      "Payment records will appear after finance workflows are configured. Uploaded screenshots are never treated as proof of payment.",
+  },
+  "competition-management": {
+    eyebrow: "COMPETITION SETUP",
+    title: "Competition Management",
+    description:
+      "Manage competition formats, groups, qualification paths and category participation rules.",
+    icon: ClipboardCheck,
+    metricLabel: "Competitions",
+    metric: () => 0,
+    emptyTitle: "No competitions configured",
+    emptyBody:
+      "Competition records will appear after an edition and its format are configured.",
+  },
+  "fixtures-scheduling": {
+    eyebrow: "MATCH CALENDAR",
+    title: "Fixtures & Scheduling",
+    description:
+      "Review scheduled matches and keep venue, kickoff and match status information in sync.",
+    icon: CalendarDays,
+    metricLabel: "Fixtures",
+    metric: stats => stats.fixtures,
+    emptyTitle: "No fixtures scheduled",
+    emptyBody:
+      "Fixtures will appear here when competition scheduling creates real match records.",
+  },
+  "match-officials": {
+    eyebrow: "OFFICIALS DESK",
+    title: "Match Officials",
+    description:
+      "Manage authorized official invitations and match assignments from the administration workspace.",
+    icon: ShieldCheck,
+    metricLabel: "Assigned fixtures",
+    metric: stats => stats.fixtures,
+    emptyTitle: "No official assignments",
+    emptyBody:
+      "Official assignments will appear when authorized administrators create them for a fixture.",
+  },
+  "match-management": {
+    eyebrow: "MATCH CENTRE",
+    title: "Match Management",
+    description:
+      "Monitor match lifecycle, approved results, incidents and controlled correction workflows.",
+    icon: Activity,
+    metricLabel: "Scheduled matches",
+    metric: stats => stats.fixtures,
+    emptyTitle: "No match operations yet",
+    emptyBody:
+      "Match operations will appear when real fixtures and authorized officials are assigned.",
+  },
+  "standings-statistics": {
+    eyebrow: "PERFORMANCE DATA",
+    title: "Standings & Statistics",
+    description:
+      "Review standings and statistics derived from approved match results only.",
+    icon: FileText,
+    metricLabel: "Approved results",
+    metric: () => 0,
+    emptyTitle: "No approved results",
+    emptyBody:
+      "Standings and statistics will populate from approved results. No scores or rankings are invented here.",
+  },
+  "user-role-management": {
+    eyebrow: "ACCESS CONTROL",
+    title: "User & Role Management",
+    description:
+      "Keep administrator, academy, coach and official access assignments scoped to the right records.",
+    icon: Users,
+    metricLabel: "Role records",
+    metric: () => 0,
+    emptyTitle: "No role changes to review",
+    emptyBody:
+      "Role assignments are managed through the secured authorization layer and will appear here when records exist.",
+  },
+  "notifications-communication": {
+    eyebrow: "COMMUNICATIONS",
+    title: "Notifications & Communication",
+    description:
+      "Review system notices and communication events sent to authorized tournament participants.",
+    icon: Bell,
+    metricLabel: "Recent events",
+    metric: stats => stats.pendingApplications,
+    emptyTitle: "No notification events",
+    emptyBody:
+      "Notifications will appear as real application and tournament events are recorded.",
+  },
+  "news-announcements": {
+    eyebrow: "PUBLISHED CONTENT",
+    title: "News & Announcements",
+    description:
+      "Prepare organizer announcements and publish only approved tournament information.",
+    icon: FileText,
+    metricLabel: "Published items",
+    metric: () => 0,
+    emptyTitle: "No announcements",
+    emptyBody:
+      "No news or announcements have been configured. Public content remains empty until an organizer publishes it.",
+  },
+  "reports-exports": {
+    eyebrow: "REPORTING",
+    title: "Reports & Exports",
+    description:
+      "Open authorized reporting tools for registration, fixtures, results, performance and finance data.",
+    icon: ClipboardCheck,
+    metricLabel: "Available reports",
+    metric: () => 0,
+    emptyTitle: "No reports generated",
+    emptyBody:
+      "Reports and exports will be available once the corresponding database-backed records exist.",
+  },
+  "audit-logs": {
+    eyebrow: "ACCOUNTABILITY",
+    title: "Audit Logs",
+    description:
+      "Inspect privileged actions and keep a reliable history of operational changes.",
+    icon: Activity,
+    metricLabel: "Recent audit events",
+    metric: stats => stats.applications,
+    emptyTitle: "No audit events",
+    emptyBody:
+      "Audit events will appear as administrators perform tracked actions.",
+  },
+  "system-settings": {
+    eyebrow: "PLATFORM CONFIGURATION",
+    title: "System Settings",
+    description:
+      "Review platform health and configuration entry points without exposing protected credentials.",
+    icon: Settings,
+    metricLabel: "Configuration areas",
+    metric: () => 0,
+    emptyTitle: "No settings changes pending",
+    emptyBody:
+      "System settings are ready for configured tournament values. Secrets and privileged configuration stay server-side.",
+  },
+};
 
 function formatDate(value: string) {
-  return new Date(value).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" });
+  return new Date(value).toLocaleString("en-KE", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 }
 
 function relativeTime(value: string) {
-  const seconds = Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 1000));
+  const seconds = Math.max(
+    0,
+    Math.round((Date.now() - new Date(value).getTime()) / 1000)
+  );
   if (seconds < 60) return `${seconds}s ago`;
   if (seconds < 3600) return `${Math.round(seconds / 60)}m ago`;
   if (seconds < 86400) return `${Math.round(seconds / 3600)}h ago`;
@@ -104,66 +402,902 @@ function relativeTime(value: string) {
 }
 
 function statusLabel(status: string) {
-  return status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+  return status
+    .replaceAll("_", " ")
+    .replace(/\b\w/g, letter => letter.toUpperCase());
 }
 
-function StatCard({ label, value, detail, icon, tone }: { label: string; value: string | number; detail: string; icon: ReactNode; tone: string }) {
-  return <article className={`admin-stat-card ${tone}`}><span className="admin-stat-icon">{icon}</span><div><strong>{value}</strong><b>{label}</b><small>{detail}</small></div></article>;
-}
-
-function SectionHeading({ eyebrow, title, action }: { eyebrow: string; title: string; action?: ReactNode }) {
-  return <div className="admin-section-title"><div><span>{eyebrow}</span><h2>{title}</h2></div>{action}</div>;
-}
-
-export default function SuperAdminDashboard({ email, stats, applications, activities, busy, onReview, onSignOut, onRefresh }: SuperAdminDashboardProps) {
-  const pendingApplications = applications.filter((application) => !["approved", "rejected"].includes(application.status));
-  return <div className="super-admin-shell">
-    <aside className="super-admin-sidebar">
-      <div className="super-admin-brand"><div className="super-admin-mark"><Trophy size={30} /></div><div><strong>KILELE</strong><b>CHALLENGE CUP</b><small>Dream · Develop · Excel</small></div></div>
-      <div className="super-admin-sidebar-scroll">
-        <nav className="super-admin-nav" aria-label="Super Admin navigation">
-          <span className="super-admin-nav-label">MAIN MANAGEMENT</span>
-          {navItems.map((item, index) => {
-            const Icon = item.icon;
-            const isActive = index === 0;
-            const count = item.count ? stats[item.count] : 0;
-            return <button type="button" key={item.label} className={`super-admin-nav-item${isActive ? " active" : ""}`} onClick={isActive ? onRefresh : undefined}><Icon size={16} /><span>{item.label}</span>{count ? <em>{count}</em> : null}</button>;
-          })}
-          <span className="super-admin-nav-label platform-label">PLATFORM MANAGEMENT</span>
-          {platformItems.map((item) => { const Icon = item.icon; return <button type="button" key={item.label} className="super-admin-nav-item"><Icon size={16} /><span>{item.label}</span></button>; })}
-        </nav>
+function StatCard({
+  label,
+  value,
+  detail,
+  icon,
+  tone,
+}: {
+  label: string;
+  value: string | number;
+  detail: string;
+  icon: ReactNode;
+  tone: string;
+}) {
+  return (
+    <article className={`admin-stat-card ${tone}`}>
+      <span className="admin-stat-icon">{icon}</span>
+      <div>
+        <strong>{value}</strong>
+        <b>{label}</b>
+        <small>{detail}</small>
       </div>
-      <button type="button" className="super-admin-logout" onClick={onSignOut}><LogOut size={17} /> Logout</button>
-    </aside>
+    </article>
+  );
+}
 
-    <div className="super-admin-main">
-      <header className="super-admin-topbar"><button type="button" className="super-admin-mobile-menu" aria-label="Open navigation"><Menu size={20} /></button><label className="super-admin-search"><Search size={17} /><input placeholder="Search across the platform..." aria-label="Search across the platform" /></label><div className="super-admin-top-actions"><button type="button" className="super-admin-season"><CalendarDays size={16} /> Kilele Challenge Cup 2027 <ChevronRight size={14} /></button><span className="super-admin-live"><i /> Live</span><button type="button" className="super-admin-icon-button" aria-label="Notifications"><Bell size={18} /><em>{stats.pendingApplications || ""}</em></button><div className="super-admin-user"><span>{email.slice(0, 1).toUpperCase()}</span><div><strong>Super Admin</strong><small>Administrator</small></div><ChevronRight size={13} /></div></div></header>
-
-      <main className="super-admin-content">
-        <section className="super-admin-hero"><div className="super-admin-hero-copy"><span className="super-admin-kicker">KILELE CHALLENGE CUP · OPERATIONS CONTROL</span><h1>Welcome back,<br /><strong>Super Administrator.</strong></h1><p>Here&apos;s what&apos;s happening across the tournament system.</p><div className="super-admin-hero-meta"><span><Trophy size={15} /> Kilele Challenge Cup 2027</span><span className="hero-status"><i /> Registration open</span><span><CalendarDays size={15} /> Live system data</span></div></div><div className="super-admin-hero-art"><span>BUILDING<br /><strong>FUTURE CHAMPIONS</strong></span></div></section>
-
-        <section className="super-admin-stat-grid" aria-label="Tournament overview">
-          <StatCard label="Academies" value={stats.academies} detail="Approved academy records" icon={<Building2 size={24} />} tone="blue" />
-          <StatCard label="Teams" value={stats.teams} detail="Registered teams" icon={<Users size={24} />} tone="green" />
-          <StatCard label="Applications" value={stats.applications} detail="All submitted applications" icon={<ClipboardCheck size={24} />} tone="purple" />
-          <StatCard label="Fixtures" value={stats.fixtures} detail="Scheduled match records" icon={<CalendarDays size={24} />} tone="orange" />
-          <StatCard label="Team submissions" value={stats.teamSubmissions} detail="Pending review entries" icon={<WalletCards size={24} />} tone="teal" />
-          <StatCard label="Pending approvals" value={stats.pendingApplications} detail="Require your attention" icon={<AlertTriangle size={24} />} tone="indigo" />
-        </section>
-
-        <section className="super-admin-dashboard-grid">
-          <article className="super-admin-panel applications-panel"><SectionHeading eyebrow="WORKFLOW QUEUE" title="Academy applications" action={<span className="admin-count-pill">{pendingApplications.length} pending</span>} />
-            {pendingApplications.length === 0 ? <div className="admin-empty"><CheckCircle2 size={24} /><strong>All application queues are clear</strong><p>New applications will appear here as soon as an academy submits one.</p></div> : <div className="admin-application-table admin-large-table"><div className="admin-table-header"><span>Academy name</span><span>Location</span><span>Submitted</span><span>Status</span><span>Action</span></div>{pendingApplications.slice(0, 8).map((application) => <div className="admin-table-row" key={application.id}><div><strong>{application.organization_name}</strong><small>{application.application_reference} · {application.primary_contact_name}</small></div><span>{[application.town, application.county].filter(Boolean).join(", ") || "Location pending"}</span><span>{formatDate(application.created_at)}</span><span className={`status-chip status-${application.status}`}>{statusLabel(application.status)}</span><div className="admin-row-actions"><button type="button" disabled={busy} onClick={() => onReview(application, "approved")}>Approve</button><button type="button" disabled={busy} onClick={() => onReview(application, "more_information_required")}>Request info</button><button type="button" disabled={busy} className="danger-action" onClick={() => onReview(application, "rejected")}>Reject</button></div></div>)}</div>}
-          </article>
-          <article className="super-admin-panel activity-panel"><SectionHeading eyebrow="SYSTEM EVENTS" title="Recent activity" action={<span className="admin-live-label"><i /> LIVE</span>} />{activities.length === 0 ? <div className="admin-empty compact"><Activity size={22} /><p>System activity will appear as records are created.</p></div> : <div className="admin-activity-list">{activities.slice(0, 8).map((activity) => <div className="admin-activity-item" key={`${activity.kind}-${activity.id}`}><span className={`activity-dot ${activity.kind}`}><Activity size={13} /></span><div><strong>{activity.title}</strong><p>{activity.body}</p><small>{relativeTime(activity.created_at)}</small></div></div>)}</div>}</article>
-        </section>
-
-        <section className="super-admin-bottom-grid">
-          <article className="super-admin-panel registration-panel"><SectionHeading eyebrow="REGISTRATION PROGRESS" title="Operational coverage" /><div className="admin-progress-ring"><div><strong>{stats.applications ? Math.round((stats.approvedAcademies / stats.applications) * 100) : 0}%</strong><small>Academy approvals</small></div></div><div className="admin-progress-legend"><span><i className="blue-dot" /> Academies <b>{stats.academies}</b></span><span><i className="green-dot" /> Teams <b>{stats.teams}</b></span><span><i className="purple-dot" /> Fixtures <b>{stats.fixtures}</b></span></div></article>
-          <article className="super-admin-panel attention-panel"><SectionHeading eyebrow="REQUIRES ATTENTION" title="Open queues" /><div className="attention-list"><div><ShieldCheck size={19} /><span><strong>Academy approvals</strong><small>{stats.pendingApplications} pending application(s)</small></span><ChevronRight size={16} /></div><div><Users size={19} /><span><strong>Team submissions</strong><small>{stats.teamSubmissions} awaiting review</small></span><ChevronRight size={16} /></div><div><Bell size={19} /><span><strong>Unread notifications</strong><small>Review the system event stream</small></span><ChevronRight size={16} /></div></div></article>
-          <article className="super-admin-panel data-panel"><SectionHeading eyebrow="DATA CONTROL" title="System health" /><div className="system-health"><div><span className="health-dot" /> Supabase source of truth</div><div><CheckCircle2 size={16} /> Realtime application events enabled</div><div><CheckCircle2 size={16} /> Audit events available to administrators</div><div><CheckCircle2 size={16} /> Role-gated operational views</div></div></article>
-        </section>
-      </main>
+function SectionHeading({
+  eyebrow,
+  title,
+  action,
+}: {
+  eyebrow: string;
+  title: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="admin-section-title">
+      <div>
+        <span>{eyebrow}</span>
+        <h2>{title}</h2>
+      </div>
+      {action}
     </div>
-  </div>;
+  );
+}
+
+function EmptyState({
+  title,
+  body,
+  icon: Icon = Activity,
+}: {
+  title: string;
+  body: string;
+  icon?: typeof Activity;
+}) {
+  return (
+    <div className="admin-empty">
+      <Icon size={24} />
+      <strong>{title}</strong>
+      <p>{body}</p>
+    </div>
+  );
+}
+
+function AdminWorkspace({
+  section,
+  stats,
+  applications,
+  activities,
+  fixtures,
+  busy,
+  onReview,
+  onRefresh,
+  onSectionChange,
+}: Omit<SuperAdminDashboardProps, "email" | "roleLabel" | "onSignOut"> & {
+  section: AdminSection;
+  onSectionChange: (section: AdminSection) => void;
+}) {
+  if (section === "dashboard") return null;
+  const definition = moduleDefinitions[section];
+  const Icon = definition.icon;
+  const pendingApplications = applications.filter(
+    application => !["approved", "rejected"].includes(application.status)
+  );
+  const isAcademy = section === "academy-management";
+  const isFixtures = section === "fixtures-scheduling";
+  const isActivity =
+    section === "notifications-communication" || section === "audit-logs";
+
+  return (
+    <section
+      className="admin-module-workspace"
+      aria-labelledby="admin-module-title"
+    >
+      <div className="admin-module-header">
+        <div>
+          <span className="super-admin-kicker admin-module-kicker">
+            {definition.eyebrow}
+          </span>
+          <h1 id="admin-module-title">{definition.title}</h1>
+          <p>{definition.description}</p>
+        </div>
+        <div className="admin-module-header-actions">
+          <button
+            type="button"
+            className="admin-module-button secondary"
+            onClick={onRefresh}
+            disabled={busy}
+          >
+            <RefreshCw size={14} /> Refresh data
+          </button>
+          <button
+            type="button"
+            className="admin-module-button"
+            onClick={() => onSectionChange("dashboard")}
+          >
+            <LayoutDashboard size={14} /> Dashboard
+          </button>
+        </div>
+      </div>
+      <div className="admin-module-metric-row">
+        <article className="admin-module-metric">
+          <span className="admin-module-icon">
+            <Icon size={20} />
+          </span>
+          <div>
+            <strong>{definition.metric(stats)}</strong>
+            <small>{definition.metricLabel}</small>
+          </div>
+        </article>
+        <article className="admin-module-status">
+          <span className="health-dot" /> Live database view
+          <div>
+            <small>Values update from Supabase records</small>
+          </div>
+        </article>
+      </div>
+      {isAcademy ? (
+        <article className="super-admin-panel admin-module-panel">
+          <SectionHeading
+            eyebrow="REVIEW QUEUE"
+            title="Academy applications"
+            action={
+              <span className="admin-count-pill">
+                {pendingApplications.length} pending
+              </span>
+            }
+          />
+          {pendingApplications.length === 0 ? (
+            <EmptyState
+              title={definition.emptyTitle}
+              body={definition.emptyBody}
+              icon={CheckCircle2}
+            />
+          ) : (
+            <div className="admin-application-table admin-large-table">
+              <div className="admin-table-header">
+                <span>Academy name</span>
+                <span>Location</span>
+                <span>Submitted</span>
+                <span>Status</span>
+                <span>Action</span>
+              </div>
+              {pendingApplications.map(application => (
+                <div className="admin-table-row" key={application.id}>
+                  <div>
+                    <strong>{application.organization_name}</strong>
+                    <small>
+                      {application.application_reference} ·{" "}
+                      {application.primary_contact_name}
+                    </small>
+                  </div>
+                  <span>
+                    {[application.town, application.county]
+                      .filter(Boolean)
+                      .join(", ") || "Location pending"}
+                  </span>
+                  <span>{formatDate(application.created_at)}</span>
+                  <span className={`status-chip status-${application.status}`}>
+                    {statusLabel(application.status)}
+                  </span>
+                  <div className="admin-row-actions">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onReview(application, "approved")}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        onReview(application, "more_information_required")
+                      }
+                    >
+                      Request info
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="danger-action"
+                      onClick={() => onReview(application, "rejected")}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </article>
+      ) : isFixtures ? (
+        <article className="super-admin-panel admin-module-panel">
+          <SectionHeading
+            eyebrow="SCHEDULED MATCHES"
+            title="Fixture calendar"
+            action={
+              <span className="admin-count-pill">
+                {fixtures.length} records
+              </span>
+            }
+          />
+          {fixtures.length === 0 ? (
+            <EmptyState
+              title={definition.emptyTitle}
+              body={definition.emptyBody}
+              icon={CalendarDays}
+            />
+          ) : (
+            <div className="admin-fixture-list">
+              {fixtures.map(fixture => (
+                <div className="admin-fixture-row" key={fixture.id}>
+                  <span className="admin-fixture-icon">
+                    <CalendarDays size={17} />
+                  </span>
+                  <div>
+                    <strong>
+                      {fixture.kickoff_at
+                        ? new Date(fixture.kickoff_at).toLocaleString("en-KE", {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          })
+                        : "Time not set"}
+                    </strong>
+                    <small>{fixture.venue || "Venue not set"}</small>
+                  </div>
+                  <span className="status-chip">
+                    {statusLabel(fixture.match_status)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </article>
+      ) : isActivity ? (
+        <article className="super-admin-panel admin-module-panel">
+          <SectionHeading
+            eyebrow="SYSTEM EVENTS"
+            title={
+              definition.title === "Audit Logs"
+                ? "Recent audit events"
+                : "Recent notifications"
+            }
+            action={
+              <span className="admin-live-label">
+                <i /> LIVE
+              </span>
+            }
+          />
+          {activities.length === 0 ? (
+            <EmptyState
+              title={definition.emptyTitle}
+              body={definition.emptyBody}
+            />
+          ) : (
+            <div className="admin-activity-list">
+              {activities.map(activity => (
+                <div
+                  className="admin-activity-item"
+                  key={`${activity.kind}-${activity.id}`}
+                >
+                  <span className={`activity-dot ${activity.kind}`}>
+                    <Activity size={13} />
+                  </span>
+                  <div>
+                    <strong>{activity.title}</strong>
+                    <p>{activity.body}</p>
+                    <small>{relativeTime(activity.created_at)}</small>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </article>
+      ) : (
+        <article className="super-admin-panel admin-module-panel">
+          <div className="admin-module-empty-hero">
+            <span className="admin-module-icon large">
+              <Icon size={26} />
+            </span>
+            <div>
+              <h2>{definition.emptyTitle}</h2>
+              <p>{definition.emptyBody}</p>
+            </div>
+          </div>
+          <div className="admin-module-actions">
+            <button
+              type="button"
+              className="admin-module-button"
+              onClick={onRefresh}
+              disabled={busy}
+            >
+              <RefreshCw size={14} /> Refresh this module
+            </button>
+            <button
+              type="button"
+              className="admin-module-button secondary"
+              onClick={() => onSectionChange("dashboard")}
+            >
+              <LayoutDashboard size={14} /> Return to dashboard
+            </button>
+          </div>
+        </article>
+      )}
+    </section>
+  );
+}
+
+function DashboardOverview({
+  stats,
+  applications,
+  activities,
+  busy,
+  onReview,
+  onSectionChange,
+}: {
+  stats: AdminStats;
+  applications: AdminApplication[];
+  activities: AdminActivity[];
+  busy: boolean;
+  onReview: (application: AdminApplication, status: ReviewStatus) => void;
+  onSectionChange: (section: AdminSection) => void;
+}) {
+  const pendingApplications = applications.filter(
+    application => !["approved", "rejected"].includes(application.status)
+  );
+  return (
+    <>
+      <section className="super-admin-hero">
+        <div className="super-admin-hero-copy">
+          <span className="super-admin-kicker">
+            KILELE CHALLENGE CUP · OPERATIONS CONTROL
+          </span>
+          <h1>
+            Welcome back,
+            <br />
+            <strong>Super Administrator.</strong>
+          </h1>
+          <p>Here&apos;s what&apos;s happening across the tournament system.</p>
+          <div className="super-admin-hero-meta">
+            <span>
+              <Trophy size={15} /> Kilele Challenge Cup 2027
+            </span>
+            <span className="hero-status">
+              <i /> Registration open
+            </span>
+            <span>
+              <CalendarDays size={15} /> Live system data
+            </span>
+          </div>
+        </div>
+        <div className="super-admin-hero-art">
+          <span>
+            BUILDING
+            <br />
+            <strong>FUTURE CHAMPIONS</strong>
+          </span>
+        </div>
+      </section>
+      <section
+        className="super-admin-stat-grid"
+        aria-label="Tournament overview"
+      >
+        <button
+          type="button"
+          className="admin-stat-button"
+          onClick={() => onSectionChange("academy-management")}
+        >
+          <StatCard
+            label="Academies"
+            value={stats.academies}
+            detail="Approved academy records"
+            icon={<Building2 size={24} />}
+            tone="blue"
+          />
+        </button>
+        <button
+          type="button"
+          className="admin-stat-button"
+          onClick={() => onSectionChange("team-management")}
+        >
+          <StatCard
+            label="Teams"
+            value={stats.teams}
+            detail="Registered teams"
+            icon={<Users size={24} />}
+            tone="green"
+          />
+        </button>
+        <button
+          type="button"
+          className="admin-stat-button"
+          onClick={() => onSectionChange("academy-management")}
+        >
+          <StatCard
+            label="Applications"
+            value={stats.applications}
+            detail="All submitted applications"
+            icon={<ClipboardCheck size={24} />}
+            tone="purple"
+          />
+        </button>
+        <button
+          type="button"
+          className="admin-stat-button"
+          onClick={() => onSectionChange("fixtures-scheduling")}
+        >
+          <StatCard
+            label="Fixtures"
+            value={stats.fixtures}
+            detail="Scheduled match records"
+            icon={<CalendarDays size={24} />}
+            tone="orange"
+          />
+        </button>
+        <button
+          type="button"
+          className="admin-stat-button"
+          onClick={() => onSectionChange("team-management")}
+        >
+          <StatCard
+            label="Team submissions"
+            value={stats.teamSubmissions}
+            detail="Pending review entries"
+            icon={<WalletCards size={24} />}
+            tone="teal"
+          />
+        </button>
+        <button
+          type="button"
+          className="admin-stat-button"
+          onClick={() => onSectionChange("academy-management")}
+        >
+          <StatCard
+            label="Pending approvals"
+            value={stats.pendingApplications}
+            detail="Require your attention"
+            icon={<AlertTriangle size={24} />}
+            tone="indigo"
+          />
+        </button>
+      </section>
+      <section className="super-admin-dashboard-grid">
+        <article className="super-admin-panel applications-panel">
+          <SectionHeading
+            eyebrow="WORKFLOW QUEUE"
+            title="Academy applications"
+            action={
+              <button
+                type="button"
+                className="admin-count-pill admin-count-button"
+                onClick={() => onSectionChange("academy-management")}
+              >
+                {pendingApplications.length} pending
+              </button>
+            }
+          />
+          {pendingApplications.length === 0 ? (
+            <div className="admin-empty">
+              <CheckCircle2 size={24} />
+              <strong>All application queues are clear</strong>
+              <p>
+                New applications will appear here as soon as an academy submits
+                one.
+              </p>
+            </div>
+          ) : (
+            <div className="admin-application-table admin-large-table">
+              <div className="admin-table-header">
+                <span>Academy name</span>
+                <span>Location</span>
+                <span>Submitted</span>
+                <span>Status</span>
+                <span>Action</span>
+              </div>
+              {pendingApplications.slice(0, 8).map(application => (
+                <div className="admin-table-row" key={application.id}>
+                  <div>
+                    <strong>{application.organization_name}</strong>
+                    <small>
+                      {application.application_reference} ·{" "}
+                      {application.primary_contact_name}
+                    </small>
+                  </div>
+                  <span>
+                    {[application.town, application.county]
+                      .filter(Boolean)
+                      .join(", ") || "Location pending"}
+                  </span>
+                  <span>{formatDate(application.created_at)}</span>
+                  <span className={`status-chip status-${application.status}`}>
+                    {statusLabel(application.status)}
+                  </span>
+                  <div className="admin-row-actions">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onReview(application, "approved")}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        onReview(application, "more_information_required")
+                      }
+                    >
+                      Request info
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="danger-action"
+                      onClick={() => onReview(application, "rejected")}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </article>
+        <article className="super-admin-panel activity-panel">
+          <SectionHeading
+            eyebrow="SYSTEM EVENTS"
+            title="Recent activity"
+            action={
+              <button
+                type="button"
+                className="admin-live-label admin-live-button"
+                onClick={() => onSectionChange("notifications-communication")}
+              >
+                <i /> LIVE
+              </button>
+            }
+          />
+          {activities.length === 0 ? (
+            <div className="admin-empty compact">
+              <Activity size={22} />
+              <p>System activity will appear as records are created.</p>
+            </div>
+          ) : (
+            <div className="admin-activity-list">
+              {activities.slice(0, 8).map(activity => (
+                <div
+                  className="admin-activity-item"
+                  key={`${activity.kind}-${activity.id}`}
+                >
+                  <span className={`activity-dot ${activity.kind}`}>
+                    <Activity size={13} />
+                  </span>
+                  <div>
+                    <strong>{activity.title}</strong>
+                    <p>{activity.body}</p>
+                    <small>{relativeTime(activity.created_at)}</small>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </article>
+      </section>
+      <section className="super-admin-bottom-grid">
+        <article className="super-admin-panel registration-panel">
+          <SectionHeading
+            eyebrow="REGISTRATION PROGRESS"
+            title="Operational coverage"
+          />
+          <div className="admin-progress-ring">
+            <div>
+              <strong>
+                {stats.applications
+                  ? Math.round(
+                      (stats.approvedAcademies / stats.applications) * 100
+                    )
+                  : 0}
+                %
+              </strong>
+              <small>Academy approvals</small>
+            </div>
+          </div>
+          <div className="admin-progress-legend">
+            <span>
+              <i className="blue-dot" /> Academies <b>{stats.academies}</b>
+            </span>
+            <span>
+              <i className="green-dot" /> Teams <b>{stats.teams}</b>
+            </span>
+            <span>
+              <i className="purple-dot" /> Fixtures <b>{stats.fixtures}</b>
+            </span>
+          </div>
+        </article>
+        <article className="super-admin-panel attention-panel">
+          <SectionHeading eyebrow="REQUIRES ATTENTION" title="Open queues" />
+          <div className="attention-list">
+            <button
+              type="button"
+              onClick={() => onSectionChange("academy-management")}
+            >
+              <ShieldCheck size={19} />
+              <span>
+                <strong>Academy approvals</strong>
+                <small>
+                  {stats.pendingApplications} pending application(s)
+                </small>
+              </span>
+              <ChevronRight size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => onSectionChange("team-management")}
+            >
+              <Users size={19} />
+              <span>
+                <strong>Team submissions</strong>
+                <small>{stats.teamSubmissions} awaiting review</small>
+              </span>
+              <ChevronRight size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => onSectionChange("notifications-communication")}
+            >
+              <Bell size={19} />
+              <span>
+                <strong>Unread notifications</strong>
+                <small>Review the system event stream</small>
+              </span>
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </article>
+        <article className="super-admin-panel data-panel">
+          <SectionHeading eyebrow="DATA CONTROL" title="System health" />
+          <div className="system-health">
+            <button
+              type="button"
+              onClick={() => onSectionChange("system-settings")}
+            >
+              <span className="health-dot" /> Supabase source of truth
+            </button>
+            <button
+              type="button"
+              onClick={() => onSectionChange("notifications-communication")}
+            >
+              <CheckCircle2 size={16} /> Realtime application events enabled
+            </button>
+            <button type="button" onClick={() => onSectionChange("audit-logs")}>
+              <CheckCircle2 size={16} /> Audit events available to
+              administrators
+            </button>
+            <button
+              type="button"
+              onClick={() => onSectionChange("user-role-management")}
+            >
+              <CheckCircle2 size={16} /> Role-gated operational views
+            </button>
+          </div>
+        </article>
+      </section>
+    </>
+  );
+}
+
+export default function SuperAdminDashboard({
+  email,
+  roleLabel = "Super Admin",
+  stats,
+  applications,
+  activities,
+  fixtures,
+  busy,
+  onReview,
+  onSignOut,
+  onRefresh,
+}: SuperAdminDashboardProps) {
+  const [activeSection, setActiveSection] = useState<AdminSection>("dashboard");
+  const [search, setSearch] = useState("");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const filteredMainItems = useMemo(
+    () =>
+      navItems.filter(item =>
+        item.label.toLowerCase().includes(search.toLowerCase().trim())
+      ),
+    [search]
+  );
+  const filteredPlatformItems = useMemo(
+    () =>
+      platformItems.filter(item =>
+        item.label.toLowerCase().includes(search.toLowerCase().trim())
+      ),
+    [search]
+  );
+  const changeSection = (section: AdminSection) => {
+    setActiveSection(section);
+    setMobileNavOpen(false);
+  };
+  const activeLabel =
+    [...navItems, ...platformItems].find(item => item.id === activeSection)
+      ?.label ?? "Dashboard";
+
+  return (
+    <div className={`super-admin-shell${mobileNavOpen ? " nav-open" : ""}`}>
+      <aside
+        className={`super-admin-sidebar${mobileNavOpen ? " mobile-open" : ""}`}
+      >
+        <div className="super-admin-brand">
+          <div className="super-admin-mark">
+            <Trophy size={30} />
+          </div>
+          <div>
+            <strong>KILELE</strong>
+            <b>CHALLENGE CUP</b>
+            <small>Dream · Develop · Excel</small>
+          </div>
+          {mobileNavOpen && (
+            <button
+              type="button"
+              className="super-admin-close"
+              aria-label="Close navigation"
+              onClick={() => setMobileNavOpen(false)}
+            >
+              <X size={18} />
+            </button>
+          )}
+        </div>
+        <div className="super-admin-sidebar-scroll">
+          <nav
+            className="super-admin-nav"
+            aria-label="Administration navigation"
+          >
+            <span className="super-admin-nav-label">MAIN MANAGEMENT</span>
+            {filteredMainItems.map(item => {
+              const Icon = item.icon;
+              const count = item.count ? stats[item.count] : 0;
+              return (
+                <button
+                  type="button"
+                  key={item.id}
+                  className={`super-admin-nav-item${activeSection === item.id ? " active" : ""}`}
+                  onClick={() => {
+                    if (item.id === "dashboard") void onRefresh();
+                    changeSection(item.id);
+                  }}
+                >
+                  <Icon size={16} />
+                  <span>{item.label}</span>
+                  {count ? <em>{count}</em> : null}
+                </button>
+              );
+            })}
+            {filteredPlatformItems.length > 0 && (
+              <span className="super-admin-nav-label platform-label">
+                PLATFORM MANAGEMENT
+              </span>
+            )}
+            {filteredPlatformItems.map(item => {
+              const Icon = item.icon;
+              return (
+                <button
+                  type="button"
+                  key={item.id}
+                  className={`super-admin-nav-item${activeSection === item.id ? " active" : ""}`}
+                  onClick={() => changeSection(item.id)}
+                >
+                  <Icon size={16} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+            {filteredMainItems.length === 0 &&
+              filteredPlatformItems.length === 0 && (
+                <div className="admin-nav-empty">
+                  No modules match “{search}”.
+                </div>
+              )}
+          </nav>
+        </div>
+        <button
+          type="button"
+          className="super-admin-logout"
+          onClick={onSignOut}
+        >
+          <LogOut size={17} /> Logout
+        </button>
+      </aside>
+      <div className="super-admin-main">
+        <header className="super-admin-topbar">
+          <button
+            type="button"
+            className="super-admin-mobile-menu"
+            aria-label="Open navigation"
+            onClick={() => setMobileNavOpen(true)}
+          >
+            <Menu size={20} />
+          </button>
+          <label className="super-admin-search">
+            <Search size={17} />
+            <input
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+              placeholder="Search across the platform..."
+              aria-label="Search across the platform"
+            />
+          </label>
+          <div className="super-admin-top-actions">
+            <button
+              type="button"
+              className="super-admin-season"
+              onClick={() => changeSection("tournament-management")}
+            >
+              <CalendarDays size={16} /> Kilele Challenge Cup 2027{" "}
+              <ChevronRight size={14} />
+            </button>
+            <span className="super-admin-live">
+              <i /> Live
+            </span>
+            <button
+              type="button"
+              className="super-admin-icon-button"
+              aria-label="Notifications"
+              onClick={() => changeSection("notifications-communication")}
+            >
+              <Bell size={18} />
+              <em>{stats.pendingApplications || ""}</em>
+            </button>
+            <button
+              type="button"
+              className="super-admin-user"
+              onClick={() => changeSection("system-settings")}
+            >
+              <span>{email.slice(0, 1).toUpperCase()}</span>
+              <div>
+                <strong>{roleLabel}</strong>
+                <small>Administration</small>
+              </div>
+              <ChevronRight size={13} />
+            </button>
+          </div>
+        </header>
+        <main className="super-admin-content">
+          <div className="admin-current-location">
+            <span>ADMINISTRATION PORTAL</span>
+            <strong>{activeLabel}</strong>
+          </div>
+          <AdminWorkspace
+            section={activeSection}
+            stats={stats}
+            applications={applications}
+            activities={activities}
+            fixtures={fixtures}
+            busy={busy}
+            onReview={onReview}
+            onRefresh={onRefresh}
+            onSectionChange={changeSection}
+          />
+          {activeSection === "dashboard" && (
+            <DashboardOverview
+              stats={stats}
+              applications={applications}
+              activities={activities}
+              busy={busy}
+              onReview={onReview}
+              onSectionChange={changeSection}
+            />
+          )}
+        </main>
+      </div>
+    </div>
+  );
 }
