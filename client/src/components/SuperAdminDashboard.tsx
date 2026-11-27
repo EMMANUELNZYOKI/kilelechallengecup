@@ -86,6 +86,35 @@ export type AdminFixture = {
   kickoff_at: string | null;
   venue: string | null;
   match_status: string;
+  home_name?: string | null;
+  away_name?: string | null;
+};
+
+export type AdminOfficial = {
+  official_user_id: string;
+  email: string;
+  display_name: string | null;
+  assignment_count: number;
+  last_assigned_at: string | null;
+};
+
+export type AdminResult = {
+  fixture_id: string;
+  home_score: number;
+  away_score: number;
+  result_status: string;
+  submitted_at: string | null;
+  match_statistics?: Record<string, unknown> | null;
+  home_name?: string | null;
+  away_name?: string | null;
+};
+
+export type AdminCompetition = {
+  id: string;
+  name: string;
+  season_label: string | null;
+  status: string;
+  category_count: number;
 };
 
 export type SuperAdminDashboardProps = {
@@ -95,8 +124,13 @@ export type SuperAdminDashboardProps = {
   applications: AdminApplication[];
   activities: AdminActivity[];
   fixtures: AdminFixture[];
+  officials: AdminOfficial[];
+  results: AdminResult[];
+  competitions: AdminCompetition[];
   busy: boolean;
   onReview: (application: AdminApplication, status: ReviewStatus) => void;
+  onProvisionOfficial: (email: string, temporaryPassword: string, fixtureIds: string[]) => Promise<void>;
+  onReviewResult: (fixtureId: string, status: "approved" | "rejected") => Promise<void>;
   onSignOut: () => void;
   onRefresh: () => void;
 };
@@ -490,24 +524,53 @@ function AdminWorkspace({
   applications,
   activities,
   fixtures,
+  officials,
+  results,
+  competitions,
   busy,
   onReview,
+  onProvisionOfficial,
+  onReviewResult,
   onRefresh,
   onSectionChange,
 }: Omit<SuperAdminDashboardProps, "email" | "roleLabel" | "onSignOut"> & {
   section: AdminSection;
   onSectionChange: (section: AdminSection) => void;
 }) {
-  if (section === "dashboard") return null;
-  const definition = moduleDefinitions[section];
-  const Icon = definition.icon;
   const pendingApplications = applications.filter(
     application => !["approved", "rejected"].includes(application.status)
   );
   const isAcademy = section === "academy-management";
   const isFixtures = section === "fixtures-scheduling";
+  const isOfficials = section === "match-officials";
+  const isMatchManagement = section === "match-management";
+  const isStandings = section === "standings-statistics";
+  const isCompetition = section === "competition-management" || section === "tournament-management";
   const isActivity =
     section === "notifications-communication" || section === "audit-logs";
+  const [officialEmail, setOfficialEmail] = useState("");
+  const [temporaryPassword, setTemporaryPassword] = useState("");
+  const [selectedFixtureIds, setSelectedFixtureIds] = useState<string[]>([]);
+  const standings = useMemo(() => {
+    const table = new Map<string, { name: string; played: number; wins: number; draws: number; losses: number; goals_for: number; goals_against: number; points: number }>();
+    results.filter(result => result.result_status === "approved").forEach(result => {
+      const home = result.home_name || "Home team";
+      const away = result.away_name || "Away team";
+      if (!table.has(home)) table.set(home, { name: home, played: 0, wins: 0, draws: 0, losses: 0, goals_for: 0, goals_against: 0, points: 0 });
+      if (!table.has(away)) table.set(away, { name: away, played: 0, wins: 0, draws: 0, losses: 0, goals_for: 0, goals_against: 0, points: 0 });
+      const homeRow = table.get(home)!; const awayRow = table.get(away)!;
+      homeRow.played += 1; awayRow.played += 1;
+      homeRow.goals_for += result.home_score; homeRow.goals_against += result.away_score;
+      awayRow.goals_for += result.away_score; awayRow.goals_against += result.home_score;
+      if (result.home_score > result.away_score) { homeRow.wins += 1; homeRow.points += 3; awayRow.losses += 1; }
+      else if (result.home_score < result.away_score) { awayRow.wins += 1; awayRow.points += 3; homeRow.losses += 1; }
+      else { homeRow.draws += 1; awayRow.draws += 1; homeRow.points += 1; awayRow.points += 1; }
+    });
+    return [...table.values()].sort((left, right) => right.points - left.points || (right.goals_for - right.goals_against) - (left.goals_for - left.goals_against) || right.goals_for - left.goals_for);
+  }, [results]);
+  if (section === "dashboard") return null;
+  const definition = moduleDefinitions[section];
+  const Icon = definition.icon;
 
   return (
     <section
@@ -674,6 +737,32 @@ function AdminWorkspace({
               ))}
             </div>
           )}
+        </article>
+      ) : isCompetition ? (
+        <article className="super-admin-panel admin-module-panel">
+          <SectionHeading eyebrow="CONFIGURED EDITIONS" title="Competition management" action={<span className="admin-count-pill">{competitions.length} editions</span>} />
+          {competitions.length === 0 ? <EmptyState title="No competition editions configured" body="Create an edition and its categories in the database before fixtures or standings can be published." icon={Trophy} /> : <div className="admin-fixture-list">{competitions.map(competition => <div className="admin-fixture-row" key={competition.id}><span className="admin-fixture-icon"><Trophy size={17} /></span><div><strong>{competition.name}</strong><small>{competition.season_label || "Season not set"} · {competition.category_count} category(ies)</small></div><span className={`status-chip status-${competition.status}`}>{statusLabel(competition.status)}</span></div>)}</div>}
+        </article>
+      ) : isOfficials ? (
+        <article className="super-admin-panel admin-module-panel">
+          <SectionHeading eyebrow="OFFICIAL ACCOUNTS" title="Create and assign Match Officials" action={<span className="admin-count-pill">{officials.length} officials</span>} />
+          <form className="portal-form admin-official-form" onSubmit={event => { event.preventDefault(); void onProvisionOfficial(officialEmail.trim(), temporaryPassword, selectedFixtureIds); setOfficialEmail(""); setTemporaryPassword(""); setSelectedFixtureIds([]); }}>
+            <p>Create an Auth account with a temporary password and assign one or more real fixtures. The password is not stored in the portal after submission.</p>
+            <div className="portal-form-row"><label>Email address<input type="email" required value={officialEmail} onChange={event => setOfficialEmail(event.target.value)} /></label><label>Temporary password<input type="password" required minLength={12} value={temporaryPassword} onChange={event => setTemporaryPassword(event.target.value)} /><small>Minimum 12 characters; share it securely with the official.</small></label></div>
+            <label>Assigned fixtures (select at least one)<select multiple required value={selectedFixtureIds} onChange={event => setSelectedFixtureIds([...event.target.selectedOptions].map(option => option.value))}>{fixtures.map(fixture => <option key={fixture.id} value={fixture.id}>{fixture.home_name || "Home"} v {fixture.away_name || "Away"} · {fixture.kickoff_at ? formatDate(fixture.kickoff_at) : "Time not set"}</option>)}</select></label>
+            <button className="admin-module-button" disabled={busy}>Create official and assign fixtures</button>
+          </form>
+          {officials.length === 0 ? <EmptyState title="No Match Official accounts" body="Create the first official above using real tournament fixtures." icon={ShieldCheck} /> : <div className="admin-fixture-list">{officials.map(official => <div className="admin-fixture-row" key={official.official_user_id}><span className="admin-fixture-icon"><ShieldCheck size={17} /></span><div><strong>{official.display_name || official.email}</strong><small>{official.email} · {official.assignment_count} assigned fixture(s)</small></div><span className="status-chip">Active</span></div>)}</div>}
+        </article>
+      ) : isMatchManagement ? (
+        <article className="super-admin-panel admin-module-panel">
+          <SectionHeading eyebrow="RESULT REVIEW" title="Submitted match results" action={<span className="admin-count-pill">{results.filter(result => result.result_status === "submitted").length} awaiting review</span>} />
+          {results.length === 0 ? <EmptyState title="No submitted results" body="Results entered by assigned officials will appear here for approval." icon={Activity} /> : <div className="admin-fixture-list">{results.map(result => <div className="admin-fixture-row" key={result.fixture_id}><span className="admin-fixture-icon"><Activity size={17} /></span><div><strong>{result.home_name || "Home"} {result.home_score} – {result.away_score} {result.away_name || "Away"}</strong><small>{result.submitted_at ? `Submitted ${formatDate(result.submitted_at)}` : "Submission time unavailable"}</small></div><span className={`status-chip status-${result.result_status}`}>{statusLabel(result.result_status)}</span>{result.result_status === "submitted" && <div className="admin-row-actions"><button type="button" disabled={busy} onClick={() => void onReviewResult(result.fixture_id, "approved")}>Approve</button><button type="button" className="danger-action" disabled={busy} onClick={() => void onReviewResult(result.fixture_id, "rejected")}>Reject</button></div>}</div>)}</div>}
+        </article>
+      ) : isStandings ? (
+        <article className="super-admin-panel admin-module-panel">
+          <SectionHeading eyebrow="APPROVED PERFORMANCE" title="Standings from approved results" action={<span className="admin-count-pill">{results.filter(result => result.result_status === "approved").length} approved results</span>} />
+          {standings.length === 0 ? <EmptyState title="No approved results" body={definition.emptyBody} icon={FileText} /> : <div className="admin-application-table admin-large-table"><div className="admin-table-header"><span>Team / academy</span><span>P</span><span>W-D-L</span><span>GF-GA</span><span>Points</span></div>{standings.map(row => <div className="admin-table-row" key={row.name}><strong>{row.name}</strong><span>{row.played}</span><span>{row.wins}-{row.draws}-{row.losses}</span><span>{row.goals_for}-{row.goals_against}</span><span className="status-chip">{row.points} pts</span></div>)}</div>}
         </article>
       ) : isActivity ? (
         <article className="super-admin-panel admin-module-panel">
@@ -1115,8 +1204,13 @@ export default function SuperAdminDashboard({
   applications,
   activities,
   fixtures,
+  officials,
+  results,
+  competitions,
   busy,
   onReview,
+  onProvisionOfficial,
+  onReviewResult,
   onSignOut,
   onRefresh,
 }: SuperAdminDashboardProps) {
@@ -1294,8 +1388,13 @@ export default function SuperAdminDashboard({
             applications={applications}
             activities={activities}
             fixtures={fixtures}
+            officials={officials}
+            results={results}
+            competitions={competitions}
             busy={busy}
             onReview={onReview}
+            onProvisionOfficial={onProvisionOfficial}
+            onReviewResult={onReviewResult}
             onRefresh={onRefresh}
             onSectionChange={changeSection}
           />

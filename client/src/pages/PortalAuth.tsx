@@ -3,12 +3,12 @@ import { Link, useLocation } from "wouter";
 import type { Session } from "@supabase/supabase-js";
 import { ArrowLeft, Building2, CheckCircle2, LogOut, ShieldCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import SuperAdminDashboard, { type AdminActivity, type AdminApplication, type AdminStats } from "@/components/SuperAdminDashboard";
+import SuperAdminDashboard, { type AdminActivity, type AdminApplication, type AdminCompetition, type AdminOfficial, type AdminResult, type AdminStats } from "@/components/SuperAdminDashboard";
 
 type Portal = "academy" | "administration" | "official";
 type RoleRow = { role: string; academy_id: string | null; edition_id: string | null; team_id: string | null };
 type ApplicationRow = AdminApplication;
-type FixtureRow = { id: string; kickoff_at: string | null; venue: string | null; match_status: string };
+type FixtureRow = { id: string; kickoff_at: string | null; venue: string | null; match_status: string; home_name?: string | null; away_name?: string | null };
 const portalNames: Record<Portal, string> = {
   academy: "Academy Portal",
   administration: "Administration Portal",
@@ -33,6 +33,9 @@ export default function PortalAuthPage() {
   const [roles, setRoles] = useState<RoleRow[]>([]);
   const [applications, setApplications] = useState<ApplicationRow[]>([]);
   const [fixtures, setFixtures] = useState<FixtureRow[]>([]);
+  const [officials, setOfficials] = useState<AdminOfficial[]>([]);
+  const [results, setResults] = useState<AdminResult[]>([]);
+  const [competitions, setCompetitions] = useState<AdminCompetition[]>([]);
   const [adminStats, setAdminStats] = useState<AdminStats>({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, teams: 0, fixtures: 0, teamSubmissions: 0 });
   const [activities, setActivities] = useState<AdminActivity[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,6 +47,7 @@ export default function PortalAuthPage() {
   const [form, setForm] = useState({ email: "", password: "", name: "", phone: "" });
   const [officialEmail, setOfficialEmail] = useState("");
   const [officialFixtureId, setOfficialFixtureId] = useState("");
+  const [officialResult, setOfficialResult] = useState({ fixtureId: "", homeScore: "", awayScore: "", homeShots: "", awayShots: "", homeFouls: "", awayFouls: "", notes: "" });
   const [application, setApplication] = useState({
     organization_type: "academy", organization_name: "", registration_number: "", county: "", town: "",
     physical_address: "", primary_contact_name: "", primary_contact_email: "", primary_contact_phone: "",
@@ -55,6 +59,9 @@ export default function PortalAuthPage() {
     setRoles([]);
     setApplications([]);
     setFixtures([]);
+    setOfficials([]);
+    setResults([]);
+    setCompetitions([]);
     setAdminStats({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, teams: 0, fixtures: 0, teamSubmissions: 0 });
     setActivities([]);
     if (!current) { setLoading(false); return; }
@@ -91,18 +98,35 @@ export default function PortalAuthPage() {
       const notifications: AdminActivity[] = (notificationData.data ?? []).map((item) => ({ id: item.id, title: item.title, body: item.body, created_at: item.created_at, kind: "notification" }));
       const audits: AdminActivity[] = (auditData.data ?? []).map((item) => ({ id: String(item.id), title: item.action.replaceAll("_", " ").replace(/\b\w/g, (letter: string) => letter.toUpperCase()), body: `${item.resource_table.replaceAll("_", " ")} was updated`, created_at: item.occurred_at, kind: "audit" }));
       setActivities([...notifications, ...audits].sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime()).slice(0, 12));
+      const { data: editionData, error: editionError } = await supabase.from("tournament_editions").select("id,name,season_label,status,tournament_categories(count)").order("created_at", { ascending: false }).limit(100);
+      if (editionError) setError(editionError.message);
+      setCompetitions(((editionData ?? []) as Array<Record<string, unknown>>).map(row => ({ id: String(row.id), name: String(row.name), season_label: row.season_label ? String(row.season_label) : null, status: String(row.status), category_count: Array.isArray(row.tournament_categories) ? Number((row.tournament_categories[0] as { count?: number })?.count ?? 0) : 0 })));
+      const [{ data: officialData, error: officialError }, { data: resultData, error: resultError }] = await Promise.all([
+        supabase.rpc("list_match_officials"),
+        supabase.from("match_results").select("fixture_id,home_score,away_score,result_status,submitted_at,match_statistics,fixture:fixtures!match_results_fixture_id_fkey(home:academies!fixtures_home_academy_id_fkey(name),away:academies!fixtures_away_academy_id_fkey(name))").order("submitted_at", { ascending: false }).limit(100),
+      ]);
+      if (officialError) setError(officialError.message);
+      if (resultError) setError(resultError.message);
+      setOfficials((officialData ?? []) as AdminOfficial[]);
+      setResults(((resultData ?? []) as Array<Record<string, unknown>>).map(row => {
+        const fixture = row.fixture as { home?: { name?: string } | null; away?: { name?: string } | null } | null;
+        return { fixture_id: String(row.fixture_id), home_score: Number(row.home_score), away_score: Number(row.away_score), result_status: String(row.result_status ?? "approved"), submitted_at: row.submitted_at ? String(row.submitted_at) : null, match_statistics: (row.match_statistics as Record<string, unknown> | null) ?? null, home_name: fixture?.home?.name ?? null, away_name: fixture?.away?.name ?? null };
+      }));
     }
     if (portal === "administration" && rolesIncludeAdmin(roleData, portal)) {
       const { data, error: fixtureError } = await supabase.from("fixtures")
-        .select("id,kickoff_at,venue,match_status").order("kickoff_at", { ascending: true, nullsFirst: false }).limit(100);
+        .select("id,kickoff_at,venue,match_status,home:academies!fixtures_home_academy_id_fkey(name),away:academies!fixtures_away_academy_id_fkey(name)").order("kickoff_at", { ascending: true, nullsFirst: false }).limit(100);
       if (fixtureError) setError(fixtureError.message);
-      setFixtures((data ?? []) as FixtureRow[]);
+      setFixtures(((data ?? []) as Array<Record<string, unknown>>).map(row => ({ id: String(row.id), kickoff_at: row.kickoff_at ? String(row.kickoff_at) : null, venue: row.venue ? String(row.venue) : null, match_status: String(row.match_status), home_name: (row.home as { name?: string } | null)?.name ?? null, away_name: (row.away as { name?: string } | null)?.name ?? null })));
       if (data?.length && !officialFixtureId) setOfficialFixtureId(data[0].id);
     } else if (portal === "official" && rolesIncludeAdmin(roleData, portal)) {
       const { data, error: fixtureError } = await supabase.from("fixtures")
-        .select("id,kickoff_at,venue,match_status").order("kickoff_at", { ascending: true, nullsFirst: false }).limit(100);
+        .select("id,kickoff_at,venue,match_status,home:academies!fixtures_home_academy_id_fkey(name),away:academies!fixtures_away_academy_id_fkey(name)").order("kickoff_at", { ascending: true, nullsFirst: false }).limit(100);
       if (fixtureError) setError(fixtureError.message);
-      setFixtures((data ?? []) as FixtureRow[]);
+      setFixtures(((data ?? []) as Array<Record<string, unknown>>).map(row => ({ id: String(row.id), kickoff_at: row.kickoff_at ? String(row.kickoff_at) : null, venue: row.venue ? String(row.venue) : null, match_status: String(row.match_status), home_name: (row.home as { name?: string } | null)?.name ?? null, away_name: (row.away as { name?: string } | null)?.name ?? null })));
+      const { data: resultData, error: resultError } = await supabase.from("match_results").select("fixture_id,home_score,away_score,result_status,submitted_at,match_statistics").order("submitted_at", { ascending: false }).limit(100);
+      if (resultError) setError(resultError.message);
+      setResults((resultData ?? []) as AdminResult[]);
     }
     setLoading(false);
   }
@@ -219,6 +243,43 @@ export default function PortalAuthPage() {
     finally { setBusy(false); }
   }
 
+  async function provisionOfficial(email: string, temporaryPassword: string, fixtureIds: string[]) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { data, error: provisionError } = await supabase.functions.invoke("provision-match-official", { body: { email, temporary_password: temporaryPassword, fixture_ids: fixtureIds } });
+      if (provisionError) throw provisionError;
+      setNotice(data?.message ?? "Match Official account created and assigned.");
+      if (session) await loadAccess(session);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "The Match Official account could not be created."); }
+    finally { setBusy(false); }
+  }
+
+  async function reviewResult(fixtureId: string, status: "approved" | "rejected") {
+    setBusy(true); setError("");
+    const message = status === "rejected" ? window.prompt("Optional correction note for the official:") ?? "" : "";
+    const { data, error: reviewError } = await supabase.rpc("review_match_result", { requested_fixture_id: fixtureId, requested_status: status, requested_message: message });
+    if (reviewError) setError(reviewError.message);
+    else setResults(rows => rows.map(row => row.fixture_id === fixtureId ? { ...row, result_status: data?.result_status ?? status } : row));
+    setBusy(false);
+  }
+
+  async function submitOfficialResult(event: FormEvent) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: submitError } = await supabase.rpc("submit_match_result", {
+        requested_fixture_id: officialResult.fixtureId,
+        requested_home_score: Math.max(0, Number(officialResult.homeScore)),
+        requested_away_score: Math.max(0, Number(officialResult.awayScore)),
+        requested_statistics: { home_shots: Number(officialResult.homeShots) || 0, away_shots: Number(officialResult.awayShots) || 0, home_fouls: Number(officialResult.homeFouls) || 0, away_fouls: Number(officialResult.awayFouls) || 0, notes: officialResult.notes.trim() || null },
+      });
+      if (submitError) throw submitError;
+      setNotice("Match report submitted for administrator approval.");
+      setOfficialResult({ fixtureId: "", homeScore: "", awayScore: "", homeShots: "", awayShots: "", homeFouls: "", awayFouls: "", notes: "" });
+      if (session) await loadAccess(session);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "The match report could not be submitted."); }
+    finally { setBusy(false); }
+  }
+
   function fixtureLabel(fixture: FixtureRow) {
     const kickoff = fixture.kickoff_at ? new Date(fixture.kickoff_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" }) : "Time not set";
     return [kickoff, fixture.venue, fixture.match_status.replaceAll("_", " ")].filter(Boolean).join(" · ");
@@ -235,8 +296,13 @@ export default function PortalAuthPage() {
     applications={applications}
     activities={activities}
     fixtures={fixtures}
+    officials={officials}
+    results={results}
+    competitions={competitions}
     busy={busy}
     onReview={(application, status) => void review(application, status)}
+    onProvisionOfficial={provisionOfficial}
+    onReviewResult={reviewResult}
     onSignOut={() => void signOut()}
     onRefresh={() => { if (session) void loadAccess(session); }}
   />;
@@ -279,7 +345,7 @@ export default function PortalAuthPage() {
           {canReview && <><div className="admin-metric-grid"><div className="admin-metric"><strong>{adminStats.applications}</strong><small>Total applications</small></div><div className="admin-metric success"><strong>{adminStats.approvedAcademies}</strong><small>Approved academies</small></div><div className="admin-metric warning"><strong>{adminStats.pendingApplications}</strong><small>Awaiting action</small></div><div className="admin-metric danger"><strong>{adminStats.rejectedApplications}</strong><small>Rejected applications</small></div><div className="admin-metric"><strong>{adminStats.teams}</strong><small>Registered teams</small></div><div className="admin-metric warning"><strong>{adminStats.teamSubmissions}</strong><small>Team submissions</small></div></div><div className="portal-application-list"><h2>Pending Academy Approvals <span className="live-pill">LIVE</span></h2>{applications.filter((app) => app.status !== "approved" && app.status !== "rejected").length === 0 ? <p>No applications are awaiting review.</p> : applications.filter((app) => app.status !== "approved" && app.status !== "rejected").map((app) => <article className="portal-application-item" key={app.id}><div><strong>{app.organization_name}</strong><span className="portal-application-status">{statusLabel(app.status)}</span></div><p>Reference: <code>{app.application_reference}</code> · Submitted {new Date(app.created_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}</p>{app.review_notes && <p className="portal-review-note">Applicant message: {app.review_notes}</p>}{app.status !== "approved" && <div className="portal-review-actions"><button disabled={busy} onClick={() => void review(app, "under_review")}>Mark reviewing</button><button disabled={busy} onClick={() => void review(app, "more_information_required")}>Request information</button><button disabled={busy} onClick={() => void review(app, "rejected")}>Reject</button><button disabled={busy} onClick={() => void review(app, "approved")}>Approve academy</button></div>}</article>)}</div></>}
           {isAdmin && <section className="portal-invite-panel"><h2>Invite a Match Official</h2><p>The invitation email links to the Match Official Portal; database authorization is limited to the selected fixture.</p>{fixtures.length === 0 ? <p>No fixtures are currently available in your authorized scope.</p> : <form className="portal-form" onSubmit={inviteOfficial}><label>Official email<input type="email" required autoComplete="email" value={officialEmail} onChange={(event) => setOfficialEmail(event.target.value)} /></label><label>Assign to fixture<select required value={officialFixtureId} onChange={(event) => setOfficialFixtureId(event.target.value)}>{fixtures.map((fixture) => <option key={fixture.id} value={fixture.id}>{fixtureLabel(fixture)}</option>)}</select></label><button className="button button-dark" disabled={busy}>{busy ? "Sending invitation…" : "Invite and assign"}</button></form>}</section>}
           {portal === "administration" && !canReview && <p className="portal-auth-footnote">Tournament Administrator access is limited to the assigned edition. Academy application approvals and system-wide visibility belong to the Super Administrator.</p>}
-        {portal === "official" && <section className="portal-application-list"><h2>Your assigned matches</h2>{fixtures.length === 0 ? <p>No match assignments are available to this account.</p> : fixtures.map((fixture) => <article className="portal-application-item" key={fixture.id}><div><strong>{fixture.match_status.replaceAll("_", " ").toUpperCase()}</strong></div><p>{fixtureLabel(fixture)}</p></article>)}<p className="portal-auth-footnote">Only fixtures assigned to your account are returned by the database. Match-entry and team-list controls are not enabled yet.</p></section>}
+        {portal === "official" && <section className="portal-application-list"><h2>Your assigned matches</h2>{fixtures.length === 0 ? <p>No match assignments are available to this account.</p> : fixtures.map((fixture) => <article className="portal-application-item" key={fixture.id}><div><strong>{fixture.home_name || "Home"} v {fixture.away_name || "Away"}</strong><span className="portal-application-status">{statusLabel(fixture.match_status)}</span></div><p>{fixtureLabel(fixture)}</p><button type="button" className="button button-outline button-small" onClick={() => setOfficialResult(current => ({ ...current, fixtureId: fixture.id }))}>Enter report</button></article>)}{fixtures.length > 0 && <form className="portal-form portal-invite-panel" onSubmit={submitOfficialResult}><h2>Submit match report</h2><label>Match<select required value={officialResult.fixtureId} onChange={event => setOfficialResult({ ...officialResult, fixtureId: event.target.value })}><option value="">Select an assigned match</option>{fixtures.map(fixture => <option key={fixture.id} value={fixture.id}>{fixture.home_name || "Home"} v {fixture.away_name || "Away"}</option>)}</select></label><div className="portal-form-row"><label>Home score<input type="number" min="0" required value={officialResult.homeScore} onChange={event => setOfficialResult({ ...officialResult, homeScore: event.target.value })} /></label><label>Away score<input type="number" min="0" required value={officialResult.awayScore} onChange={event => setOfficialResult({ ...officialResult, awayScore: event.target.value })} /></label></div><div className="portal-form-row"><label>Home shots<input type="number" min="0" value={officialResult.homeShots} onChange={event => setOfficialResult({ ...officialResult, homeShots: event.target.value })} /></label><label>Away shots<input type="number" min="0" value={officialResult.awayShots} onChange={event => setOfficialResult({ ...officialResult, awayShots: event.target.value })} /></label></div><div className="portal-form-row"><label>Home fouls<input type="number" min="0" value={officialResult.homeFouls} onChange={event => setOfficialResult({ ...officialResult, homeFouls: event.target.value })} /></label><label>Away fouls<input type="number" min="0" value={officialResult.awayFouls} onChange={event => setOfficialResult({ ...officialResult, awayFouls: event.target.value })} /></label></div><label>Official notes<textarea value={officialResult.notes} onChange={event => setOfficialResult({ ...officialResult, notes: event.target.value })} /></label><button className="button button-dark" disabled={busy}>{busy ? "Submitting…" : "Submit for approval"}</button></form>}<p className="portal-auth-footnote">Only assigned fixtures are returned by the database. Reports stay pending until a Super Admin approves them.</p></section>}
         </> : <div className="portal-role-summary pending"><ShieldCheck size={18} /><span>No {portal === "administration" ? "administrator" : "Match Official"} role is assigned to this account yet. Contact the system owner; signing in does not grant access.</span></div>}
       </section>}
     </main><footer className={`site-footer${isFullScreenAdmin ? " admin-dashboard-chrome" : ""}`}><Link href="/" className="brand-link">Kilele Challenge Cup</Link><span>Football only · Kenya</span></footer></div>;
