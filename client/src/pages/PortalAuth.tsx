@@ -3,18 +3,19 @@ import { Link, useLocation } from "wouter";
 import type { Session } from "@supabase/supabase-js";
 import { ArrowLeft, Building2, CheckCircle2, LogOut, ShieldCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import SuperAdminDashboard, { type AdminActivity, type AdminApplication, type AdminCompetition, type AdminOfficial, type AdminResult, type AdminStats } from "@/components/SuperAdminDashboard";
+import SuperAdminDashboard, { type AdminActivity, type AdminApplication, type AdminCompetition, type AdminEdition, type AdminOfficial, type AdminResult, type AdminStats } from "@/components/SuperAdminDashboard";
 
 type Portal = "academy" | "administration" | "official";
 type RoleRow = { role: string; academy_id: string | null; edition_id: string | null; team_id: string | null };
 type ApplicationRow = AdminApplication;
 type FixtureRow = { id: string; kickoff_at: string | null; venue: string | null; match_status: string; home_name?: string | null; away_name?: string | null };
+type AcademyTeam = { id: string; name: string };
+type CompetitionOption = { id: string; name: string; age_band: string | null; gender_division: string | null };
 const portalNames: Record<Portal, string> = {
   academy: "Academy Portal",
   administration: "Administration Portal",
   official: "Match Official Portal",
 };
-const categories = ["U7", "U9", "U11", "U13", "U15", "U17", "U19", "Open"];
 const adminSessionHintKey = "kilele-admin-session-hint";
 
 function getPortal(): Portal {
@@ -36,6 +37,10 @@ export default function PortalAuthPage() {
   const [officials, setOfficials] = useState<AdminOfficial[]>([]);
   const [results, setResults] = useState<AdminResult[]>([]);
   const [competitions, setCompetitions] = useState<AdminCompetition[]>([]);
+  const [editions, setEditions] = useState<AdminEdition[]>([]);
+  const [academyTeams, setAcademyTeams] = useState<AcademyTeam[]>([]);
+  const [availableCompetitions, setAvailableCompetitions] = useState<CompetitionOption[]>([]);
+  const [registrationForm, setRegistrationForm] = useState({ teamId: "", categoryId: "" });
   const [adminStats, setAdminStats] = useState<AdminStats>({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, teams: 0, fixtures: 0, teamSubmissions: 0 });
   const [activities, setActivities] = useState<AdminActivity[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,6 +67,9 @@ export default function PortalAuthPage() {
     setOfficials([]);
     setResults([]);
     setCompetitions([]);
+    setEditions([]);
+    setAcademyTeams([]);
+    setAvailableCompetitions([]);
     setAdminStats({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, teams: 0, fixtures: 0, teamSubmissions: 0 });
     setActivities([]);
     if (!current) { setLoading(false); return; }
@@ -77,6 +85,16 @@ export default function PortalAuthPage() {
         .eq("applicant_user_id", current.user.id).order("created_at", { ascending: false }).limit(20);
       if (queryError) setError(queryError.message);
       setApplications((data ?? []) as ApplicationRow[]);
+      if ((roleData ?? []).some((row) => row.role === "academy_admin" || row.role === "coach_manager")) {
+        const [{ data: teamData, error: teamError }, { data: categoryData, error: categoryError }] = await Promise.all([
+          supabase.from("teams").select("id,name").eq("is_active", true).order("name").limit(100),
+          supabase.from("tournament_categories").select("id,name,age_band,gender_division").eq("is_published", true).eq("competition_status", "active").order("name").limit(100),
+        ]);
+        if (teamError) setError(teamError.message);
+        if (categoryError) setError(categoryError.message);
+        setAcademyTeams((teamData ?? []) as AcademyTeam[]);
+        setAvailableCompetitions((categoryData ?? []) as CompetitionOption[]);
+      }
     } else if (portal === "administration" && (roleData ?? []).some((row) => row.role === "super_admin")) {
       const query = await supabase.from("academy_applications")
         .select("id,application_reference,organization_name,county,town,primary_contact_name,primary_contact_email,primary_contact_phone,status,review_notes,created_at", { count: "exact" })
@@ -98,9 +116,15 @@ export default function PortalAuthPage() {
       const notifications: AdminActivity[] = (notificationData.data ?? []).map((item) => ({ id: item.id, title: item.title, body: item.body, created_at: item.created_at, kind: "notification" }));
       const audits: AdminActivity[] = (auditData.data ?? []).map((item) => ({ id: String(item.id), title: item.action.replaceAll("_", " ").replace(/\b\w/g, (letter: string) => letter.toUpperCase()), body: `${item.resource_table.replaceAll("_", " ")} was updated`, created_at: item.occurred_at, kind: "audit" }));
       setActivities([...notifications, ...audits].sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime()).slice(0, 12));
-      const { data: editionData, error: editionError } = await supabase.from("tournament_editions").select("id,name,season_label,status,tournament_categories(count)").order("created_at", { ascending: false }).limit(100);
+      const { data: editionData, error: editionError } = await supabase.from("tournament_editions").select("id,name,season_label,status").order("created_at", { ascending: false }).limit(100);
       if (editionError) setError(editionError.message);
-      setCompetitions(((editionData ?? []) as Array<Record<string, unknown>>).map(row => ({ id: String(row.id), name: String(row.name), season_label: row.season_label ? String(row.season_label) : null, status: String(row.status), category_count: Array.isArray(row.tournament_categories) ? Number((row.tournament_categories[0] as { count?: number })?.count ?? 0) : 0 })));
+      setEditions(((editionData ?? []) as Array<Record<string, unknown>>).map(row => ({ id: String(row.id), name: String(row.name), season_label: row.season_label ? String(row.season_label) : null })));
+      const { data: categoryData, error: categoryError } = await supabase.from("tournament_categories").select("id,edition_id,name,age_band,gender_division,competition_format,competition_status,team_capacity,group_count,edition:tournament_editions!tournament_categories_edition_id_fkey(name,season_label)").order("name", { ascending: true }).limit(100);
+      if (categoryError) setError(categoryError.message);
+      setCompetitions(((categoryData ?? []) as Array<Record<string, unknown>>).map(row => {
+        const edition = row.edition as { name?: string; season_label?: string | null } | null;
+        return { id: String(row.id), name: String(row.name), season_label: edition?.season_label ?? null, status: String(row.competition_status ?? "draft"), category_count: 0, edition_id: String(row.edition_id), age_band: row.age_band ? String(row.age_band) : null, gender_division: row.gender_division ? String(row.gender_division) : null, competition_format: row.competition_format ? String(row.competition_format) : null, team_capacity: row.team_capacity == null ? null : Number(row.team_capacity), group_count: Number(row.group_count ?? 1) };
+      }));
       const [{ data: officialData, error: officialError }, { data: resultData, error: resultError }] = await Promise.all([
         supabase.rpc("list_match_officials"),
         supabase.from("match_results").select("fixture_id,home_score,away_score,result_status,submitted_at,match_statistics,fixture:fixtures!match_results_fixture_id_fkey(home:academies!fixtures_home_academy_id_fkey(name),away:academies!fixtures_away_academy_id_fkey(name))").order("submitted_at", { ascending: false }).limit(100),
@@ -263,6 +287,38 @@ export default function PortalAuthPage() {
     setBusy(false);
   }
 
+  async function createCompetition(input: { editionId: string; slug: string; name: string; ageBand: string; genderDivision: string; format: string; minAge: string; maxAge: string; teamCapacity: string; groupCount: string }) {
+    setBusy(true); setError(""); setNotice("");
+    const { error: createError } = await supabase.rpc("create_competition", {
+      requested_edition_id: input.editionId, requested_slug: input.slug.trim(), requested_name: input.name.trim(), requested_age_band: input.ageBand.trim() || null, requested_gender_division: input.genderDivision.trim() || null, requested_format: input.format, requested_min_age: input.minAge ? Number(input.minAge) : null, requested_max_age: input.maxAge ? Number(input.maxAge) : null, requested_team_capacity: input.teamCapacity ? Number(input.teamCapacity) : null, requested_group_count: Math.max(1, Number(input.groupCount) || 1),
+    });
+    if (createError) setError(createError.message); else { setNotice("Competition created as a draft. Configure registration dates and publish it when ready."); if (session) await loadAccess(session); }
+    setBusy(false);
+  }
+
+  async function registerTeamForCompetition(event: FormEvent) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    const { error: registrationError } = await supabase.rpc("register_team_for_competition", { requested_team_id: registrationForm.teamId, requested_category_id: registrationForm.categoryId });
+    if (registrationError) setError(registrationError.message); else { setNotice("Team registration submitted. The competition will remain isolated to this team and category, subject to eligibility review."); setRegistrationForm({ teamId: "", categoryId: "" }); }
+    setBusy(false);
+  }
+
+  async function setCompetitionPublication(categoryId: string, action: "publish" | "unpublish" | "archive" | "activate" | "suspend") {
+    setBusy(true); setError(""); setNotice("");
+    const { error: publicationError } = await supabase.rpc("set_competition_publication", { requested_category_id: categoryId, requested_action: action });
+    if (publicationError) setError(publicationError.message); else { setNotice(`Competition ${action === "publish" ? "published" : action === "unpublish" ? "unpublished" : action === "activate" ? "activated" : action === "suspend" ? "suspended" : "archived"}.`); if (session) await loadAccess(session); }
+    setBusy(false);
+  }
+
+  async function generateFixtures(input: { categoryId: string; startAt: string; intervalMinutes: string; durationMinutes: string; venue: string }) {
+    setBusy(true); setError(""); setNotice("");
+    const { data, error: generateError } = await supabase.rpc("generate_round_robin_fixtures", {
+      requested_category_id: input.categoryId, requested_start_at: new Date(input.startAt).toISOString(), requested_interval_minutes: Number(input.intervalMinutes), requested_duration_minutes: Number(input.durationMinutes), requested_venue: input.venue.trim() || null,
+    });
+    if (generateError) setError(generateError.message); else { setNotice(`${Number(data ?? 0)} fixtures generated after conflict checks.`); if (session) await loadAccess(session); }
+    setBusy(false);
+  }
+
   async function submitOfficialResult(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
@@ -299,10 +355,14 @@ export default function PortalAuthPage() {
     officials={officials}
     results={results}
     competitions={competitions}
+    editions={editions}
     busy={busy}
     onReview={(application, status) => void review(application, status)}
     onProvisionOfficial={provisionOfficial}
     onReviewResult={reviewResult}
+    onCreateCompetition={createCompetition}
+    onSetCompetitionPublication={setCompetitionPublication}
+    onGenerateFixtures={generateFixtures}
     onSignOut={() => void signOut()}
     onRefresh={() => { if (session) void loadAccess(session); }}
   />;
@@ -328,6 +388,7 @@ export default function PortalAuthPage() {
         {portal === "academy" ? <>
           {applications.length > 0 && <div className="portal-application-list"><h2>Your applications</h2>{applications.map((app) => <article className="portal-application-item" key={app.id}><div><strong>{app.organization_name}</strong><span className="portal-application-status">{statusLabel(app.status)}</span></div><p>Reference: <code>{app.application_reference}</code></p>{app.review_notes && <p className="portal-review-note">Administrator message: {app.review_notes}</p>}</article>)}</div>}
           {roles.some((row) => row.role === "academy_admin") && <div className="portal-form-message success">Academy access is active for your approved organization. Your academy records are restricted to your assigned scope.</div>}
+          {roles.some((row) => row.role === "academy_admin" || row.role === "coach_manager") && <section className="portal-invite-panel"><h2>Register a team in a competition</h2><p>Choose only from active, published competitions. The server validates academy ownership, edition consistency, deadline, capacity and duplicate registration before creating a pending entry.</p>{academyTeams.length === 0 ? <p>No active team records are available in your academy scope yet.</p> : availableCompetitions.length === 0 ? <p>No active published competitions are available for registration.</p> : <form className="portal-form" onSubmit={registerTeamForCompetition}><label>Team<select required value={registrationForm.teamId} onChange={(event) => setRegistrationForm({ ...registrationForm, teamId: event.target.value })}><option value="">Select a team</option>{academyTeams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label><label>Competition<select required value={registrationForm.categoryId} onChange={(event) => setRegistrationForm({ ...registrationForm, categoryId: event.target.value })}><option value="">Select a competition</option>{availableCompetitions.map((competition) => <option key={competition.id} value={competition.id}>{competition.name} · {[competition.age_band, competition.gender_division].filter(Boolean).join(" · ") || "Rules configured by organizer"}</option>)}</select></label><button className="button button-dark" disabled={busy}>Submit team registration</button></form>}</section>}
           {applications.length === 0 && <form className="portal-form portal-application-form" onSubmit={submitApplication}><h2>Academy application</h2><p>Provide organization and adult contact details. Player documents and child data are not collected here.</p>
             <label>Organization type<select value={application.organization_type} onChange={(e) => setApplication({ ...application, organization_type: e.target.value })}><option value="academy">Academy</option><option value="school">School</option><option value="club">Club</option><option value="independent_team">Independent team</option></select></label>
             <label>Organization name<input required value={application.organization_name} onChange={(e) => setApplication({ ...application, organization_name: e.target.value })} /></label>
@@ -336,7 +397,7 @@ export default function PortalAuthPage() {
             <label>Primary contact name<input required value={application.primary_contact_name} onChange={(e) => setApplication({ ...application, primary_contact_name: e.target.value })} /></label>
             <div className="portal-form-row"><label>Contact email<input type="email" required value={application.primary_contact_email} onChange={(e) => setApplication({ ...application, primary_contact_email: e.target.value })} /></label><label>Contact phone<input required value={application.primary_contact_phone} onChange={(e) => setApplication({ ...application, primary_contact_phone: e.target.value })} /></label></div>
             <label>Expected number of teams<input type="number" min="1" max="100" required value={application.intended_team_count} onChange={(e) => setApplication({ ...application, intended_team_count: e.target.value })} /></label>
-            <fieldset><legend>Intended categories (optional)</legend><div className="portal-category-options">{categories.map((category) => <label key={category}><input type="checkbox" checked={application.intended_categories.includes(category)} onChange={(e) => setApplication({ ...application, intended_categories: e.target.checked ? [...application.intended_categories, category] : application.intended_categories.filter((item) => item !== category) })} />{category}</label>)}</div></fieldset>
+            <p className="portal-form-message">Competition categories are configured by tournament administrators. After approval, your academy can register each team against an available database competition; no age categories are hardcoded in this portal.</p>
             <label className="portal-consent"><input type="checkbox" required checked={application.rules_accepted} onChange={(e) => setApplication({ ...application, rules_accepted: e.target.checked })} />I confirm I am authorized to submit this organization application and consent to being contacted about its review.</label>
             <button className="button button-dark" disabled={busy}>{busy ? "Submitting…" : "Submit for administrator review"}</button>
           </form>}
