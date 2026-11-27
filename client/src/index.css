@@ -576,3 +576,25 @@ button:not(:disabled), a[href] { cursor: pointer; }
   .admin-module-metric-row { grid-template-columns: 1fr; }
   .admin-module-empty-hero { align-items: flex-start; justify-content: flex-start; flex-direction: column; padding: 20px 0; }
 }
+
+/* Navy and gold visual system */
+body { background: #eef3f8; }
+.portal-shell { background: #eef3f8; }
+.site-header { color: #e8f0f8; background: #061e42; border-bottom-color: #173d6c; }
+.site-header .brand-symbol { color: #ffd331; border-color: #ffd331; }
+.site-header .brand-wordmark strong { color: #fff; }
+.site-header .brand-wordmark small { color: #b4c8e1; }
+.site-nav a, .site-footer nav a { color: #d6e5f3; }
+.site-nav a:hover, .site-footer nav a:hover { color: #ffd331; }
+.header-actions .button-dark { color: #10213b; background: #ffd331; }
+.header-actions .button-dark:hover { background: #ffe078; }
+.site-footer { color: #b4c8e1; background: #061e42; border-top-color: #173d6c; }
+.site-footer .brand-symbol { color: #ffd331; border-color: #ffd331; }
+.site-footer .brand-wordmark strong { color: #fff; }
+.site-footer .brand-wordmark small { color: #b4c8e1; }
+.section, .public-info-main, .portal-auth-main { background: #eef3f8; }
+.super-admin-shell { background: #eaf0f7; }
+.super-admin-portal-title { margin-top: 6px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,.18); color: #fff !important; font-size: 10px !important; font-weight: 750 !important; letter-spacing: .02em !important; line-height: 1.25; }
+.super-admin-content { background: #eaf0f7; }
+.super-admin-panel { background: #fff; }
+@media (max-width: 860px) { .super-admin-brand .super-admin-portal-title { display: none; } }

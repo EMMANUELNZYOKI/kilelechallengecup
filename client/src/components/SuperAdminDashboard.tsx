@@ -21,7 +21,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type ReviewStatus =
   | "under_review"
@@ -172,6 +172,20 @@ const platformItems: NavItem[] = [
   { id: "audit-logs", label: "Audit Logs", icon: Activity },
   { id: "system-settings", label: "System Settings", icon: Settings },
 ];
+
+const adminSectionIds = new Set<AdminSection>([
+  ...navItems.map(item => item.id),
+  ...platformItems.map(item => item.id),
+]);
+const activeAdminSectionStorageKey = "kilele-admin-active-section";
+
+function getInitialAdminSection(): AdminSection {
+  if (typeof window === "undefined") return "dashboard";
+  const stored = window.sessionStorage.getItem(activeAdminSectionStorageKey);
+  return stored && adminSectionIds.has(stored as AdminSection)
+    ? (stored as AdminSection)
+    : "dashboard";
+}
 
 const moduleDefinitions: Record<
   Exclude<AdminSection, "dashboard">,
@@ -1106,9 +1120,12 @@ export default function SuperAdminDashboard({
   onSignOut,
   onRefresh,
 }: SuperAdminDashboardProps) {
-  const [activeSection, setActiveSection] = useState<AdminSection>("dashboard");
+  const [activeSection, setActiveSection] = useState<AdminSection>(getInitialAdminSection);
   const [search, setSearch] = useState("");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  useEffect(() => {
+    window.sessionStorage.setItem(activeAdminSectionStorageKey, activeSection);
+  }, [activeSection]);
   const filteredMainItems = useMemo(
     () =>
       navItems.filter(item =>
@@ -1127,9 +1144,6 @@ export default function SuperAdminDashboard({
     setActiveSection(section);
     setMobileNavOpen(false);
   };
-  const activeLabel =
-    [...navItems, ...platformItems].find(item => item.id === activeSection)
-      ?.label ?? "Dashboard";
 
   return (
     <div className={`super-admin-shell${mobileNavOpen ? " nav-open" : ""}`}>
@@ -1144,6 +1158,9 @@ export default function SuperAdminDashboard({
             <strong>KILELE</strong>
             <b>CHALLENGE CUP</b>
             <small>Dream · Develop · Excel</small>
+            <small className="super-admin-portal-title">
+              Administration Portal Dashboard
+            </small>
           </div>
           {mobileNavOpen && (
             <button
@@ -1271,10 +1288,6 @@ export default function SuperAdminDashboard({
           </div>
         </header>
         <main className="super-admin-content">
-          <div className="admin-current-location">
-            <span>ADMINISTRATION PORTAL</span>
-            <strong>{activeLabel}</strong>
-          </div>
           <AdminWorkspace
             section={activeSection}
             stats={stats}

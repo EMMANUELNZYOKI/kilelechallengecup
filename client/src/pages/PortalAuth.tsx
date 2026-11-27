@@ -15,6 +15,7 @@ const portalNames: Record<Portal, string> = {
   official: "Match Official Portal",
 };
 const categories = ["U7", "U9", "U11", "U13", "U15", "U17", "U19", "Open"];
+const adminSessionHintKey = "kilele-admin-session-hint";
 
 function getPortal(): Portal {
   const value = new URLSearchParams(window.location.search).get("portal");
@@ -35,6 +36,7 @@ export default function PortalAuthPage() {
   const [adminStats, setAdminStats] = useState<AdminStats>({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, teams: 0, fixtures: 0, teamSubmissions: 0 });
   const [activities, setActivities] = useState<AdminActivity[]>([]);
   const [loading, setLoading] = useState(true);
+  const [adminSessionHint] = useState(() => portal === "administration" && typeof window !== "undefined" && window.sessionStorage.getItem(adminSessionHintKey) === "true");
   const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -56,6 +58,8 @@ export default function PortalAuthPage() {
     setAdminStats({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, teams: 0, fixtures: 0, teamSubmissions: 0 });
     setActivities([]);
     if (!current) { setLoading(false); return; }
+    if (portal === "administration") window.sessionStorage.setItem(adminSessionHintKey, "true");
+    setLoading(true);
     const { data: roleData, error: roleError } = await supabase.from("user_role_assignments")
       .select("role,academy_id,edition_id,team_id").eq("user_id", current.user.id).limit(100);
     if (roleError) setError(roleError.message);
@@ -220,14 +224,27 @@ export default function PortalAuthPage() {
     return [kickoff, fixture.venue, fixture.match_status.replaceAll("_", " ")].filter(Boolean).join(" · ");
   }
 
-  async function signOut() { await supabase.auth.signOut(); setApplications([]); setRoles([]); setSession(null); }
+  async function signOut() { await supabase.auth.signOut(); window.sessionStorage.removeItem(adminSessionHintKey); window.sessionStorage.removeItem("kilele-admin-active-section"); setApplications([]); setRoles([]); setSession(null); }
 
-  const isFullScreenAdmin = Boolean(portal === "administration" && session && hasPortalRole);
+  const showAdminShell = portal === "administration" && Boolean(session || (loading && adminSessionHint));
+  const isFullScreenAdmin = showAdminShell;
+  const adminDashboard = <SuperAdminDashboard
+    email={session?.user.email ?? "Administrator"}
+    roleLabel={canReview ? "Super Admin" : "Administrator"}
+    stats={adminStats}
+    applications={applications}
+    activities={activities}
+    fixtures={fixtures}
+    busy={busy}
+    onReview={(application, status) => void review(application, status)}
+    onSignOut={() => void signOut()}
+    onRefresh={() => { if (session) void loadAccess(session); }}
+  />;
 
   return <div className="portal-shell"><header className={`site-header${isFullScreenAdmin ? " admin-dashboard-chrome" : ""}`}><Link href="/portals" className="back-link"><ArrowLeft size={15} /> All portals</Link><span className="portal-auth-brand">Kilele Challenge Cup</span></header>
     <main className={`portal-auth-main${isFullScreenAdmin ? " admin-fullscreen-host" : ""}`}>
       {!isFullScreenAdmin && <section className="portal-auth-heading"><span className="portal-detail-icon">{portal === "academy" ? <Building2 size={23} /> : <ShieldCheck size={23} />}</span><p className="eyebrow dark-eyebrow">{portalNames[portal]}</p><h1>{portal === "administration" ? "Sign in to continue" : portalNames[portal]}</h1><p>{portal === "academy" ? "Register an academy account, submit organization details and monitor its approval." : portal === "administration" ? "Use your administrator account to open the operations dashboard." : "Match Official accounts are invited by an administrator and limited to assigned matches."}</p></section>}
-      {loading ? <div className="portal-auth-card" role="status">Checking your secure session…</div> : !session ? <section className="portal-auth-card">
+      {showAdminShell && loading ? adminDashboard : loading ? <div className="portal-auth-card" role="status">Checking your secure session…</div> : !session ? <section className="portal-auth-card">
         <div className="portal-auth-tabs"><button type="button" className={mode === "signin" ? "active" : ""} onClick={() => { setMode("signin"); setError(""); }}>Sign in</button>{portal === "academy" && <button type="button" className={mode === "signup" ? "active" : ""} onClick={() => { setMode("signup"); setError(""); }}>Create academy account</button>}</div>
         <form className="portal-form" onSubmit={handleAuth}>
           {mode === "signup" && <><label>Full name<input required autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label><label>Phone (optional)<input autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label></>}
@@ -239,18 +256,7 @@ export default function PortalAuthPage() {
           {mode !== "signin" && <button type="button" className="portal-text-button" onClick={() => { setMode("signin"); setError(""); }}>Back to sign in</button>}
         </form>
         {portal !== "academy" && <p className="portal-auth-footnote">Sign in with an authorized account to continue.</p>}
-      </section> : portal === "administration" && hasPortalRole ? <SuperAdminDashboard
-        email={session.user.email ?? ""}
-        roleLabel={canReview ? "Super Admin" : "Tournament Admin"}
-        stats={adminStats}
-        applications={applications}
-        activities={activities}
-        fixtures={fixtures}
-        busy={busy}
-        onReview={(application, status) => void review(application, status)}
-        onSignOut={() => void signOut()}
-        onRefresh={() => void loadAccess(session)}
-      /> : <section className="portal-auth-card">
+      </section> : portal === "administration" && hasPortalRole ? adminDashboard : <section className="portal-auth-card">
         <div className="portal-signed-in"><div><p className="eyebrow dark-eyebrow">SIGNED IN</p><strong>{session.user.email}</strong></div><button className="button button-outline button-small" onClick={() => void signOut()}><LogOut size={14} /> Sign out</button></div>
         {error && <p className="portal-form-message error" role="alert">{error}</p>}{notice && <p className="portal-form-message success" role="status">{notice}</p>}
         {portal === "academy" ? <>
