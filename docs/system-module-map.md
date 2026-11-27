@@ -23,7 +23,7 @@ This map captures the organizer's concise module/workspace architecture. The com
 | 15 | Match Management & Reporting | Record goals, cards, substitutions and match reports. |
 | 16 | Live Match Centre | Display live scores and match events. |
 | 17 | Results, Standings & Statistics | Calculate league tables and player statistics. |
-| 18 | M-Pesa Payment Management | STK Push, payment tracking and receipts. |
+| 18 | Payment Management (Paystack) | Verified payment initiation, tracking and receipts; supported Kenya payment methods must be confirmed for the configured merchant account. |
 | 19 | Notifications & Communication | In-app notifications and communication. |
 | 20 | Reports & Exports | Generate PDF and Excel reports. |
 | 21 | Sponsors, Announcements & Documents | Manage sponsors, news and tournament documents. |
@@ -38,7 +38,7 @@ This map captures the organizer's concise module/workspace architecture. The com
 
 ## Core workflow across modules
 
-Academy Registration → Team Registration → Player Registration & Birth Certificate Upload → OCR Extraction, Verification & Age Eligibility → Player Approval & Kilele Player ID → M-Pesa Payments & Registration Confirmation → Competition, Groups & Fixture Generation → Match Management, Live Scores & Results → Standings, Statistics & Tournament Reports.
+Academy Registration → Team Registration → Player Registration & Birth Certificate Upload → OCR Extraction, Verification & Age Eligibility → Player Approval & Kilele Player ID → Paystack Payment & Registration Confirmation → Competition, Groups & Fixture Generation → Match Management, Live Scores & Results → Standings, Statistics & Tournament Reports.
 
 Modules share the Supabase database but must not share unrestricted access. Apply least privilege and tenant/resource-scoped RLS; keep child identity documents and guardian data private; require guardian consent and human review for verification decisions. OCR produces candidate information and is not proof of authenticity or grounds for automatic adverse decisions. Payment completion depends on verified provider evidence or a separately authorized, audited decision. Do not accept real child records, uploads or live payments until their security and safeguarding workflows are ready.
 

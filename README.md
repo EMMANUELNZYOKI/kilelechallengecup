@@ -1,6 +1,6 @@
 # Kilele Challenge Cup
 
-A responsive, database-driven football tournament management platform for Kenyan academies, schools, clubs and independent teams. The organizer's complete product specification is at [`docs/complete-platform-requirements.md`](docs/complete-platform-requirements.md); the 22-module/four-interface overview is in [`docs/system-module-map.md`](docs/system-module-map.md); the phased implementation/design plan is in [`plan.md`](plan.md), with detailed outcome criteria in [`TODO.md`](TODO.md).
+A responsive, database-driven football tournament management platform for Kenyan academies, schools, clubs and independent teams. The organizer's complete product specification is at [`docs/complete-platform-requirements.md`](docs/complete-platform-requirements.md); the 22-module/four-interface overview is in [`docs/system-module-map.md`](docs/system-module-map.md); recent portal/payment decisions are recorded in [`docs/portal-workflows-and-owner-clarifications.md`](docs/portal-workflows-and-owner-clarifications.md); the phased implementation/design plan is in [`plan.md`](plan.md), with detailed outcome criteria in [`TODO.md`](TODO.md).
 
 ## Development commands
 
