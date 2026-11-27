@@ -222,8 +222,10 @@ export default function PortalAuthPage() {
 
   async function signOut() { await supabase.auth.signOut(); setApplications([]); setRoles([]); setSession(null); }
 
-  return <div className="portal-shell"><header className="site-header"><Link href="/portals" className="back-link"><ArrowLeft size={15} /> All portals</Link><span className="portal-auth-brand">Kilele Challenge Cup</span></header>
-    <main className="portal-auth-main">
+  const isFullScreenAdmin = portal === "administration" && session && canReview;
+
+  return <div className="portal-shell"><header className={`site-header${isFullScreenAdmin ? " admin-dashboard-chrome" : ""}`}><Link href="/portals" className="back-link"><ArrowLeft size={15} /> All portals</Link><span className="portal-auth-brand">Kilele Challenge Cup</span></header>
+    <main className={`portal-auth-main${isFullScreenAdmin ? " admin-fullscreen-host" : ""}`}>
       <section className="portal-auth-heading"><span className="portal-detail-icon">{portal === "academy" ? <Building2 size={23} /> : <ShieldCheck size={23} />}</span><p className="eyebrow dark-eyebrow">SECURE PORTAL ACCESS</p><h1>{portalNames[portal]}</h1><p>{portal === "academy" ? "Register an academy account, submit organization details and monitor its approval." : portal === "administration" ? "Administrator access is assigned by the system owner. Public registration cannot grant an admin role." : "Match Official accounts are invited by an administrator and limited to assigned matches."}</p></section>
       {loading ? <div className="portal-auth-card" role="status">Checking your secure session…</div> : !session ? <section className="portal-auth-card">
         <div className="portal-auth-tabs"><button type="button" className={mode === "signin" ? "active" : ""} onClick={() => { setMode("signin"); setError(""); }}>Sign in</button>{portal === "academy" && <button type="button" className={mode === "signup" ? "active" : ""} onClick={() => { setMode("signup"); setError(""); }}>Create academy account</button>}</div>
@@ -272,5 +274,5 @@ export default function PortalAuthPage() {
         {portal === "official" && <section className="portal-application-list"><h2>Your assigned matches</h2>{fixtures.length === 0 ? <p>No match assignments are available to this account.</p> : fixtures.map((fixture) => <article className="portal-application-item" key={fixture.id}><div><strong>{fixture.match_status.replaceAll("_", " ").toUpperCase()}</strong></div><p>{fixtureLabel(fixture)}</p></article>)}<p className="portal-auth-footnote">Only fixtures assigned to your account are returned by the database. Match-entry and team-list controls are not enabled yet.</p></section>}
         </> : <div className="portal-role-summary pending"><ShieldCheck size={18} /><span>No {portal === "administration" ? "administrator" : "Match Official"} role is assigned to this account yet. Contact the system owner; signing in does not grant access.</span></div>}
       </section>}
-    </main><footer className="site-footer"><Link href="/" className="brand-link">Kilele Challenge Cup</Link><span>Football only · Kenya</span></footer></div>;
+    </main><footer className={`site-footer${isFullScreenAdmin ? " admin-dashboard-chrome" : ""}`}><Link href="/" className="brand-link">Kilele Challenge Cup</Link><span>Football only · Kenya</span></footer></div>;
 }

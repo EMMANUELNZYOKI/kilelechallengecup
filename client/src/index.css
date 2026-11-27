@@ -368,6 +368,8 @@ button:not(:disabled), a[href] { cursor: pointer; }
 
 
 .portal-auth-main { max-width: 1120px; min-height: calc(100vh - 170px); margin: 0 auto; padding: 44px clamp(20px, 6vw, 76px) 76px; display: grid; grid-template-columns: minmax(250px, .75fr) minmax(0, 1.25fr); gap: 28px; align-items: start; }
+.portal-auth-main.admin-fullscreen-host { max-width: none; min-height: 100vh; margin: 0; padding: 0; display: block; }
+.admin-dashboard-chrome { display: none; }
 .portal-auth-brand { color: #171c19; font-size: 12px; font-weight: 700; }
 .portal-auth-heading { padding: 22px 0; }
 .portal-auth-heading .portal-detail-icon { margin-bottom: 20px; }
