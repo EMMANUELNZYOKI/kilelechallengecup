@@ -7,12 +7,22 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Football from "./pages/Football";
 import Home from "./pages/Home";
 import PublicInfo from "./pages/PublicInfo";
+import {
+  AcademyPortalPage,
+  AdministrationPortalPage,
+  MatchOfficialPortalPage,
+  PortalsPage,
+} from "./pages/PortalPages";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/football" component={Football} />
+      <Route path="/portals" component={PortalsPage} />
+      <Route path="/academy-portal" component={AcademyPortalPage} />
+      <Route path="/administration-portal" component={AdministrationPortalPage} />
+      <Route path="/match-official-portal" component={MatchOfficialPortalPage} />
       <Route path="/registration" component={PublicInfo} />
       <Route path="/about" component={PublicInfo} />
       <Route path="/categories" component={PublicInfo} />

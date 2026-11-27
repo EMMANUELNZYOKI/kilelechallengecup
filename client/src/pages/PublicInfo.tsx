@@ -113,16 +113,16 @@ const pages: Record<string, InfoPage> = {
     description: "Kilele is planned for academy/team entry. The entry fee is KES 15,000 per category, and late entry will cost more. Exact age categories, team caps, deadlines and the late-entry surcharge have not yet been published.",
     emptyTitle: "Registration information only",
     emptyText: "This page does not create an academy account or collect a team application. Player records, birth certificates, photos, uploads, OCR and payments are not active.",
-    points: ["KES 15,000 for each category entered", "Late-entry surcharge not yet published", "No live M-Pesa or payment collection"],
+    points: ["KES 15,000 for each category entered", "Late-entry surcharge not yet published", "Paystack is intended but not active"],
     icon: FileCheck2,
   },
   "/login": {
-    eyebrow: "COACH & ACADEMY ACCESS",
-    title: "Coach login is not open yet.",
-    description: "When enabled, a coach or academy owner will sign in to manage their academy, teams, categories and player registration. Super-admin access will be separately role-restricted.",
+    eyebrow: "PORTAL ACCESS",
+    title: "Secure portal sign-in is not open yet.",
+    description: "Choose the Academy, Administration or Match Official Portal from the Portal Access section. Each workspace will use role-based permissions; access is not active yet.",
     emptyTitle: "No accounts or sign-in submissions",
-    emptyText: "There is no login form here. Coach accounts and private administrator access will open only after the complete system and its safeguards are ready.",
-    points: ["No coach or academy accounts are active", "No login form or password collection", "Administrator tools are not public"],
+    emptyText: "The portal entry pages explain how access will work. They do not collect credentials or create accounts.",
+    points: ["Academy access follows application review", "Administration access is operator-assigned", "Match officials see only assigned matches"],
     icon: LockKeyhole,
   },
   "/register-academy": {
@@ -141,7 +141,7 @@ function BrandMark() {
 }
 
 function SiteHeader() {
-  return <header className="site-header"><Link href="/" className="brand-link"><BrandMark /></Link><nav className="site-nav" aria-label="Public navigation"><Link href="/football#overview">Football</Link><Link href="/football#categories">Categories</Link><Link href="/academies">Academies</Link><Link href="/fixtures">Fixtures</Link><Link href="/results">Results</Link></nav><div className="header-actions"><Link href="/announcements" className="button button-dark button-small">Official updates <ArrowRight size={15} /></Link></div></header>;
+  return <header className="site-header"><Link href="/" className="brand-link"><BrandMark /></Link><nav className="site-nav" aria-label="Public navigation"><Link href="/football#overview">Football</Link><Link href="/football#categories">Categories</Link><Link href="/academies">Academies</Link><Link href="/fixtures">Fixtures</Link><Link href="/results">Results</Link><Link href="/portals">Portals</Link></nav><div className="header-actions"><Link href="/portals" className="button button-dark button-small">Portal access <ArrowRight size={15} /></Link></div></header>;
 }
 
 function RecordList({ records }: { records: PublicRecord[] }) {

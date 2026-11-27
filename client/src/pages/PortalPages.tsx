@@ -1,0 +1,173 @@
+import type { ReactNode } from "react";
+import { ArrowLeft, ArrowRight, Building2, ClipboardCheck, LockKeyhole, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Link } from "wouter";
+
+type PortalKey = "academy" | "administration" | "official";
+
+type PortalContent = {
+  key: PortalKey;
+  title: string;
+  audience: string;
+  summary: string;
+  scopeTitle: string;
+  scope: string;
+  tasks: string[];
+  icon: LucideIcon;
+  href: string;
+  registrationHref?: string;
+  registrationLabel?: string;
+};
+
+const portalContent: PortalContent[] = [
+  {
+    key: "academy",
+    title: "Academy Portal",
+    audience: "Academy administrators, coaches and team managers",
+    summary: "Apply to enter the tournament, manage your academy and teams, and follow each category entry through the competition.",
+    scopeTitle: "Your academy and assigned teams",
+    scope: "Academies will submit an application for organizer review. Once access is approved, each staff member will see only the academy or teams assigned to them.",
+    tasks: ["Submit and track an academy application", "Create teams and select tournament categories", "Manage rosters and player-verification status when registration opens", "Review category fees, payment status, fixtures and results"],
+    icon: Building2,
+    href: "/academy-portal",
+    registrationHref: "/register-academy",
+    registrationLabel: "View academy registration information",
+  },
+  {
+    key: "administration",
+    title: "Administration Portal",
+    audience: "Super Administrator and Tournament Administrators",
+    summary: "Coordinate tournament setup, academy reviews, team eligibility, payments, fixtures, match operations and reporting.",
+    scopeTitle: "System-wide owner access and delegated tournament access",
+    scope: "The system owner’s Super Administrator role is intended to provide overall platform visibility. Tournament Administrators will be limited to the editions and duties assigned to them.",
+    tasks: ["Review academy, team and player submissions", "Configure editions, categories, deadlines and capacity", "Coordinate officials, fixtures, results and disputes", "View real system counts and export authorized reports"],
+    icon: ShieldCheck,
+    href: "/administration-portal",
+  },
+  {
+    key: "official",
+    title: "Match Official Portal",
+    audience: "Referees and authorized match officials",
+    summary: "Open assigned match information, complete permitted team-list checks and record match events and results.",
+    scopeTitle: "Assigned matches only",
+    scope: "Officials will be added or approved by administrators and assigned to individual matches. An official will not see unrelated academy records or unassigned fixtures.",
+    tasks: ["Review assigned match schedule and venue", "Check approved match lists before kickoff", "Record permitted goals, cards, substitutions and match reports", "Submit results for the approved review and dispute process"],
+    icon: ClipboardCheck,
+    href: "/match-official-portal",
+  },
+];
+
+function BrandMark() {
+  return (
+    <span className="brand-lockup">
+      <span className="brand-symbol" aria-hidden="true">K</span>
+      <span className="brand-wordmark"><strong>Kilele Challenge Cup</strong><small>KENYA · FOOTBALL</small></span>
+    </span>
+  );
+}
+
+function SiteHeader() {
+  return (
+    <header className="site-header">
+      <Link href="/" className="brand-link"><BrandMark /></Link>
+      <nav className="site-nav" aria-label="Main navigation">
+        <Link href="/football#overview">Football</Link>
+        <Link href="/football#categories">Categories</Link>
+        <Link href="/academies">Academies</Link>
+        <Link href="/fixtures">Fixtures</Link>
+        <Link href="/results">Results</Link>
+        <Link href="/portals">Portals</Link>
+      </nav>
+      <div className="header-actions"><Link href="/portals" className="button button-dark button-small">Portal access <ArrowRight size={15} /></Link></div>
+    </header>
+  );
+}
+
+function SiteFooter() {
+  return (
+    <footer className="site-footer">
+      <Link href="/" className="brand-link"><BrandMark /></Link>
+      <span>Football only · Kenya</span>
+      <nav aria-label="Footer navigation">
+        <Link href="/portals">Portals</Link>
+        <Link href="/standings">Standings</Link>
+        <Link href="/match-centre">Match centre</Link>
+        <Link href="/announcements">Updates</Link>
+        <Link href="/contact">Contact</Link>
+      </nav>
+    </footer>
+  );
+}
+
+function PortalShell({ children }: { children: ReactNode }) {
+  return <div className="portal-shell"><SiteHeader />{children}<SiteFooter /></div>;
+}
+
+export function PortalsPage() {
+  return (
+    <PortalShell>
+      <main className="public-info-main portal-page-main">
+        <Link href="/" className="back-link"><ArrowLeft size={15} /> Back to public website</Link>
+        <section className="portal-directory-heading">
+          <p className="eyebrow dark-eyebrow">KILELE WORKSPACES</p>
+          <h1>Three portals.<br />One tournament system.</h1>
+          <p>The public website is open to everyone. Choose the workspace that fits your tournament role. Each private portal will use role-based access; sign-in is not open yet.</p>
+        </section>
+        <aside className="portal-security-note" role="status">
+          <LockKeyhole size={19} />
+          <p><strong>Portal access is being prepared.</strong> No accounts, passwords, academy applications, player information or payments are collected on these pages.</p>
+        </aside>
+        <section className="portal-card-grid" aria-label="Choose a portal">
+          {portalContent.map(({ key, title, audience, summary, icon: Icon, href }) => (
+            <article className="portal-card" key={key}>
+              <div className="portal-card-topline"><span className="portal-card-icon"><Icon size={21} /></span><span className="portal-access-label">Not open yet</span></div>
+              <p className="mini-label">{audience}</p>
+              <h2>{title}</h2>
+              <p className="portal-card-summary">{summary}</p>
+              <Link href={href} className="portal-card-link">Explore this portal <ArrowRight size={16} /></Link>
+            </article>
+          ))}
+        </section>
+        <p className="public-status-note"><ShieldCheck size={17} />Public information remains available. Private access will open after Supabase Auth, role checks and portal security policies are ready.</p>
+      </main>
+    </PortalShell>
+  );
+}
+
+function PortalDetail({ portal }: { portal: PortalContent }) {
+  const Icon = portal.icon;
+  return (
+    <PortalShell>
+      <main className="public-info-main portal-page-main">
+        <Link href="/portals" className="back-link"><ArrowLeft size={15} /> All portals</Link>
+        <section className="portal-detail-heading">
+          <span className="portal-detail-icon"><Icon size={24} /></span>
+          <p className="eyebrow dark-eyebrow">KILELE WORKSPACE</p>
+          <h1>{portal.title}</h1>
+          <p>{portal.audience}</p>
+        </section>
+        <div className="portal-detail-layout">
+          <section className="portal-detail-panel">
+            <p className="eyebrow dark-eyebrow">WHAT THIS PORTAL IS FOR</p>
+            <p className="portal-detail-summary">{portal.summary}</p>
+            <h2>Planned workspace tools</h2>
+            <ul className="portal-task-list">{portal.tasks.map((task) => <li key={task}><span aria-hidden="true">✓</span>{task}</li>)}</ul>
+          </section>
+          <aside className="portal-access-panel">
+            <span className="portal-access-label"><LockKeyhole size={14} /> Sign-in not enabled</span>
+            <h2>{portal.scopeTitle}</h2>
+            <p>{portal.scope}</p>
+            <div className="portal-access-divider" />
+            <p className="portal-access-explainer">When ready, the portals will use Supabase Auth and database-enforced permissions. These pages do not accept credentials.</p>
+            <button className="button button-dark portal-login-button" type="button" disabled aria-disabled="true">Secure sign-in is not available yet</button>
+            {portal.registrationHref && <Link href={portal.registrationHref} className="portal-card-link">{portal.registrationLabel} <ArrowRight size={15} /></Link>}
+          </aside>
+        </div>
+        <aside className="portal-security-note" role="note"><ShieldCheck size={18} /><p>No child records, birth certificates, player photos or payment details are requested here. The related workflows will be enabled only after their safeguards are ready.</p></aside>
+      </main>
+    </PortalShell>
+  );
+}
+
+export function AcademyPortalPage() { return <PortalDetail portal={portalContent[0]} />; }
+export function AdministrationPortalPage() { return <PortalDetail portal={portalContent[1]} />; }
+export function MatchOfficialPortalPage() { return <PortalDetail portal={portalContent[2]} />; }

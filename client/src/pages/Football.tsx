@@ -35,7 +35,7 @@ const questions = [
   { question: "Can I upload a birth certificate or player photo here?", answer: "No. Player verification is part of the planned system, but this site does not accept child data, birth certificates, photos or other uploads, and it does not run OCR." },
   { question: "How will a team slot be confirmed?", answer: "The planned policy is first-come allocation within each published category cap, with entry complete after required registration and payment. The live workflow is not active." },
   { question: "What happens if a match result is disputed?", answer: "The planned match record will remain marked disputed until an authorized decision is recorded. A team facing an unresolved eligibility or malpractice decision will not progress until the matter is resolved." },
-  { question: "Are M-Pesa payments available?", answer: "No. Payment instructions and the M-Pesa integration are not active. Do not send money." },
+  { question: "Which payment provider will Kilele use?", answer: "Paystack is the intended provider. Its available Kenyan payment methods and integration are not yet verified or active. Do not send money." },
 ];
 
 function BrandMark() {
@@ -43,11 +43,11 @@ function BrandMark() {
 }
 
 function SiteHeader() {
-  return <header className="site-header"><Link href="/" className="brand-link"><BrandMark /></Link><nav className="site-nav" aria-label="Football navigation"><Link href="/football#overview">Football</Link><Link href="/football#categories">Categories</Link><Link href="/fixtures">Fixtures</Link><Link href="/results">Results</Link><Link href="/about">About</Link></nav><div className="header-actions"><Link href="/registration?sport=football" className="button button-dark button-small">Registration info <ArrowRight size={15} /></Link></div></header>;
+  return <header className="site-header"><Link href="/" className="brand-link"><BrandMark /></Link><nav className="site-nav" aria-label="Football navigation"><Link href="/football#overview">Football</Link><Link href="/football#categories">Categories</Link><Link href="/fixtures">Fixtures</Link><Link href="/results">Results</Link><Link href="/about">About</Link><Link href="/portals">Portals</Link></nav><div className="header-actions"><Link href="/portals" className="button button-dark button-small">Portal access <ArrowRight size={15} /></Link></div></header>;
 }
 
 function SiteFooter() {
-  return <footer className="site-footer"><Link href="/" className="brand-link"><BrandMark /></Link><span>Football only · Kenya</span><nav aria-label="Footer navigation"><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav></footer>;
+  return <footer className="site-footer"><Link href="/" className="brand-link"><BrandMark /></Link><span>Football only · Kenya</span><nav aria-label="Footer navigation"><Link href="/portals">Portals</Link><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav></footer>;
 }
 
 export default function Football() {

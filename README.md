@@ -20,6 +20,8 @@ Four empty Supabase Storage buckets have been created as private: `academy-logos
 
 The starter still contains Manus OAuth, Express/tRPC and Drizzle/MySQL infrastructure, but it is not the target tournament identity/database architecture. Supabase Auth is the selected single identity provider for future tournament workflows. Never put Supabase service-role or payment-provider credentials in browser code.
 
+The public navigation now links to a Portal Access hub and dedicated Academy, Administration and Match Official portal overview pages. These are informational entry points only; sign-in, account creation, dashboards and data-entry workflows remain disabled until Supabase Auth and scoped authorization are implemented.
+
 ## Hosting and publication
 
 Vercel is the production hosting target specified by the organizer. Development remains in the current Manus WebDev workspace while deployment access is configured. The site is unpublished and auto-publish is off; do not deploy or publish without the user's explicit request.

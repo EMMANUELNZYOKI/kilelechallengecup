@@ -27,8 +27,9 @@ function SiteHeader() {
         <Link href="/academies">Academies</Link>
         <Link href="/fixtures">Fixtures</Link>
         <Link href="/results">Results</Link>
+        <Link href="/portals">Portals</Link>
       </nav>
-      <div className="header-actions"><Link href="/login" className="button button-dark button-small">Coach login <ArrowRight size={15} /></Link></div>
+      <div className="header-actions"><Link href="/portals" className="button button-dark button-small">Portal access <ArrowRight size={15} /></Link></div>
     </header>
   );
 }
@@ -38,7 +39,7 @@ function SiteFooter() {
     <footer className="site-footer">
       <Link href="/" className="brand-link"><BrandMark /></Link>
       <span>Football only · Kenya</span>
-      <nav aria-label="Footer navigation"><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav>
+      <nav aria-label="Footer navigation"><Link href="/portals">Portals</Link><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav>
     </footer>
   );
 }
@@ -79,7 +80,7 @@ export default function Home() {
             <p className="hero-description">A football tournament platform being built for academies across Kenya. Find official tournament information, categories, fixtures and results in one place.</p>
             <div className="hero-actions">
               <Link href="/register-academy" className="button button-tangerine">Start academy registration <ArrowRight size={17} /></Link>
-              <Link href="/login" className="hero-text-link">Coach login</Link>
+              <Link href="/portals" className="hero-text-link">View all portals</Link>
               <Link href="/football#categories" className="hero-text-link">KES 15,000 per category</Link>
             </div>
             <p className="hero-note"><ShieldCheck size={17} />Account access and team registration will open when the full system is ready.</p>
