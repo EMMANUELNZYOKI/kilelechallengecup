@@ -3,12 +3,12 @@ import { Link, useLocation } from "wouter";
 import type { Session } from "@supabase/supabase-js";
 import { ArrowLeft, Building2, CheckCircle2, LogOut, ShieldCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import SuperAdminDashboard, { type AdminActivity, type AdminApplication, type AdminStats } from "@/components/SuperAdminDashboard";
 
 type Portal = "academy" | "administration" | "official";
 type RoleRow = { role: string; academy_id: string | null; edition_id: string | null; team_id: string | null };
-type ApplicationRow = { id: string; application_reference: string; organization_name: string; status: string; review_notes: string | null; created_at: string };
+type ApplicationRow = AdminApplication;
 type FixtureRow = { id: string; kickoff_at: string | null; venue: string | null; match_status: string };
-type AdminStats = { total: number; approved: number; pending: number; rejected: number; teams: number; teamSubmissions: number };
 const portalNames: Record<Portal, string> = {
   academy: "Academy Portal",
   administration: "Administration Portal",
@@ -32,7 +32,8 @@ export default function PortalAuthPage() {
   const [roles, setRoles] = useState<RoleRow[]>([]);
   const [applications, setApplications] = useState<ApplicationRow[]>([]);
   const [fixtures, setFixtures] = useState<FixtureRow[]>([]);
-  const [adminStats, setAdminStats] = useState<AdminStats>({ total: 0, approved: 0, pending: 0, rejected: 0, teams: 0, teamSubmissions: 0 });
+  const [adminStats, setAdminStats] = useState<AdminStats>({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, teams: 0, fixtures: 0, teamSubmissions: 0 });
+  const [activities, setActivities] = useState<AdminActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");
   const [busy, setBusy] = useState(false);
@@ -52,7 +53,8 @@ export default function PortalAuthPage() {
     setRoles([]);
     setApplications([]);
     setFixtures([]);
-    setAdminStats({ total: 0, approved: 0, pending: 0, rejected: 0, teams: 0, teamSubmissions: 0 });
+    setAdminStats({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, teams: 0, fixtures: 0, teamSubmissions: 0 });
+    setActivities([]);
     if (!current) { setLoading(false); return; }
     const { data: roleData, error: roleError } = await supabase.from("user_role_assignments")
       .select("role,academy_id,edition_id,team_id").eq("user_id", current.user.id).limit(100);
@@ -66,18 +68,25 @@ export default function PortalAuthPage() {
       setApplications((data ?? []) as ApplicationRow[]);
     } else if (portal === "administration" && (roleData ?? []).some((row) => row.role === "super_admin")) {
       const query = await supabase.from("academy_applications")
-        .select("id,application_reference,organization_name,status,review_notes,created_at", { count: "exact" })
+        .select("id,application_reference,organization_name,county,town,primary_contact_name,primary_contact_email,primary_contact_phone,status,review_notes,created_at", { count: "exact" })
         .order("created_at", { ascending: false }).limit(100);
       if (query.error) setError(query.error.message);
       setApplications((query.data ?? []) as ApplicationRow[]);
-      const [approved, pending, rejected, teams, teamSubmissions] = await Promise.all([
+      const [approved, pending, rejected, academies, teams, fixtures, teamSubmissions, notificationData, auditData] = await Promise.all([
         supabase.from("academy_applications").select("id", { count: "exact", head: true }).eq("status", "approved"),
         supabase.from("academy_applications").select("id", { count: "exact", head: true }).in("status", ["pending", "under_review", "more_information_required"]),
         supabase.from("academy_applications").select("id", { count: "exact", head: true }).eq("status", "rejected"),
+        supabase.from("academies").select("id", { count: "exact", head: true }).eq("approval_status", "approved"),
         supabase.from("teams").select("id", { count: "exact", head: true }),
+        supabase.from("fixtures").select("id", { count: "exact", head: true }),
         supabase.from("team_category_entries").select("id", { count: "exact", head: true }).eq("status", "pending_review"),
+        supabase.from("notifications").select("id,kind,title,body,created_at").order("created_at", { ascending: false }).limit(8),
+        supabase.from("audit_events").select("id,action,resource_table,occurred_at,metadata").order("occurred_at", { ascending: false }).limit(8),
       ]);
-      setAdminStats({ total: query.count ?? 0, approved: approved.count ?? 0, pending: pending.count ?? 0, rejected: rejected.count ?? 0, teams: teams.count ?? 0, teamSubmissions: teamSubmissions.count ?? 0 });
+      setAdminStats({ applications: query.count ?? 0, approvedAcademies: approved.count ?? 0, pendingApplications: pending.count ?? 0, rejectedApplications: rejected.count ?? 0, academies: academies.count ?? 0, teams: teams.count ?? 0, fixtures: fixtures.count ?? 0, teamSubmissions: teamSubmissions.count ?? 0 });
+      const notifications: AdminActivity[] = (notificationData.data ?? []).map((item) => ({ id: item.id, title: item.title, body: item.body, created_at: item.created_at, kind: "notification" }));
+      const audits: AdminActivity[] = (auditData.data ?? []).map((item) => ({ id: String(item.id), title: item.action.replaceAll("_", " ").replace(/\b\w/g, (letter: string) => letter.toUpperCase()), body: `${item.resource_table.replaceAll("_", " ")} was updated`, created_at: item.occurred_at, kind: "audit" }));
+      setActivities([...notifications, ...audits].sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime()).slice(0, 12));
     }
     if (portal === "administration" && rolesIncludeAdmin(roleData, portal)) {
       const { data, error: fixtureError } = await supabase.from("fixtures")
@@ -120,11 +129,7 @@ export default function PortalAuthPage() {
     if (!session || portal !== "administration" || !canReview) return;
     const channel = supabase.channel("super-admin-academy-applications")
       .on("postgres_changes", { event: "*", schema: "public", table: "academy_applications" }, async () => {
-        const { data, error: queryError } = await supabase.from("academy_applications")
-          .select("id,application_reference,organization_name,status,review_notes,created_at")
-          .order("created_at", { ascending: false }).limit(100);
-        if (queryError) setError(queryError.message);
-        else setApplications((data ?? []) as ApplicationRow[]);
+        await loadAccess(session);
       }).subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [session, portal, canReview]);
@@ -180,7 +185,7 @@ export default function PortalAuthPage() {
     finally { setBusy(false); }
   }
 
-  async function review(app: ApplicationRow, status: "under_review" | "approved" | "rejected" | "more_information_required") {
+  async function review(app: AdminApplication, status: "under_review" | "approved" | "rejected" | "more_information_required") {
     const action = status === "more_information_required" ? "request additional information" : status;
     if (!window.confirm(`Confirm ${action} for ${app.organization_name}?`)) return;
     const requiresReason = status === "rejected" || status === "more_information_required";
@@ -232,7 +237,16 @@ export default function PortalAuthPage() {
           {mode !== "signin" && <button type="button" className="portal-text-button" onClick={() => { setMode("signin"); setError(""); }}>Back to sign in</button>}
         </form>
         {portal !== "academy" && <p className="portal-auth-footnote">No self-registration is available for this role. Ask the system owner to provision authorized access.</p>}
-      </section> : <section className="portal-auth-card">
+      </section> : portal === "administration" && canReview ? <SuperAdminDashboard
+        email={session.user.email ?? ""}
+        stats={adminStats}
+        applications={applications}
+        activities={activities}
+        busy={busy}
+        onReview={(application, status) => void review(application, status)}
+        onSignOut={() => void signOut()}
+        onRefresh={() => void loadAccess(session)}
+      /> : <section className="portal-auth-card">
         <div className="portal-signed-in"><div><p className="eyebrow dark-eyebrow">SIGNED IN</p><strong>{session.user.email}</strong></div><button className="button button-outline button-small" onClick={() => void signOut()}><LogOut size={14} /> Sign out</button></div>
         {error && <p className="portal-form-message error" role="alert">{error}</p>}{notice && <p className="portal-form-message success" role="status">{notice}</p>}
         {portal === "academy" ? <>
@@ -252,7 +266,7 @@ export default function PortalAuthPage() {
           </form>}
         </> : hasPortalRole ? <>
           <div className="portal-role-summary"><CheckCircle2 size={18} /><span>Authorized role(s): {roles.map((row) => row.role.replaceAll("_", " ")).join(", ")}</span></div>
-          {canReview && <><div className="admin-metric-grid"><div className="admin-metric"><strong>{adminStats.total}</strong><small>Total applications</small></div><div className="admin-metric success"><strong>{adminStats.approved}</strong><small>Approved academies</small></div><div className="admin-metric warning"><strong>{adminStats.pending}</strong><small>Awaiting action</small></div><div className="admin-metric danger"><strong>{adminStats.rejected}</strong><small>Rejected applications</small></div><div className="admin-metric"><strong>{adminStats.teams}</strong><small>Registered teams</small></div><div className="admin-metric warning"><strong>{adminStats.teamSubmissions}</strong><small>Team submissions</small></div></div><div className="portal-application-list"><h2>Pending Academy Approvals <span className="live-pill">LIVE</span></h2>{applications.filter((app) => app.status !== "approved" && app.status !== "rejected").length === 0 ? <p>No applications are awaiting review.</p> : applications.filter((app) => app.status !== "approved" && app.status !== "rejected").map((app) => <article className="portal-application-item" key={app.id}><div><strong>{app.organization_name}</strong><span className="portal-application-status">{statusLabel(app.status)}</span></div><p>Reference: <code>{app.application_reference}</code> · Submitted {new Date(app.created_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}</p>{app.review_notes && <p className="portal-review-note">Applicant message: {app.review_notes}</p>}{app.status !== "approved" && <div className="portal-review-actions"><button disabled={busy} onClick={() => void review(app, "under_review")}>Mark reviewing</button><button disabled={busy} onClick={() => void review(app, "more_information_required")}>Request information</button><button disabled={busy} onClick={() => void review(app, "rejected")}>Reject</button><button disabled={busy} onClick={() => void review(app, "approved")}>Approve academy</button></div>}</article>)}</div></>}
+          {canReview && <><div className="admin-metric-grid"><div className="admin-metric"><strong>{adminStats.applications}</strong><small>Total applications</small></div><div className="admin-metric success"><strong>{adminStats.approvedAcademies}</strong><small>Approved academies</small></div><div className="admin-metric warning"><strong>{adminStats.pendingApplications}</strong><small>Awaiting action</small></div><div className="admin-metric danger"><strong>{adminStats.rejectedApplications}</strong><small>Rejected applications</small></div><div className="admin-metric"><strong>{adminStats.teams}</strong><small>Registered teams</small></div><div className="admin-metric warning"><strong>{adminStats.teamSubmissions}</strong><small>Team submissions</small></div></div><div className="portal-application-list"><h2>Pending Academy Approvals <span className="live-pill">LIVE</span></h2>{applications.filter((app) => app.status !== "approved" && app.status !== "rejected").length === 0 ? <p>No applications are awaiting review.</p> : applications.filter((app) => app.status !== "approved" && app.status !== "rejected").map((app) => <article className="portal-application-item" key={app.id}><div><strong>{app.organization_name}</strong><span className="portal-application-status">{statusLabel(app.status)}</span></div><p>Reference: <code>{app.application_reference}</code> · Submitted {new Date(app.created_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}</p>{app.review_notes && <p className="portal-review-note">Applicant message: {app.review_notes}</p>}{app.status !== "approved" && <div className="portal-review-actions"><button disabled={busy} onClick={() => void review(app, "under_review")}>Mark reviewing</button><button disabled={busy} onClick={() => void review(app, "more_information_required")}>Request information</button><button disabled={busy} onClick={() => void review(app, "rejected")}>Reject</button><button disabled={busy} onClick={() => void review(app, "approved")}>Approve academy</button></div>}</article>)}</div></>}
           {isAdmin && <section className="portal-invite-panel"><h2>Invite a Match Official</h2><p>The invitation email links to the Match Official Portal; database authorization is limited to the selected fixture.</p>{fixtures.length === 0 ? <p>No fixtures are currently available in your authorized scope.</p> : <form className="portal-form" onSubmit={inviteOfficial}><label>Official email<input type="email" required autoComplete="email" value={officialEmail} onChange={(event) => setOfficialEmail(event.target.value)} /></label><label>Assign to fixture<select required value={officialFixtureId} onChange={(event) => setOfficialFixtureId(event.target.value)}>{fixtures.map((fixture) => <option key={fixture.id} value={fixture.id}>{fixtureLabel(fixture)}</option>)}</select></label><button className="button button-dark" disabled={busy}>{busy ? "Sending invitation…" : "Invite and assign"}</button></form>}</section>}
           {portal === "administration" && !canReview && <p className="portal-auth-footnote">Tournament Administrator access is limited to the assigned edition. Academy application approvals and system-wide visibility belong to the Super Administrator.</p>}
         {portal === "official" && <section className="portal-application-list"><h2>Your assigned matches</h2>{fixtures.length === 0 ? <p>No match assignments are available to this account.</p> : fixtures.map((fixture) => <article className="portal-application-item" key={fixture.id}><div><strong>{fixture.match_status.replaceAll("_", " ").toUpperCase()}</strong></div><p>{fixtureLabel(fixture)}</p></article>)}<p className="portal-auth-footnote">Only fixtures assigned to your account are returned by the database. Match-entry and team-list controls are not enabled yet.</p></section>}
