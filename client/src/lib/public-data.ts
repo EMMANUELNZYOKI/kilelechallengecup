@@ -40,6 +40,7 @@ export type PublicContentKind =
   | "academies"
   | "fixtures"
   | "results"
+  | "standings"
   | "live"
   | "announcements";
 
@@ -74,12 +75,31 @@ type FixtureRow = {
   away: Relation<{ name: string }>;
 };
 
-type ResultRow = {
+type ScoreRow = {
   fixture_id: string;
   home_score: number;
   away_score: number;
-  approved_at: string;
-  fixture: Relation<FixtureRow>;
+  report_status: "live" | "approved";
+  approved_at: string | null;
+};
+
+type StandingRow = {
+  edition_id: string;
+  edition_name: string;
+  season_label: string | null;
+  category_id: string;
+  category_name: string;
+  age_band: string | null;
+  academy_id: string;
+  academy_name: string;
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  goals_for: number;
+  goals_against: number;
+  goal_difference: number;
+  points: number;
 };
 
 type AnnouncementRow = {
@@ -198,35 +218,43 @@ export async function getPublicContent(kind: PublicContentKind): Promise<PublicR
     }));
   }
 
-  if (kind === "fixtures" || kind === "live") {
+  if (kind === "fixtures") {
     const fixtures = await getFixtureRows();
-    return fixtures
-      .filter((row) => kind !== "live" || row.match_status === "live")
-      .map(fixtureRecord);
+    return fixtures.map(fixtureRecord);
   }
 
-  if (kind === "results") {
+  if (kind === "live" || kind === "results") {
     const { data, error } = await supabase
-      .from("match_results")
-      .select(
-        "fixture_id,home_score,away_score,approved_at,fixture:fixtures!match_results_fixture_id_fkey(id,kickoff_at,venue,match_status,edition:tournament_editions!fixtures_edition_id_fkey(name,season_label),category:tournament_categories!fixtures_category_id_fkey(name,age_band),home:academies!fixtures_home_academy_id_fkey(name),away:academies!fixtures_away_academy_id_fkey(name))",
-      )
-      .order("approved_at", { ascending: false })
+      .from("public_match_scores")
+      .select("fixture_id,home_score,away_score,report_status,approved_at")
+      .eq("report_status", kind === "live" ? "live" : "approved")
+      .order("approved_at", { ascending: false, nullsFirst: false })
       .limit(100);
     throwIfError(error);
-    return ((data ?? []) as unknown as ResultRow[]).flatMap((row) => {
-      const fixture = one(row.fixture);
-      if (!fixture) return [];
+    const scoreRows = (data ?? []) as ScoreRow[];
+    const fixtureRows = await getFixtureRows();
+    const fixturesById = new Map(fixtureRows.map((fixture) => [fixture.id, fixture]));
+    return scoreRows.flatMap((row) => {
+      const fixture = fixturesById.get(row.fixture_id);
+      if (!fixture || (kind === "live" && fixture.match_status !== "live") || (kind === "results" && fixture.match_status !== "completed")) return [];
       const record = fixtureRecord(fixture);
-      return [
-        {
-          ...record,
-          id: row.fixture_id,
-          title: `${record.title} · ${row.home_score}–${row.away_score}`,
-          details: [...record.details, `Approved ${formatDate(row.approved_at) ?? ""}`].filter(Boolean),
-        },
-      ];
+      const approval = row.approved_at ? `Approved ${formatDate(row.approved_at) ?? ""}` : "Live update";
+      return [{ ...record, id: row.fixture_id, title: `${record.title} · ${row.home_score}–${row.away_score}`, details: [...record.details, approval] }];
     });
+  }
+
+  if (kind === "standings") {
+    const { data, error } = await supabase
+      .from("public_tournament_standings")
+      .select("edition_id,edition_name,season_label,category_id,category_name,age_band,academy_id,academy_name,played,wins,draws,losses,goals_for,goals_against,goal_difference,points")
+      .order("points", { ascending: false }).order("goal_difference", { ascending: false }).order("goals_for", { ascending: false }).limit(500);
+    throwIfError(error);
+    return ((data ?? []) as StandingRow[]).map((row) => ({
+      id: `${row.category_id}:${row.academy_id}`,
+      title: row.academy_name,
+      subtitle: [row.edition_name, row.season_label, row.category_name, row.age_band].filter(Boolean).join(" · "),
+      details: [`${row.points} pts`, `${row.played} played`, `${row.wins}W ${row.draws}D ${row.losses}L`, `GD ${row.goal_difference}`, `${row.goals_for}:${row.goals_against} goals`],
+    }));
   }
 
   const { data, error } = await supabase

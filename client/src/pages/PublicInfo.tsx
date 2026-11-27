@@ -74,9 +74,10 @@ const pages: Record<string, InfoPage> = {
     title: "Standings that follow the published rules.",
     description: "Tables depend on official results and organizer-approved points and tie-break rules.",
     emptyTitle: "Standings are not available yet",
-    emptyText: "An official tournament edition, its competition rules and approved results are needed before standings can be published.",
-    points: ["Published competition rules", "Configured tie-breaks", "Traceable match results"],
+    emptyText: "An official tournament edition and approved results are needed before standings can be displayed. Only approved completed matches contribute.",
+    points: ["Derived from approved final scores", "3 points for a win, 1 for a draw", "Unapproved and disputed reports excluded"],
     icon: ClipboardList,
+    dataKind: "standings",
   },
   "/match-centre": {
     eyebrow: "MATCH CENTRE",

@@ -3,11 +3,14 @@ import { Link, useLocation } from "wouter";
 import type { Session } from "@supabase/supabase-js";
 import { ArrowLeft, Building2, CheckCircle2, LogOut, ShieldCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import MatchOfficialDashboard from "@/pages/MatchOfficialDashboard";
+import MatchOfficialManagement from "@/pages/MatchOfficialManagement";
+import MatchReportReview from "@/pages/MatchReportReview";
+import type { MatchFixture } from "@/lib/match-operations";
 
 type Portal = "academy" | "administration" | "official";
 type RoleRow = { role: string; academy_id: string | null; edition_id: string | null; team_id: string | null };
 type ApplicationRow = { id: string; application_reference: string; organization_name: string; status: string; review_notes: string | null; created_at: string };
-type FixtureRow = { id: string; kickoff_at: string | null; venue: string | null; match_status: string };
 const portalNames: Record<Portal, string> = {
   academy: "Academy Portal",
   administration: "Administration Portal",
@@ -30,15 +33,16 @@ export default function PortalAuthPage() {
   const [session, setSession] = useState<Session | null>(null);
   const [roles, setRoles] = useState<RoleRow[]>([]);
   const [applications, setApplications] = useState<ApplicationRow[]>([]);
-  const [fixtures, setFixtures] = useState<FixtureRow[]>([]);
+  const [fixtures, setFixtures] = useState<MatchFixture[]>([]);
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [form, setForm] = useState({ email: "", password: "", name: "", phone: "" });
-  const [officialEmail, setOfficialEmail] = useState("");
-  const [officialFixtureId, setOfficialFixtureId] = useState("");
+  const [invitePassword, setInvitePassword] = useState("");
+  const [invitePasswordConfirm, setInvitePasswordConfirm] = useState("");
+  const [passwordSetupDone, setPasswordSetupDone] = useState(false);
   const [application, setApplication] = useState({
     organization_type: "academy", organization_name: "", registration_number: "", county: "", town: "",
     physical_address: "", primary_contact_name: "", primary_contact_email: "", primary_contact_phone: "",
@@ -70,15 +74,9 @@ export default function PortalAuthPage() {
     }
     if (portal === "administration" && rolesIncludeAdmin(roleData, portal)) {
       const { data, error: fixtureError } = await supabase.from("fixtures")
-        .select("id,kickoff_at,venue,match_status").order("kickoff_at", { ascending: true, nullsFirst: false }).limit(100);
+        .select("id,edition_id,category_id,home_academy_id,away_academy_id,kickoff_at,scheduled_end_at,venue,match_status,edition:tournament_editions!fixtures_edition_id_fkey(name,season_label),category:tournament_categories!fixtures_category_id_fkey(name,age_band),home:academies!fixtures_home_academy_id_fkey(name),away:academies!fixtures_away_academy_id_fkey(name)").order("kickoff_at", { ascending: true, nullsFirst: false }).limit(100);
       if (fixtureError) setError(fixtureError.message);
-      setFixtures((data ?? []) as FixtureRow[]);
-      if (data?.length && !officialFixtureId) setOfficialFixtureId(data[0].id);
-    } else if (portal === "official" && rolesIncludeAdmin(roleData, portal)) {
-      const { data, error: fixtureError } = await supabase.from("fixtures")
-        .select("id,kickoff_at,venue,match_status").order("kickoff_at", { ascending: true, nullsFirst: false }).limit(100);
-      if (fixtureError) setError(fixtureError.message);
-      setFixtures((data ?? []) as FixtureRow[]);
+      setFixtures((data ?? []) as unknown as MatchFixture[]);
     }
     setLoading(false);
   }
@@ -117,7 +115,7 @@ export default function PortalAuthPage() {
         setNotice("Check your email to confirm the account, then sign in and submit the academy application. If the confirmation link is rejected, the site address must be added to Supabase Auth redirect URLs.");
         setMode("signin");
       } else if (mode === "reset") {
-        const { error: authError } = await supabase.auth.resetPasswordForEmail(form.email.trim(), { redirectTo: `${window.location.origin}/portal?portal=${portal}` });
+        const { error: authError } = await supabase.auth.resetPasswordForEmail(form.email.trim(), { redirectTo: `${window.location.origin}/portal?portal=${portal}&set-password=1` });
         if (authError) throw authError;
         setNotice("If that address is registered, a password-reset email has been sent.");
       } else {
@@ -126,6 +124,19 @@ export default function PortalAuthPage() {
       }
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Authentication could not be completed."); }
     finally { setBusy(false); }
+  }
+
+  async function submitInitialPassword(event: FormEvent) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    if (invitePassword.length < 12) { setError("Choose a password with at least 12 characters."); setBusy(false); return; }
+    if (invitePassword !== invitePasswordConfirm) { setError("The passwords do not match."); setBusy(false); return; }
+    const { error: updateError } = await supabase.auth.updateUser({ password: invitePassword });
+    if (updateError) setError(updateError.message);
+    else {
+      setPasswordSetupDone(true);
+      window.history.replaceState({}, "", `/portal?portal=${portal}`);
+    }
+    setBusy(false);
   }
 
   async function submitApplication(event: FormEvent) {
@@ -169,25 +180,13 @@ export default function PortalAuthPage() {
     setBusy(false);
   }
 
-  async function inviteOfficial(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setError(""); setNotice("");
-    try {
-      const { data, error: inviteError } = await supabase.functions.invoke("invite-match-official", {
-        body: { email: officialEmail.trim(), fixture_id: officialFixtureId },
-      });
-      if (inviteError) throw inviteError;
-      setNotice(data?.message ?? "The Match Official invitation was sent.");
-      setOfficialEmail("");
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "The invitation could not be sent."); }
-    finally { setBusy(false); }
-  }
 
-  function fixtureLabel(fixture: FixtureRow) {
-    const kickoff = fixture.kickoff_at ? new Date(fixture.kickoff_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" }) : "Time not set";
-    return [kickoff, fixture.venue, fixture.match_status.replaceAll("_", " ")].filter(Boolean).join(" · ");
-  }
 
   async function signOut() { await supabase.auth.signOut(); setApplications([]); setRoles([]); setSession(null); }
+
+  const passwordSetupRequired = new URLSearchParams(window.location.search).get("set-password") === "1";
+  if (session && passwordSetupRequired && !passwordSetupDone) return <div className="portal-shell"><header className="site-header"><Link href="/" className="portal-auth-brand">Kilele Challenge Cup</Link></header><main className="password-setup-main"><section className="portal-auth-card"><p className="eyebrow dark-eyebrow">SECURE ACCOUNT SETUP</p><h1>Set your password</h1><p>Choose a private password before opening your authorized portal.</p><form className="portal-form" onSubmit={submitInitialPassword}><label>New password<input type="password" required minLength={12} autoComplete="new-password" value={invitePassword} onChange={(event) => setInvitePassword(event.target.value)} /><small>Use at least 12 characters.</small></label><label>Confirm password<input type="password" required minLength={12} autoComplete="new-password" value={invitePasswordConfirm} onChange={(event) => setInvitePasswordConfirm(event.target.value)} /></label>{error && <p className="portal-form-message error" role="alert">{error}</p>}<button className="button button-dark" disabled={busy}>{busy ? "Saving…" : "Save password"}</button></form></section></main></div>;
+  if (session && portal === "official" && hasPortalRole && !loading) return <MatchOfficialDashboard session={session} />;
 
   return <div className="portal-shell"><header className="site-header"><Link href="/portals" className="back-link"><ArrowLeft size={15} /> All portals</Link><span className="portal-auth-brand">Kilele Challenge Cup</span></header>
     <main className="portal-auth-main">
@@ -225,9 +224,10 @@ export default function PortalAuthPage() {
         </> : hasPortalRole ? <>
           <div className="portal-role-summary"><CheckCircle2 size={18} /><span>Authorized role(s): {roles.map((row) => row.role.replaceAll("_", " ")).join(", ")}</span></div>
           {canReview && <div className="portal-application-list"><h2>Academy applications</h2>{applications.length === 0 ? <p>No applications are awaiting review.</p> : applications.map((app) => <article className="portal-application-item" key={app.id}><div><strong>{app.organization_name}</strong><span className="portal-application-status">{statusLabel(app.status)}</span></div><p>Reference: <code>{app.application_reference}</code></p>{app.review_notes && <p className="portal-review-note">Applicant message: {app.review_notes}</p>}{app.status !== "approved" && <div className="portal-review-actions"><button disabled={busy} onClick={() => void review(app, "under_review")}>Mark reviewing</button><button disabled={busy} onClick={() => void review(app, "more_information_required")}>Request information</button><button disabled={busy} onClick={() => void review(app, "rejected")}>Reject</button><button disabled={busy} onClick={() => void review(app, "approved")}>Approve academy</button></div>}</article>)}</div>}
-          {isAdmin && <section className="portal-invite-panel"><h2>Invite a Match Official</h2><p>The invitation email links to the Match Official Portal; database authorization is limited to the selected fixture.</p>{fixtures.length === 0 ? <p>No fixtures are currently available in your authorized scope.</p> : <form className="portal-form" onSubmit={inviteOfficial}><label>Official email<input type="email" required autoComplete="email" value={officialEmail} onChange={(event) => setOfficialEmail(event.target.value)} /></label><label>Assign to fixture<select required value={officialFixtureId} onChange={(event) => setOfficialFixtureId(event.target.value)}>{fixtures.map((fixture) => <option key={fixture.id} value={fixture.id}>{fixtureLabel(fixture)}</option>)}</select></label><button className="button button-dark" disabled={busy}>{busy ? "Sending invitation…" : "Invite and assign"}</button></form>}</section>}
+          {canReview && <div className="portal-admin-match-operations"><MatchOfficialManagement fixtures={fixtures} canManageProfiles /><MatchReportReview fixtures={fixtures} /></div>}
+          {isAdmin && !canReview && <div className="portal-admin-match-operations"><MatchOfficialManagement fixtures={fixtures} canManageProfiles={false} /><MatchReportReview fixtures={fixtures} /></div>}
           {portal === "administration" && !canReview && <p className="portal-auth-footnote">Tournament Administrator access is limited to the assigned edition. Academy application approvals and system-wide visibility belong to the Super Administrator.</p>}
-        {portal === "official" && <section className="portal-application-list"><h2>Your assigned matches</h2>{fixtures.length === 0 ? <p>No match assignments are available to this account.</p> : fixtures.map((fixture) => <article className="portal-application-item" key={fixture.id}><div><strong>{fixture.match_status.replaceAll("_", " ").toUpperCase()}</strong></div><p>{fixtureLabel(fixture)}</p></article>)}<p className="portal-auth-footnote">Only fixtures assigned to your account are returned by the database. Match-entry and team-list controls are not enabled yet.</p></section>}
+
         </> : <div className="portal-role-summary pending"><ShieldCheck size={18} /><span>No {portal === "administration" ? "administrator" : "Match Official"} role is assigned to this account yet. Contact the system owner; signing in does not grant access.</span></div>}
       </section>}
     </main><footer className="site-footer"><Link href="/" className="brand-link">Kilele Challenge Cup</Link><span>Football only · Kenya</span></footer></div>;

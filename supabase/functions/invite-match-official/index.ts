@@ -10,8 +10,12 @@ declare const Deno: {
 const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
+  Vary: "Origin",
 };
+const allowedRoles = new Set([
+  "centre_referee", "assistant_referee_1", "assistant_referee_2",
+  "fourth_official", "match_commissioner",
+]);
 
 function originAllowed(origin: string | null) {
   const configuredOrigin = Deno.env.get("PORTAL_ORIGIN");
@@ -19,13 +23,13 @@ function originAllowed(origin: string | null) {
 }
 
 function json(status: number, body: Record<string, unknown>, origin: string | null) {
-  const allowed = originAllowed(origin);
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       ...corsHeaders,
-      ...(allowed ? { "Access-Control-Allow-Origin": origin! } : {}),
+      ...(originAllowed(origin) ? { "Access-Control-Allow-Origin": origin! } : {}),
       "Content-Type": "application/json",
+      "Cache-Control": "no-store",
     },
   });
 }
@@ -44,20 +48,24 @@ Deno.serve(async (request: Request) => {
   const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return json(401, { error: "authentication_required" }, origin);
   if (!Deno.env.get("PORTAL_ORIGIN")) return json(503, { error: "portal_origin_not_configured" }, origin);
-  if (!originAllowed(origin)) {
-    return json(403, { error: "origin_not_allowed" }, origin);
-  }
+  if (!originAllowed(origin)) return json(403, { error: "origin_not_allowed" }, origin);
 
-  let payload: { email?: unknown; fixture_id?: unknown };
+  let payload: Record<string, unknown>;
   try {
     payload = await request.json();
   } catch {
     return json(400, { error: "invalid_request" }, origin);
   }
   const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
-  const fixtureId = typeof payload.fixture_id === "string" ? payload.fixture_id : "";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(fixtureId)) {
-    return json(400, { error: "valid_email_and_fixture_required" }, origin);
+  const fullName = typeof payload.full_name === "string" ? payload.full_name.trim() : "";
+  const phone = typeof payload.phone === "string" ? payload.phone.trim() : "";
+  const license = typeof payload.license_number === "string" ? payload.license_number.trim() : "";
+  const officialRole = typeof payload.official_role === "string" ? payload.official_role : "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254
+      || fullName.length < 2 || fullName.length > 120
+      || (phone && (phone.length < 7 || phone.length > 40))
+      || license.length > 120 || !allowedRoles.has(officialRole)) {
+    return json(400, { error: "valid_official_details_required" }, origin);
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -71,25 +79,19 @@ Deno.serve(async (request: Request) => {
   const { data: userResult, error: userError } = await adminClient.auth.getUser(token);
   if (userError || !userResult.user) return json(401, { error: "invalid_session" }, origin);
 
-  const { data: fixture, error: fixtureError } = await adminClient
-    .from("fixtures")
-    .select("id,edition_id")
-    .eq("id", fixtureId)
-    .maybeSingle();
-  if (fixtureError || !fixture) return json(404, { error: "fixture_not_found" }, origin);
-
   const actorId = userResult.user.id;
-  const [{ data: globalAdmin, error: globalError }, { data: editionAdmin, error: editionError }] = await Promise.all([
-    adminClient.from("user_role_assignments").select("id").eq("user_id", actorId).eq("role", "super_admin").limit(1),
-    adminClient.from("user_role_assignments").select("id").eq("user_id", actorId).eq("role", "tournament_admin").eq("edition_id", fixture.edition_id).limit(1),
-  ]);
-  if (globalError || editionError) return json(500, { error: "authorization_check_failed" }, origin);
-  if (!(globalAdmin?.length || editionAdmin?.length)) return json(403, { error: "not_authorized_for_fixture" }, origin);
+  const { data: adminRows, error: roleError } = await adminClient.from("user_role_assignments")
+    .select("id").eq("user_id", actorId).eq("role", "super_admin").limit(1);
+  if (roleError) return json(500, { error: "authorization_check_failed" }, origin);
+  if (!adminRows?.length) return json(403, { error: "super_administrator_required" }, origin);
 
-  const redirectTo = `${origin}/portal?portal=official`;
-  const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, { redirectTo });
+  const redirectTo = `${origin}/portal?portal=official&set-password=1`;
+  const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
+    redirectTo,
+    data: { display_name: fullName, phone: phone || null },
+  });
   if (inviteError || !inviteData.user) {
-    // Do not disclose whether an email address already has an account.
+    // Do not disclose whether the email address already has an account.
     return json(400, { error: "invitation_could_not_be_created" }, origin);
   }
 
@@ -97,15 +99,20 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
-  const { data: assignmentId, error: assignmentError } = await callerClient.rpc("assign_match_official", {
-    requested_fixture_id: fixtureId,
-    requested_official_user_id: inviteData.user.id,
+  const { error: profileError } = await callerClient.rpc("register_match_official", {
+    requested_user_id: inviteData.user.id,
+    requested_email: email,
+    requested_full_name: fullName,
+    requested_phone: phone || null,
+    requested_official_role: officialRole,
+    requested_license_number: license || null,
   });
-  if (assignmentError || !assignmentId) {
-    // Revoke the just-created, still-unconfirmed invitation if the scoped DB assignment fails.
+  if (profileError) {
     await adminClient.auth.admin.deleteUser(inviteData.user.id);
-    return json(500, { error: "invitation_assignment_failed" }, origin);
+    return json(500, { error: "official_profile_creation_failed" }, origin);
   }
 
-  return json(200, { message: "Invitation sent; this Match Official is assigned only to the selected match.", assignment_id: assignmentId }, origin);
+  return json(200, {
+    message: "Invitation sent. The official will set their own password; appointments can be assigned after the invitation is accepted.",
+  }, origin);
 });
