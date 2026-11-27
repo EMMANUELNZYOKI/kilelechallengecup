@@ -1,18 +1,26 @@
-# Kenya Football Academy Tournament Platform (Working Title)
+# Kilele Challenge Cup
 
-React / Express / tRPC / Drizzle starter, adapted from the Sandbox web-db-user template.
+A responsive, database-driven football tournament management platform for Kenyan academies, schools, clubs and independent teams. The organizer's complete product specification is at [`docs/complete-platform-requirements.md`](docs/complete-platform-requirements.md); the phased implementation/design plan is in [`plan.md`](plan.md), with detailed outcome criteria in [`TODO.md`](TODO.md).
 
-- `pnpm dev`: development server; honors `PORT` (default 3000).
-- `pnpm build` / `pnpm start`: build and serve `dist/index.js` and `dist/public/`.
-- `pnpm db:migrate`: apply checked-in migrations. `pnpm db:push`: generate and apply new schema changes.
-- `pnpm check` / `pnpm test`: types and application tests.
+## Development commands
 
-Start with the Webdev skill's default-template guide. Platform login, storage, payments and service contracts live in its shared references; read the relevant capability before extending its helper.
+- `pnpm dev` starts the development server (default port 3000; honors `PORT`).
+- `pnpm build` / `pnpm start` build and serve `dist/index.js` and `dist/public/`.
+- `pnpm check` and `pnpm test` run TypeScript diagnostics and application tests.
+- Existing `pnpm db:migrate` / `pnpm db:push` scripts are for the starter's Drizzle/MySQL schema only; they do not apply Supabase PostgreSQL migrations.
 
-`server/_core/publicConfig.ts` exposes only named public runtime values. Private keys stay server-side. The platform serves managed `/manus-storage/` assets; the application does not register a second proxy.
+## Current architecture and status
 
-## Kilele safe-prototype data boundary
+The public content portal reads published editions, categories, approved academy profiles, fixtures, approved results and announcements from the connected Supabase project using a browser-safe publishable key. Public content remains protected by select-only RLS policies.
 
-Published public editions, categories, approved academy profiles, fixtures, approved results, and announcements use the connected Supabase project through the browser-safe `sb_publishable_` key. `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` may override the project defaults at build time. The checked-in schema migration grants public roles read-only access and applies row-level security; it creates no player, guardian, birth-certificate, login-submission, or payment tables. Do not add a service-role key to client code. Real child-data intake, certificate upload/OCR, sign-in submissions, and live M-Pesa remain disabled.
+Additive Supabase migrations `core_security_foundation` and `scope_helper_hardening` now establish empty, RLS-enabled tables for user profiles, academy applications, memberships, teams, team-category entries, role assignments and audit events. API roles have no table grants or policies for these tables, so those workflows are intentionally unavailable. The scoped-role helper fails closed without the relevant edition/academy/team ID; Match Official authorization remains disabled until individual match assignments exist.
 
-Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.
+Four empty Supabase Storage buckets have been created as private: `academy-logos`, `player-photos`, `player-verification-documents` and `tournament-resources`. No upload/download policies are installed yet. There are no registered user accounts, academy applications, teams, players, child documents, payment transactions or demo records.
+
+The starter still contains Manus OAuth, Express/tRPC and Drizzle/MySQL infrastructure, but it is not the target tournament identity/database architecture. Supabase Auth is the selected single identity provider for future tournament workflows. Never put Supabase service-role or payment-provider credentials in browser code.
+
+## Hosting and publication
+
+Vercel is the production hosting target specified by the organizer. Development remains in the current Manus WebDev workspace while deployment access is configured. The site is unpublished and auto-publish is off; do not deploy or publish without the user's explicit request.
+
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` may override the public Supabase client configuration. Do not expose secrets. Existing `/manus-storage/` assets are served by the platform; do not add a second storage proxy.
