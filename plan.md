@@ -2,7 +2,7 @@
 
 ## Product goal and source of truth
 
-Build KILELE CHALLENGE CUP as a professional, responsive, multi-edition football tournament management platform for academies, schools, clubs and independent teams in Kenya. The complete user-supplied specification is preserved at `docs/complete-platform-requirements.md` and controls product behavior. The Diani Junior Cup is a workflow reference only; do not copy its brand, logo, content, imagery or exact visual design.
+Build KILELE CHALLENGE CUP as a professional, responsive, multi-edition football tournament management platform for academies, schools, clubs and independent teams in Kenya. The complete user-supplied specification is preserved at `docs/complete-platform-requirements.md` and controls product behavior. The 22-module and four-interface breakdown is indexed in `docs/system-module-map.md`. The Diani Junior Cup is a workflow reference only; do not copy its brand, logo, content, imagery or exact visual design.
 
 Keep the existing edition, category, academy, fixture, result and announcement public-read foundation where it remains compatible. Replace the current static/prototype-only account and registration roadmap with real modules in phases. Do not create fictitious users, academies, teams, players, fixtures, scores, payments or counts. Show database-backed zero/empty states when there is no real approved information.
 

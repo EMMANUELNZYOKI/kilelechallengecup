@@ -1,6 +1,6 @@
 # Kilele Challenge Cup platform roadmap
 
-The complete user-supplied specification is preserved in `docs/complete-platform-requirements.md`. `plan.md` records the architecture and design direction. The current system remains unpublished. No demo accounts, users or fabricated tournament records are created.
+The complete user-supplied specification is preserved in `docs/complete-platform-requirements.md`; the 22 planned modules and four user interfaces are summarized in `docs/system-module-map.md`. `plan.md` records the architecture and design direction. The current system remains unpublished. No demo accounts, users or fabricated tournament records are created.
 
 ## 0. Platform and implementation foundation
 - [ ] Use React, Vite, TypeScript, Tailwind CSS, shadcn/ui, Lucide React icons and Recharts; implement reusable components and cleanly typed modules for responsive public pages and role-specific dashboards.

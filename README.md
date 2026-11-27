@@ -1,10 +1,11 @@
 # Kilele Challenge Cup
 
-A responsive, database-driven football tournament management platform for Kenyan academies, schools, clubs and independent teams. The organizer's complete product specification is at [`docs/complete-platform-requirements.md`](docs/complete-platform-requirements.md); the phased implementation/design plan is in [`plan.md`](plan.md), with detailed outcome criteria in [`TODO.md`](TODO.md).
+A responsive, database-driven football tournament management platform for Kenyan academies, schools, clubs and independent teams. The organizer's complete product specification is at [`docs/complete-platform-requirements.md`](docs/complete-platform-requirements.md); the 22-module/four-interface overview is in [`docs/system-module-map.md`](docs/system-module-map.md); the phased implementation/design plan is in [`plan.md`](plan.md), with detailed outcome criteria in [`TODO.md`](TODO.md).
 
 ## Development commands
 
 - `pnpm dev` starts the development server (default port 3000; honors `PORT`).
+
 - `pnpm build` / `pnpm start` build and serve `dist/index.js` and `dist/public/`.
 - `pnpm check` and `pnpm test` run TypeScript diagnostics and application tests.
 - Existing `pnpm db:migrate` / `pnpm db:push` scripts are for the starter's Drizzle/MySQL schema only; they do not apply Supabase PostgreSQL migrations.
