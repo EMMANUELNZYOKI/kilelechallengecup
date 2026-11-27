@@ -411,8 +411,40 @@ button:not(:disabled), a[href] { cursor: pointer; }
 .portal-role-summary.pending { margin-top: 12px; border-color: #eadfcd; color: #745a30; background: #fffaf2; }
 .portal-role-summary svg { flex: 0 0 auto; }
 .portal-text-button { padding: 0; justify-self: start; text-decoration: underline; }
+.admin-dashboard { display: grid; gap: 19px; }
+.admin-dashboard-head, .admin-section-heading, .admin-review-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.admin-dashboard-head h2, .admin-section-heading h2, .admin-review-head h2 { margin: 5px 0 5px; color: #1b211d; font-size: 20px; letter-spacing: -.04em; }
+.admin-dashboard-head p:last-child, .admin-section-heading p { margin: 0; color: #68726b; font-size: 11px; line-height: 1.6; }
+.admin-metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.admin-metric { min-height: 93px; padding: 13px; display: grid; grid-template-columns: auto 1fr; column-gap: 9px; align-items: center; border: 1px solid #e2e6e2; background: #fbfcfa; }
+.admin-metric > span { grid-row: span 2; width: 29px; height: 29px; display: grid; place-items: center; color: #76501f; background: #fff1df; }
+.admin-metric strong { color: #171c19; font-size: 23px; line-height: 1; font-variant-numeric: tabular-nums; }
+.admin-metric small { color: #68726b; font-size: 10px; }
+.admin-metric.success > span { color: #315d3b; background: #eaf5eb; }
+.admin-metric.warning > span { color: #8b5a19; background: #fff2dd; }
+.admin-metric.danger > span { color: #8b3d32; background: #fff0ed; }
+.live-pill { padding: 5px 8px; color: #315d3b; border: 1px solid #d8e7d9; background: #f7fbf6; font-size: 9px; font-weight: 750; letter-spacing: .08em; }
+.admin-application-table { display: grid; border-top: 1px solid #e2e6e2; }
+.admin-application-row { width: 100%; padding: 14px 0; display: flex; justify-content: space-between; gap: 18px; text-align: left; border: 0; border-bottom: 1px solid #e2e6e2; background: transparent; color: #202922; cursor: pointer; }
+.admin-application-row:hover { background: #fbfcfa; }
+.admin-application-row > span { display: grid; gap: 5px; min-width: 0; }
+.admin-application-row > span:last-child { justify-items: end; }
+.admin-application-row strong { font-size: 13px; }
+.admin-application-row small { color: #748078; font-size: 10px; line-height: 1.45; }
+.status-chip { padding: 5px 7px; color: #6c4a21; background: #fff4e7; font-size: 9px; font-style: normal; font-weight: 700; }
+.status-approved { color: #315d3b; background: #eaf5eb; }
+.status-rejected { color: #8b3d32; background: #fff0ed; }
+.status-more_information_required { color: #78531c; background: #fff5df; }
+.portal-empty-state { padding: 23px; border: 1px dashed #dce2dc; color: #68726b; background: #fbfcfa; font-size: 12px; text-align: center; }
+.admin-review-panel { padding: 19px; border: 1px solid #dce2dc; border-left: 3px solid #F28C28; background: #fbfcfa; }
+.admin-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 18px; margin: 19px 0; }
+.admin-detail { display: grid; gap: 5px; }
+.admin-detail small { color: #748078; font-size: 9px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.admin-detail strong { color: #29332c; font-size: 11px; line-height: 1.55; font-weight: 550; }
+.spin { animation: portal-spin .8s linear infinite; }
+@keyframes portal-spin { to { transform: rotate(360deg); } }
 @media (max-width: 760px) { .portal-auth-main { grid-template-columns: 1fr; gap: 10px; padding-top: 28px; } .portal-auth-heading { padding: 0; } }
-@media (max-width: 540px) { .portal-auth-main { padding: 22px 17px 50px; } .portal-auth-card { padding: 18px; } .portal-form-row { grid-template-columns: 1fr; } .portal-signed-in { align-items: flex-start; flex-direction: column; } }
+@media (max-width: 540px) { .portal-auth-main { padding: 22px 17px 50px; } .portal-auth-card { padding: 18px; } .portal-form-row, .admin-detail-grid { grid-template-columns: 1fr; } .portal-signed-in { align-items: flex-start; flex-direction: column; } .admin-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .admin-dashboard-head, .admin-section-heading, .admin-review-head { flex-direction: column; } .admin-application-row { align-items: flex-start; flex-direction: column; gap: 8px; } .admin-application-row > span:last-child { justify-items: start; } }
 
 .portal-invite-panel { margin-top: 22px; padding: 17px; border: 1px solid #e2e6e2; background: #fbfcfa; }
 .portal-invite-panel h2 { margin: 0 0 7px; font-size: 17px; }
