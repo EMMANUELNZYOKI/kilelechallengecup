@@ -23,10 +23,10 @@ const pages: Record<string, InfoPage> = {
   "/about": {
     eyebrow: "ABOUT KILELE CHALLENGE CUP",
     title: "A football tournament platform for academies across Kenya.",
-    description: "Kilele Challenge Cup is being developed to support the full tournament journey, from official event information and team entry to matchday operations and results. Account access and registration will open only when the complete system is ready.",
+    description: "Kilele Challenge Cup is being developed to support the full tournament journey, from official event information and team entry to matchday operations and results. Academy account creation and organization applications are open; tournament entry and player-data workflows remain gated until their safeguards are ready.",
     emptyTitle: "Tournament information is being prepared",
     emptyText: "The organizers will publish the competition profile, dates, venues and committee details here when those details are confirmed.",
-    points: ["Football-only competition", "Tournament rules published by organizers", "No active accounts or unapproved records"],
+    points: ["Football-only competition", "Tournament rules published by organizers", "Academy applications reviewed before approval"],
     icon: Flag,
   },
   "/categories": {
@@ -44,7 +44,7 @@ const pages: Record<string, InfoPage> = {
     title: "An official directory, when approved entries are available.",
     description: "Only academy profiles approved for public display are listed. Account details and player information are never part of the public directory.",
     emptyTitle: "No academies published",
-    emptyText: "Approved academy profiles will appear here when organizers publish them. Academy applications are not currently being collected.",
+    emptyText: "Approved academy profiles will appear here when organizers publish them. Academy representatives can apply through the Academy Portal.",
     points: ["Approved academy profiles only", "Public details selected by organizers", "No player or guardian information"],
     icon: UsersRound,
     dataKind: "academies",
@@ -109,28 +109,28 @@ const pages: Record<string, InfoPage> = {
   },
   "/registration": {
     eyebrow: "FOOTBALL TEAM REGISTRATION",
-    title: "Academy registration is not open yet.",
-    description: "Kilele is planned for academy/team entry. The entry fee is KES 15,000 per category, and late entry will cost more. Exact age categories, team caps, deadlines and the late-entry surcharge have not yet been published.",
-    emptyTitle: "Registration information only",
-    emptyText: "This page does not create an academy account or collect a team application. Player records, birth certificates, photos, uploads, OCR and payments are not active.",
-    points: ["KES 15,000 for each category entered", "Late-entry surcharge not yet published", "Paystack is intended but not active"],
+    title: "Start with an academy account and application.",
+    description: "Academy representatives can create an account and submit their organization for review. Tournament team/category entry, player records, birth certificates, photos, OCR and payments are not yet enabled. The planned entry fee is KES 15,000 per category; late entry is intended to cost more.",
+    emptyTitle: "Academy application opens in the Academy Portal",
+    emptyText: "Create an account, verify your email, then submit adult organization and contact details. Tournament entry is not complete until later player verification and payment workflows are implemented.",
+    points: ["Academy applications require administrator approval", "KES 15,000/category is the planned entry fee", "Paystack and late-entry surcharge are not active"],
     icon: FileCheck2,
   },
   "/login": {
     eyebrow: "PORTAL ACCESS",
-    title: "Secure portal sign-in is not open yet.",
-    description: "Choose the Academy, Administration or Match Official Portal from the Portal Access section. Each workspace will use role-based permissions; access is not active yet.",
-    emptyTitle: "No accounts or sign-in submissions",
-    emptyText: "The portal entry pages explain how access will work. They do not collect credentials or create accounts.",
+    title: "Choose a secure portal.",
+    description: "Academy representatives may create an account. Administration and Match Official access requires trusted role assignment; sign-in alone grants no privileges.",
+    emptyTitle: "Use the portal directory",
+    emptyText: "Academy account creation and sign-in are available in the Academy Portal. Administrator and Match Official roles are not self-assigned.",
     points: ["Academy access follows application review", "Administration access is operator-assigned", "Match officials see only assigned matches"],
     icon: LockKeyhole,
   },
   "/register-academy": {
     eyebrow: "ACADEMY REGISTRATION",
-    title: "Coach-led team registration is not open yet.",
-    description: "The planned flow starts with a coach or academy owner creating an account, then adding the academy, teams and intended football categories. For each player, the system is intended to read an original scanned birth certificate to extract details, calculate age and determine the eligible category, then attach a player photo to the verified record. Entry is planned at KES 15,000 per category, with a higher late-entry charge.",
-    emptyTitle: "This page explains the process only",
-    emptyText: "No application, account, child-data or document form is active. The official categories, age cutoffs, deadlines, team caps, late-entry surcharge and payment instructions still need confirmation.",
+    title: "Create an account and apply for your academy.",
+    description: "The academy onboarding flow is open for verified-email accounts and adult organization/contact details. Team/category tournament entry, birth-certificate intake, age checks, player photos and payment remain disabled while safeguards and those workflows are developed. Planned entry remains KES 15,000 per category, with a higher late-entry charge.",
+    emptyTitle: "Use the secure Academy Portal to apply",
+    emptyText: "No child-data, birth-certificate or player-photo form is active. The official categories, age cutoffs, deadlines, team caps, late-entry surcharge and payment instructions still need confirmation.",
     points: ["Coach or academy owner creates and manages the academy account", "Add teams and choose from the officially published categories", "Upload an original scanned birth certificate for each player when intake opens", "Extract player details and date of birth; calculate age and determine category", "Capture a player photo and associate it with the verified player record", "Pay KES 15,000 for each category; late entry will cost more", "Complete registration only after the required verification and payment are confirmed"],
     icon: FileCheck2,
   },
@@ -164,5 +164,5 @@ export default function PublicInfo() {
 
   const emptyPanel = <section className="empty-state-panel"><span className="empty-state-icon"><Icon size={22} /></span><div className="empty-state-copy"><span className="mini-label">KILELE CHALLENGE CUP</span><h2>{page.emptyTitle}</h2><p>{page.emptyText}</p></div></section>;
 
-  return <div className="portal-shell public-info-shell"><SiteHeader /><main className="public-info-main"><Link href="/" className="back-link"><ArrowLeft size={15} /> Back to home</Link><div className="public-info-heading"><p className="eyebrow dark-eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p>{page.description}</p></div>{!page.dataKind && emptyPanel}{page.dataKind && contentState.status === "loading" && <div className="public-data-message" role="status">Loading published public records…</div>}{page.dataKind && contentState.status === "error" && <div className="public-data-message public-data-error" role="alert"><strong>Public records could not be loaded.</strong><span>No unapproved content is shown. Please try again later.</span></div>}{page.dataKind && contentState.status === "success" && contentState.records.length === 0 && emptyPanel}{page.dataKind && contentState.status === "success" && contentState.records.length > 0 && <RecordList records={contentState.records} />}<section className="info-principles"><p className="eyebrow dark-eyebrow">PLATFORM PRINCIPLES</p><div className="principle-grid">{page.points.map((point, index) => <div className="principle-card" key={point}><span>0{index + 1}</span><p>{point}</p></div>)}</div></section><p className="public-status-note"><ShieldCheck size={17} />No accounts or submission forms are active.</p></main><footer className="site-footer"><Link href="/" className="brand-link"><BrandMark /></Link><span>Football only · Kenya</span><nav aria-label="Footer navigation"><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav></footer></div>;
+  return <div className="portal-shell public-info-shell"><SiteHeader /><main className="public-info-main"><Link href="/" className="back-link"><ArrowLeft size={15} /> Back to home</Link><div className="public-info-heading"><p className="eyebrow dark-eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p>{page.description}</p></div>{!page.dataKind && emptyPanel}{page.dataKind && contentState.status === "loading" && <div className="public-data-message" role="status">Loading published public records…</div>}{page.dataKind && contentState.status === "error" && <div className="public-data-message public-data-error" role="alert"><strong>Public records could not be loaded.</strong><span>No unapproved content is shown. Please try again later.</span></div>}{page.dataKind && contentState.status === "success" && contentState.records.length === 0 && emptyPanel}{page.dataKind && contentState.status === "success" && contentState.records.length > 0 && <RecordList records={contentState.records} />}<section className="info-principles"><p className="eyebrow dark-eyebrow">PLATFORM PRINCIPLES</p><div className="principle-grid">{page.points.map((point, index) => <div className="principle-card" key={point}><span>0{index + 1}</span><p>{point}</p></div>)}</div></section><p className="public-status-note"><ShieldCheck size={17} />Academy applications are available in the Academy Portal. Player data, certificates, photos and payments are not collected on these public information pages.</p></main><footer className="site-footer"><Link href="/" className="brand-link"><BrandMark /></Link><span>Football only · Kenya</span><nav aria-label="Footer navigation"><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav></footer></div>;
 }

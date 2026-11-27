@@ -7,6 +7,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Football from "./pages/Football";
 import Home from "./pages/Home";
 import PublicInfo from "./pages/PublicInfo";
+import PortalAuthPage from "./pages/PortalAuth";
 import {
   AcademyPortalPage,
   AdministrationPortalPage,
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/football" component={Football} />
       <Route path="/portals" component={PortalsPage} />
+      <Route path="/portal" component={PortalAuthPage} />
       <Route path="/academy-portal" component={AcademyPortalPage} />
       <Route path="/administration-portal" component={AdministrationPortalPage} />
       <Route path="/match-official-portal" component={MatchOfficialPortalPage} />
@@ -33,8 +35,8 @@ function Router() {
       <Route path="/match-centre" component={PublicInfo} />
       <Route path="/announcements" component={PublicInfo} />
       <Route path="/contact" component={PublicInfo} />
-      <Route path="/login" component={PublicInfo} />
-      <Route path="/register-academy" component={PublicInfo} />
+      <Route path="/login" component={PortalAuthPage} />
+      <Route path="/register-academy" component={PortalAuthPage} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

@@ -29,8 +29,8 @@ const portalContent: PortalContent[] = [
     tasks: ["Create an academy account and track its application review", "After approval, create teams and select tournament categories", "Manage rosters and player-verification status when registration opens", "Review category fees, payment status, fixtures and results"],
     icon: Building2,
     href: "/academy-portal",
-    registrationHref: "/register-academy",
-    registrationLabel: "View academy registration information",
+    registrationHref: "/portal?portal=academy",
+    registrationLabel: "Register or sign in to the Academy Portal",
   },
   {
     key: "administration",
@@ -110,16 +110,16 @@ export function PortalsPage() {
         <section className="portal-directory-heading">
           <p className="eyebrow dark-eyebrow">KILELE WORKSPACES</p>
           <h1>Three portals.<br />One tournament system.</h1>
-          <p>The public website is open to everyone. Choose the workspace that fits your tournament role. Each private portal will use role-based access; sign-in is not open yet.</p>
+          <p>The public website is open to everyone. Academy representatives can create an account and submit an organization application. Administration and Match Official access is assigned by the system owner.</p>
         </section>
         <aside className="portal-security-note" role="status">
           <LockKeyhole size={19} />
-          <p><strong>Portal access is being prepared.</strong> No accounts, passwords, academy applications, player information or payments are collected on these pages.</p>
+          <p><strong>Academy applications are open.</strong> Player information, birth certificates, player photos and payments are not collected through this onboarding flow.</p>
         </aside>
         <section className="portal-card-grid" aria-label="Choose a portal">
           {portalContent.map(({ key, title, audience, summary, icon: Icon, href }) => (
             <article className="portal-card" key={key}>
-              <div className="portal-card-topline"><span className="portal-card-icon"><Icon size={21} /></span><span className="portal-access-label">Not open yet</span></div>
+              <div className="portal-card-topline"><span className="portal-card-icon"><Icon size={21} /></span><span className="portal-access-label">Secure access</span></div>
               <p className="mini-label">{audience}</p>
               <h2>{title}</h2>
               <p className="portal-card-summary">{summary}</p>
@@ -127,7 +127,7 @@ export function PortalsPage() {
             </article>
           ))}
         </section>
-        <p className="public-status-note"><ShieldCheck size={17} />Public information remains available. Private access will open after Supabase Auth, role checks and portal security policies are ready.</p>
+        <p className="public-status-note"><ShieldCheck size={17} />Academy onboarding uses verified email and database-enforced access. Administrator roles are never self-assigned.</p>
       </main>
     </PortalShell>
   );
@@ -153,12 +153,12 @@ function PortalDetail({ portal }: { portal: PortalContent }) {
             <ul className="portal-task-list">{portal.tasks.map((task) => <li key={task}><span aria-hidden="true">✓</span>{task}</li>)}</ul>
           </section>
           <aside className="portal-access-panel">
-            <span className="portal-access-label"><LockKeyhole size={14} /> Sign-in not enabled</span>
+            <span className="portal-access-label"><LockKeyhole size={14} /> Supabase-secured access</span>
             <h2>{portal.scopeTitle}</h2>
             <p>{portal.scope}</p>
             <div className="portal-access-divider" />
-            <p className="portal-access-explainer">When ready, the portals will use Supabase Auth and database-enforced permissions. These pages do not accept credentials.</p>
-            <button className="button button-dark portal-login-button" type="button" disabled aria-disabled="true">Secure sign-in is not available yet</button>
+            <p className="portal-access-explainer">Sign-in is role-checked in the database. Administrators and Match Officials must be assigned by an authorized system owner.</p>
+            <Link href={`/portal?portal=${portal.key === "official" ? "official" : portal.key}`} className="button button-dark portal-login-button">{portal.key === "academy" ? "Register or sign in" : "Sign in securely"}</Link>
             {portal.registrationHref && <Link href={portal.registrationHref} className="portal-card-link">{portal.registrationLabel} <ArrowRight size={15} /></Link>}
           </aside>
         </div>
