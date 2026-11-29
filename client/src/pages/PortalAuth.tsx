@@ -7,6 +7,8 @@ import SuperAdminDashboard, { type AdminActivity, type AdminApplication, type Ad
 import MatchOfficialDashboard from "@/pages/MatchOfficialDashboard";
 import MatchOfficialManagement from "@/pages/MatchOfficialManagement";
 import MatchReportReview from "@/pages/MatchReportReview";
+import AcademyPortalDashboard from "@/pages/AcademyPortalDashboard";
+import type { AcademyScope } from "@/lib/academy-data";
 import type { MatchFixture } from "@/lib/match-operations";
 
 type Portal = "academy" | "administration" | "official";
@@ -181,8 +183,9 @@ export default function PortalAuthPage() {
 
   const isAdmin = roles.some((row) => row.role === "super_admin" || row.role === "tournament_admin");
   const canReview = roles.some((row) => row.role === "super_admin");
+  const hasAcademyRole = roles.some((row) => row.role === "academy_admin" || row.role === "coach_manager");
   const hasPortalRole = portal === "academy"
-    ? roles.some((row) => row.role === "academy_admin" || row.role === "coach_manager") || applications.length > 0
+    ? hasAcademyRole || applications.length > 0
     : rolesIncludeAdmin(roles, portal);
 
   useEffect(() => {
@@ -362,7 +365,14 @@ export default function PortalAuthPage() {
   async function signOut() { await supabase.auth.signOut(); window.sessionStorage.removeItem(adminSessionHintKey); window.sessionStorage.removeItem("kilele-admin-active-section"); setApplications([]); setRoles([]); setSession(null); }
 
   const showAdminShell = portal === "administration" && Boolean(session || (loading && adminSessionHint));
-  const isFullScreenAdmin = showAdminShell;
+  const academyScope: AcademyScope = {
+    userId: session?.user.id ?? "",
+    email: session?.user.email ?? "",
+    academyId: roles.find((row) => row.role === "academy_admin")?.academy_id ?? null,
+    teamIds: roles.filter((row) => row.role === "coach_manager" && row.team_id).map((row) => row.team_id as string),
+  };
+  const showAcademyShell = portal === "academy" && Boolean(session && !loading && hasAcademyRole);
+  const isFullScreenAdmin = showAdminShell || showAcademyShell;
   const adminDashboard = <><SuperAdminDashboard
     email={session?.user.email ?? "Administrator"}
     roleLabel={canReview ? "Super Admin" : "Administrator"}
@@ -388,7 +398,7 @@ export default function PortalAuthPage() {
   return <div className="portal-shell"><header className={`site-header${isFullScreenAdmin ? " admin-dashboard-chrome" : ""}`}><Link href="/portals" className="back-link"><ArrowLeft size={15} /> All portals</Link><span className="portal-auth-brand"><img src="/kilele.jpeg" alt="Kilele Challenge Cup crest" />Kilele Challenge Cup</span></header>
     <main className={`portal-auth-main${isFullScreenAdmin ? " admin-fullscreen-host" : ""}`}>
       {!isFullScreenAdmin && <section className="portal-auth-heading"><span className="portal-detail-icon">{portal === "academy" ? <Building2 size={23} /> : <ShieldCheck size={23} />}</span><p className="eyebrow dark-eyebrow">{portalNames[portal]}</p><h1>{portal === "administration" ? "Sign in to continue" : portalNames[portal]}</h1><p>{portal === "academy" ? "Register an academy account, submit organization details and monitor its approval." : portal === "administration" ? "Use your administrator account to open the operations dashboard." : "Match Official accounts are invited by an administrator and limited to assigned matches."}</p></section>}
-      {showAdminShell && loading ? adminDashboard : loading ? <div className="portal-auth-card" role="status">Checking your secure session…</div> : !session ? <section className="portal-auth-card">
+      {showAdminShell && loading ? adminDashboard : showAcademyShell ? <AcademyPortalDashboard scope={academyScope} onSignOut={() => void signOut()} /> : loading ? <div className="portal-auth-card" role="status">Checking your secure session…</div> : !session ? <section className="portal-auth-card">
         <div className="portal-auth-tabs"><button type="button" className={mode === "signin" ? "active" : ""} onClick={() => { setMode("signin"); setError(""); }}>Sign in</button>{portal === "academy" && <button type="button" className={mode === "signup" ? "active" : ""} onClick={() => { setMode("signup"); setError(""); }}>Create academy account</button>}</div>
         <form className="portal-form" onSubmit={handleAuth}>
           {mode === "signup" && <><label>Full name<input required autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label><label>Phone (optional)<input autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label></>}
