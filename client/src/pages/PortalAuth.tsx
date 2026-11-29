@@ -32,11 +32,6 @@ function getPortal(): Portal {
 function statusLabel(status: string) {
   return status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
-function isAcademyCategory(name: string, ageBand: string | null) {
-  const value = `${ageBand ?? ""} ${name}`.toLowerCase().replace(/[–—-]/g, " ");
-  return ["under 7", "under 9", "under 18", "u7", "u9", "u18"].some((band) => value.includes(band));
-}
-
 export default function PortalAuthPage() {
   const portal = useMemo(getPortal, []);
   const [, navigate] = useLocation();
@@ -109,7 +104,7 @@ export default function PortalAuthPage() {
         if (teamError) setError(teamError.message);
         if (categoryError) setError(categoryError.message);
         setAcademyTeams((teamData ?? []) as AcademyTeam[]);
-        setAvailableCompetitions(((categoryData ?? []) as CompetitionOption[]).filter((category) => isAcademyCategory(category.name, category.age_band)));
+        setAvailableCompetitions((categoryData ?? []) as CompetitionOption[]);
       }
     } else if (portal === "administration" && (roleData ?? []).some((row) => row.role === "super_admin")) {
       const query = await supabase.from("academy_applications")
