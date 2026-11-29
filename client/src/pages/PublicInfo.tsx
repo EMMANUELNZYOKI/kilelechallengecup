@@ -138,7 +138,7 @@ const pages: Record<string, InfoPage> = {
 };
 
 function BrandMark() {
-  return <span className="brand-lockup"><span className="brand-symbol" aria-hidden="true">K</span><span className="brand-wordmark"><strong>Kilele Challenge Cup</strong><small>KENYA · FOOTBALL</small></span></span>;
+  return <span className="brand-lockup"><img className="brand-symbol" src="/kilele.jpeg" alt="Kilele Challenge Cup crest" /><span className="brand-wordmark"><strong>Kilele Challenge Cup</strong><small>KENYA · FOOTBALL</small></span></span>;
 }
 
 function SiteHeader() {

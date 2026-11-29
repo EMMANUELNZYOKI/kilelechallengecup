@@ -1285,7 +1285,7 @@ export default function SuperAdminDashboard({
       >
         <div className="super-admin-brand">
           <div className="super-admin-mark">
-            <Trophy size={30} />
+            <img src="/kilele.jpeg" alt="Kilele Challenge Cup crest" />
           </div>
           <div>
             <strong>KILELE</strong>

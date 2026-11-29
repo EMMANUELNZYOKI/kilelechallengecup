@@ -59,7 +59,7 @@ const portalContent: PortalContent[] = [
 function BrandMark() {
   return (
     <span className="brand-lockup">
-      <span className="brand-symbol" aria-hidden="true">K</span>
+      <img className="brand-symbol" src="/kilele.jpeg" alt="Kilele Challenge Cup crest" />
       <span className="brand-wordmark"><strong>Kilele Challenge Cup</strong><small>KENYA · FOOTBALL</small></span>
     </span>
   );
