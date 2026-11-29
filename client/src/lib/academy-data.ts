@@ -20,10 +20,15 @@ type QueryResult = { data: unknown; error: { message: string } | null };
 function record<T>(data: unknown): T[] { return Array.isArray(data) ? (data as T[]) : []; }
 function first<T>(data: unknown): T | null { return Array.isArray(data) ? ((data[0] as T | undefined) ?? null) : ((data as T | null) ?? null); }
 function addError(errors: string[], error: { message: string } | null, label: string): void { if (error) errors.push(`${label}: ${error.message}`); }
+const academyAgeBands = new Set(["under 7", "under 9", "under 18", "u7", "u9", "u18"]);
+function isAcademyCategory(row: Pick<AcademyCategory, "age_band" | "name">): boolean {
+  const value = `${row.age_band ?? ""} ${row.name}`.toLowerCase().replace(/[–—-]/g, " ");
+  return [...academyAgeBands].some((band) => value.includes(band));
+}
 async function loadCategories(errors: string[]): Promise<AcademyCategory[]> {
   const result = await supabase.from("tournament_categories").select("id,edition_id,name,age_band,gender_division,eligibility_cutoff,competition_format,is_published,published_at,edition:tournament_editions!tournament_categories_edition_id_fkey(id,name,season_label,start_date,end_date,status)").eq("is_published", true).order("name", { ascending: true }).limit(100);
   addError(errors, result.error, "Competitions");
-  return record<AcademyCategory>(result.data).map((row) => ({ ...row, edition: first(row.edition) }));
+  return record<Record<string, unknown>>(result.data).map((row) => ({ ...row, edition: first<AcademyCategory["edition"]>(row.edition) }) as AcademyCategory).filter(isAcademyCategory);
 }
 
 export async function loadAcademyPortalData(scope: AcademyScope): Promise<AcademyPortalData> {
@@ -37,7 +42,9 @@ export async function loadAcademyPortalData(scope: AcademyScope): Promise<Academ
     supabase.from("notifications").select("id,kind,title,body,created_at,read_at").eq("recipient_user_id", scope.userId).order("created_at", { ascending: false }).limit(12),
     supabase.from("announcements").select("id,title,body,published_at").eq("status", "published").order("published_at", { ascending: false }).limit(6),
   ]);
-  addError(errors, academyResult.error, "Academy profile"); addError(errors, applicationResult.error, "Application status"); addError(errors, teamResult.error, "Teams"); addError(errors, entryResult.error, "Competition entries"); addError(errors, notificationResult.error, "Notifications"); addError(errors, announcementResult.error, "Announcements");
+  addError(errors, academyResult.error, "Academy profile"); addError(errors, applicationResult.error, "Application status"); addError(errors, teamResult.error, "Teams"); addError(errors, entryResult.error, "Competition entries");
+  if (notificationResult.error && !/schema cache|does not exist/i.test(notificationResult.error.message)) addError(errors, notificationResult.error, "Notifications");
+  addError(errors, announcementResult.error, "Announcements");
   const teams = record<AcademyTeam>(teamResult.data).filter((team) => team.is_active);
   const entries = record<AcademyEntry>(entryResult.data).filter((entry) => teams.some((team) => team.id === entry.team_id));
   const academy = first<AcademyProfile>(academyResult.data); const application = first<AcademyApplication>(applicationResult.data); const academyId = academy?.id ?? scope.academyId;
@@ -54,7 +61,7 @@ export async function loadAcademyPortalData(scope: AcademyScope): Promise<Academ
   addError(errors, fixtureResult.error, "Published fixtures");
   const fixtures = record<AcademyFixture>(fixtureResult.data).map((fixture) => ({ ...fixture, category: first<AcademyFixture["category"]>(fixture.category), home: first<AcademyFixture["home"]>(fixture.home), away: first<AcademyFixture["away"]>(fixture.away) })).filter((fixture) => Boolean(academyId && (fixture.home_academy_id === academyId || fixture.away_academy_id === academyId)));
   const results: AcademyResult[] = []; if (fixtures.length) { const resultQuery = await supabase.from("match_results").select("fixture_id,home_score,away_score,approved_at").in("fixture_id", fixtures.map((fixture) => fixture.id)).limit(100); addError(errors, resultQuery.error, "Published results"); results.push(...record<AcademyResult>(resultQuery.data)); }
-  let standings: AcademyStanding[] = []; if (academyId) { const standingsQuery = await supabase.from("public_tournament_standings").select("edition_id,edition_name,season_label,category_id,category_name,age_band,academy_id,academy_name,played,wins,draws,losses,goals_for,goals_against,goal_difference,points").eq("academy_id", academyId).order("points", { ascending: false }).limit(100); addError(errors, standingsQuery.error, "Standings"); standings = record<AcademyStanding>(standingsQuery.data); }
+  let standings: AcademyStanding[] = []; if (academyId) { const standingsQuery = await supabase.from("public_tournament_standings").select("edition_id,edition_name,season_label,category_id,category_name,age_band,academy_id,academy_name,played,wins,draws,losses,goals_for,goals_against,goal_difference,points").eq("academy_id", academyId).order("points", { ascending: false }).limit(100); if (standingsQuery.error && !/schema cache|does not exist/i.test(standingsQuery.error.message)) addError(errors, standingsQuery.error, "Standings"); standings = record<AcademyStanding>(standingsQuery.data); }
   let payment: AcademyPayment = { status: "not_configured", amountDue: 0, amountPaid: 0, outstanding: 0, currency: "KES", receiptReference: null };
   if (academyId) { const paymentQuery = await supabase.from("academy_payment_summary").select("status,amount_due,amount_paid,currency,receipt_reference").eq("academy_id", academyId).order("updated_at", { ascending: false }).limit(1); if (!paymentQuery.error) { const row = first<{ status: string; amount_due: number; amount_paid: number; currency: string; receipt_reference: string | null }>(paymentQuery.data); if (row) payment = { status: row.status, amountDue: Number(row.amount_due), amountPaid: Number(row.amount_paid), outstanding: Math.max(0, Number(row.amount_due) - Number(row.amount_paid)), currency: row.currency, receiptReference: row.receipt_reference }; } }
   return { academy, application, teams, categories, entries, categorySummaries, fixtures, results, standings, notifications: record<AcademyNotification>(notificationResult.data), announcements: record<AcademyAnnouncement>(announcementResult.data), players, payment, errors };

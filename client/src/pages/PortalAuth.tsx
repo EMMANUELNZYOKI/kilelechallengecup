@@ -3,7 +3,7 @@ import { Link, useLocation } from "wouter";
 import type { Session } from "@supabase/supabase-js";
 import { ArrowLeft, Building2, CheckCircle2, LogOut, ShieldCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import SuperAdminDashboard, { type AdminActivity, type AdminApplication, type AdminCompetition, type AdminEdition, type AdminOfficial, type AdminResult, type AdminStats } from "@/components/SuperAdminDashboard";
+import SuperAdminDashboard, { type AdminActivity, type AdminApplication, type AdminCompetition, type AdminEdition, type AdminOfficial, type AdminPlayer, type AdminResult, type AdminStats } from "@/components/SuperAdminDashboard";
 import MatchOfficialDashboard from "@/pages/MatchOfficialDashboard";
 import MatchOfficialManagement from "@/pages/MatchOfficialManagement";
 import MatchReportReview from "@/pages/MatchReportReview";
@@ -32,6 +32,10 @@ function getPortal(): Portal {
 function statusLabel(status: string) {
   return status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
+function isAcademyCategory(name: string, ageBand: string | null) {
+  const value = `${ageBand ?? ""} ${name}`.toLowerCase().replace(/[–—-]/g, " ");
+  return ["under 7", "under 9", "under 18", "u7", "u9", "u18"].some((band) => value.includes(band));
+}
 
 export default function PortalAuthPage() {
   const portal = useMemo(getPortal, []);
@@ -44,6 +48,7 @@ export default function PortalAuthPage() {
   const [results, setResults] = useState<AdminResult[]>([]);
   const [competitions, setCompetitions] = useState<AdminCompetition[]>([]);
   const [editions, setEditions] = useState<AdminEdition[]>([]);
+  const [players, setPlayers] = useState<AdminPlayer[]>([]);
   const [academyTeams, setAcademyTeams] = useState<AcademyTeam[]>([]);
   const [availableCompetitions, setAvailableCompetitions] = useState<CompetitionOption[]>([]);
   const [registrationForm, setRegistrationForm] = useState({ teamId: "", categoryId: "" });
@@ -78,6 +83,7 @@ export default function PortalAuthPage() {
     setResults([]);
     setCompetitions([]);
     setEditions([]);
+    setPlayers([]);
     setAcademyTeams([]);
     setAvailableCompetitions([]);
     setAdminStats({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, teams: 0, fixtures: 0, teamSubmissions: 0 });
@@ -103,7 +109,7 @@ export default function PortalAuthPage() {
         if (teamError) setError(teamError.message);
         if (categoryError) setError(categoryError.message);
         setAcademyTeams((teamData ?? []) as AcademyTeam[]);
-        setAvailableCompetitions((categoryData ?? []) as CompetitionOption[]);
+        setAvailableCompetitions(((categoryData ?? []) as CompetitionOption[]).filter((category) => isAcademyCategory(category.name, category.age_band)));
       }
     } else if (portal === "administration" && (roleData ?? []).some((row) => row.role === "super_admin")) {
       const query = await supabase.from("academy_applications")
@@ -146,6 +152,20 @@ export default function PortalAuthPage() {
         const fixture = row.fixture as { home?: { name?: string } | null; away?: { name?: string } | null } | null;
         return { fixture_id: String(row.fixture_id), home_score: Number(row.home_score), away_score: Number(row.away_score), result_status: String(row.result_status ?? "approved"), submitted_at: row.submitted_at ? String(row.submitted_at) : null, match_statistics: (row.match_statistics as Record<string, unknown> | null) ?? null, home_name: fixture?.home?.name ?? null, away_name: fixture?.away?.name ?? null };
       }));
+      const [playerQuery, documentQuery, registrationQuery, teamQuery, academyQuery] = await Promise.all([
+        supabase.from("players").select("id,given_name,family_name,verification_status,team_id").order("created_at", { ascending: false }).limit(500),
+        supabase.from("player_documents").select("id,player_id,storage_path,verification_status,created_at").eq("document_type", "birth_certificate").order("created_at", { ascending: false }).limit(500),
+        supabase.from("player_category_registrations").select("player_id,category_id").limit(500),
+        supabase.from("teams").select("id,name,academy_id").limit(500),
+        supabase.from("academies").select("id,name").limit(500),
+      ]);
+      [playerQuery, documentQuery, registrationQuery, teamQuery, academyQuery].forEach(query => { if (query.error && !/schema cache|does not exist/i.test(query.error.message)) setError(query.error.message); });
+      const teamById = new Map(((teamQuery.data ?? []) as Array<{ id: string; name: string; academy_id: string }>).map(team => [team.id, team]));
+      const academyById = new Map(((academyQuery.data ?? []) as Array<{ id: string; name: string }>).map(academy => [academy.id, academy.name]));
+      const documentByPlayer = new Map(((documentQuery.data ?? []) as Array<{ id: string; player_id: string; storage_path: string; verification_status: string; created_at: string }>).map(document => [document.player_id, document]));
+      const categoryById = new Map(((categoryData ?? []) as Array<{ id: string; name: string }>).map(category => [category.id, category.name]));
+      const categoryByPlayer = new Map(((registrationQuery.data ?? []) as Array<{ player_id: string; category_id: string }>).map(registration => [registration.player_id, categoryById.get(registration.category_id) ?? "Category pending"]));
+      setPlayers(((playerQuery.data ?? []) as Array<{ id: string; given_name: string; family_name: string; verification_status: string; team_id: string }>).map(player => { const team = teamById.get(player.team_id); const document = documentByPlayer.get(player.id); return { id: player.id, given_name: player.given_name, family_name: player.family_name, verification_status: player.verification_status, team_name: team?.name ?? "Team pending", academy_name: team ? academyById.get(team.academy_id) ?? "Academy pending" : "Academy pending", category_name: categoryByPlayer.get(player.id) ?? "Category pending", document_id: document?.id ?? null, document_path: document?.storage_path ?? null, document_status: document?.verification_status ?? null, document_created_at: document?.created_at ?? null }; }));
     }
     if (portal === "administration" && rolesIncludeAdmin(roleData, portal)) {
       const { data, error: fixtureError } = await supabase.from("fixtures")
@@ -357,6 +377,7 @@ export default function PortalAuthPage() {
     finally { setBusy(false); }
   }
 
+  async function openPlayerDocument(player: AdminPlayer) { if (!player.document_path) return; const { data, error: signedUrlError } = await supabase.storage.from("player-verification-documents").createSignedUrl(player.document_path, 300); if (signedUrlError) setError(signedUrlError.message); else if (data?.signedUrl) window.open(data.signedUrl, "_blank", "noopener,noreferrer"); }
   function fixtureLabel(fixture: FixtureRow) {
     const kickoff = fixture.kickoff_at ? new Date(fixture.kickoff_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" }) : "Time not set";
     return [kickoff, fixture.venue, fixture.match_status.replaceAll("_", " ")].filter(Boolean).join(" · ");
@@ -384,6 +405,8 @@ export default function PortalAuthPage() {
     results={results}
     competitions={competitions}
     editions={editions}
+    players={players}
+    onOpenPlayerDocument={openPlayerDocument}
     busy={busy}
     onReview={(application, status) => void review(application, status)}
     onProvisionOfficial={provisionOfficial}

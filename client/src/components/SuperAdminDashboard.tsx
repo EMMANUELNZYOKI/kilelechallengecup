@@ -124,6 +124,7 @@ export type AdminCompetition = {
 };
 
 export type AdminEdition = { id: string; name: string; season_label: string | null };
+export type AdminPlayer = { id: string; given_name: string; family_name: string; verification_status: string; team_name: string; academy_name: string; category_name: string; document_id: string | null; document_path: string | null; document_status: string | null; document_created_at: string | null };
 
 export type SuperAdminDashboardProps = {
   email: string;
@@ -136,6 +137,8 @@ export type SuperAdminDashboardProps = {
   results: AdminResult[];
   competitions: AdminCompetition[];
   editions: AdminEdition[];
+  players: AdminPlayer[];
+  onOpenPlayerDocument: (player: AdminPlayer) => Promise<void>;
   busy: boolean;
   onReview: (application: AdminApplication, status: ReviewStatus) => void;
   onProvisionOfficial: (email: string, temporaryPassword: string, fixtureIds: string[]) => Promise<void>;
@@ -540,6 +543,8 @@ function AdminWorkspace({
   results,
   competitions,
   editions,
+  players,
+  onOpenPlayerDocument,
   busy,
   onReview,
   onProvisionOfficial,
@@ -562,6 +567,7 @@ function AdminWorkspace({
   const isMatchManagement = section === "match-management";
   const isStandings = section === "standings-statistics";
   const isCompetition = section === "competition-management" || section === "tournament-management";
+  const isPlayers = section === "player-management" || section === "player-verification";
   const isActivity =
     section === "notifications-communication" || section === "audit-logs";
   const [officialEmail, setOfficialEmail] = useState("");
@@ -712,6 +718,11 @@ function AdminWorkspace({
               ))}
             </div>
           )}
+        </article>
+      ) : isPlayers ? (
+        <article className="super-admin-panel admin-module-panel">
+          <SectionHeading eyebrow="PLAYER SAFEGUARDING" title={section === "player-verification" ? "Birth-certificate verification" : "Registered players"} action={<span className="admin-count-pill">{players.length} records</span>} />
+          {players.length === 0 ? <EmptyState title={definition.emptyTitle} body={definition.emptyBody} icon={ShieldCheck} /> : <div className="admin-fixture-list">{players.map(player => <div className="admin-fixture-row" key={player.id}><span className="admin-fixture-icon"><UserRound size={17} /></span><div><strong>{player.given_name} {player.family_name}</strong><small>{player.academy_name} · {player.team_name} · {player.category_name}</small></div><span className={`status-chip status-${player.document_status || player.verification_status}`}>{statusLabel(player.document_status || player.verification_status)}</span>{player.document_path && <button type="button" className="admin-row-action" onClick={() => void onOpenPlayerDocument(player)}>Open birth certificate</button>}</div>)}</div>}
         </article>
       ) : isFixtures ? (
         <article className="super-admin-panel admin-module-panel">
@@ -1243,6 +1254,8 @@ export default function SuperAdminDashboard({
   results,
   competitions,
   editions,
+  players,
+  onOpenPlayerDocument,
   busy,
   onReview,
   onProvisionOfficial,
@@ -1431,6 +1444,8 @@ export default function SuperAdminDashboard({
             results={results}
             competitions={competitions}
             editions={editions}
+            players={players}
+            onOpenPlayerDocument={onOpenPlayerDocument}
             busy={busy}
             onReview={onReview}
             onProvisionOfficial={onProvisionOfficial}
