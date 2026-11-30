@@ -617,6 +617,11 @@ function AdminWorkspace({
   const isCompetition = section === "competition-management";
   const isActivity =
     section === "notifications-communication" || section === "audit-logs";
+  const visibleActivities = activities.filter(activity =>
+    section === "audit-logs"
+      ? activity.kind === "audit"
+      : activity.kind === "notification",
+  );
   const [officialEmail, setOfficialEmail] = useState("");
   const [temporaryPassword, setTemporaryPassword] = useState("");
   const [editionForm, setEditionForm] = useState({ slug: "", name: "", seasonLabel: "", summary: "", startDate: "", endDate: "", venue: "" });
@@ -914,14 +919,14 @@ function AdminWorkspace({
               </span>
             }
           />
-          {activities.length === 0 ? (
+          {visibleActivities.length === 0 ? (
             <EmptyState
               title={definition.emptyTitle}
               body={definition.emptyBody}
             />
           ) : (
             <div className="admin-activity-list">
-              {activities.map(activity => (
+              {visibleActivities.map(activity => (
                 <div
                   className="admin-activity-item"
                   key={`${activity.kind}-${activity.id}`}
@@ -1183,45 +1188,6 @@ function DashboardOverview({
                     >
                       Reject
                     </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </article>
-        <article className="super-admin-panel activity-panel">
-          <SectionHeading
-            eyebrow="SYSTEM EVENTS"
-            title="Recent activity"
-            action={
-              <button
-                type="button"
-                className="admin-live-label admin-live-button"
-                onClick={() => onSectionChange("notifications-communication")}
-              >
-                <i /> LIVE
-              </button>
-            }
-          />
-          {activities.length === 0 ? (
-            <div className="admin-empty compact">
-              <Activity size={22} />
-              <p>System activity will appear as records are created.</p>
-            </div>
-          ) : (
-            <div className="admin-activity-list">
-              {activities.slice(0, 8).map(activity => (
-                <div
-                  className="admin-activity-item"
-                  key={`${activity.kind}-${activity.id}`}
-                >
-                  <span className={`activity-dot ${activity.kind}`}>
-                    <Activity size={13} />
-                  </span>
-                  <div>
-                    <strong>{activity.title}</strong>
-                    <p>{activity.body}</p>
-                    <small>{relativeTime(activity.created_at)}</small>
                   </div>
                 </div>
               ))}
