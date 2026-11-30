@@ -126,7 +126,7 @@ export type AdminCompetition = {
 export type AdminEdition = { id: string; name: string; season_label: string | null; status?: string; start_date?: string | null; end_date?: string | null; primary_venue?: string | null };
 export type AdminTeam = { id: string; academy_id: string; name: string; manager_name: string | null; is_active: boolean; created_at: string };
 export type AdminTeamEntry = { id: string; team_id: string; edition_id: string; category_id: string; status: string; submitted_at: string | null; review_notes: string | null };
-export type AdminPlayer = { id: string; team_id: string; given_name: string; family_name: string; date_of_birth: string; verification_status: string; created_at: string; team_name?: string; academy_name?: string; category_name?: string; document_id?: string | null; document_path?: string | null; document_status?: string | null; document_created_at?: string | null };
+export type AdminPlayer = { id: string; team_id: string; given_name: string; family_name: string; date_of_birth?: string; verification_status: string; created_at?: string; team_name?: string; academy_name?: string; category_name?: string; document_id?: string | null; document_path?: string | null; document_status?: string | null; document_created_at?: string | null };
 export type AdminPayment = { id: string; academy_id: string; status: string; amount_due: number; amount_paid: number; currency: string; receipt_reference: string | null; updated_at: string };
 export type AdminRole = { id: string; user_id: string; role: string; edition_id: string | null; academy_id: string | null; team_id: string | null; created_at: string };
 export type AdminAnnouncement = { id: string; edition_id: string | null; slug: string; title: string; body: string; status: string; published_at: string | null; created_at: string };
@@ -589,7 +589,6 @@ function AdminWorkspace({
   const isMatchManagement = section === "match-management";
   const isStandings = section === "standings-statistics";
   const isCompetition = section === "competition-management" || section === "tournament-management";
-  const isPlayers = section === "player-management" || section === "player-verification";
   const isActivity =
     section === "notifications-communication" || section === "audit-logs";
   const [officialEmail, setOfficialEmail] = useState("");
@@ -751,7 +750,6 @@ function AdminWorkspace({
         <article className="super-admin-panel admin-module-panel">
           <SectionHeading eyebrow="PLAYER SAFEGUARDING" title={section === "player-verification" ? "Birth-certificate verification" : "Registered players"} action={<span className="admin-count-pill">{players.length} records</span>} />
           {players.length === 0 ? <EmptyState title={definition.emptyTitle} body={definition.emptyBody} icon={ShieldCheck} /> : <div className="admin-fixture-list">{players.map(player => <div className="admin-fixture-row" key={player.id}><span className="admin-fixture-icon"><UserRound size={17} /></span><div><strong>{player.given_name} {player.family_name}</strong><small>{player.academy_name || `Team ${player.team_id.slice(0, 8)}`} · {player.team_name || "Team details pending"} · {player.category_name || "Category pending"}</small></div><span className={`status-chip status-${player.document_status || player.verification_status}`}>{statusLabel(player.document_status || player.verification_status)}</span>{player.document_path && <button type="button" className="admin-row-action" onClick={() => void onOpenPlayerDocument(player)}>Open birth certificate</button>}</div>)}</div>}
-        </article>
         </article>
       ) : isFixtures ? (
         <article className="super-admin-panel admin-module-panel">
@@ -1497,17 +1495,13 @@ export default function SuperAdminDashboard({
             results={results}
             competitions={competitions}
             editions={editions}
-<<<<<<< HEAD
-            players={players}
-            onOpenPlayerDocument={onOpenPlayerDocument}
-=======
             teams={teams}
             teamEntries={teamEntries}
             players={players}
             payments={payments}
             roles={roles}
             announcements={announcements}
->>>>>>> 8b61ddb (Make administration sidebar data driven)
+            onOpenPlayerDocument={onOpenPlayerDocument}
             busy={busy}
             onReview={onReview}
             onProvisionOfficial={onProvisionOfficial}
