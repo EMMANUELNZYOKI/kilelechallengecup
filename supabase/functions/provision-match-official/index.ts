@@ -25,8 +25,6 @@ function json(status: number, body: Record<string, unknown>, origin: string | nu
   });
 }
 
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("Origin");
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
@@ -41,13 +39,12 @@ Deno.serve(async (request: Request) => {
   const configuredOrigin = Deno.env.get("PORTAL_ORIGIN");
   if (!configuredOrigin || origin !== configuredOrigin) return json(403, { error: "origin_not_allowed" }, origin);
 
-  let payload: { email?: unknown; temporary_password?: unknown; fixture_ids?: unknown };
+  let payload: { email?: unknown; temporary_password?: unknown };
   try { payload = await request.json(); } catch { return json(400, { error: "invalid_request" }, origin); }
   const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
   const temporaryPassword = typeof payload.temporary_password === "string" ? payload.temporary_password : "";
-  const fixtureIds = Array.isArray(payload.fixture_ids) ? [...new Set(payload.fixture_ids.filter((value): value is string => typeof value === "string" && uuidPattern.test(value)))] : [];
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || temporaryPassword.length < 12 || fixtureIds.length < 1) {
-    return json(400, { error: "valid_email_password_and_fixture_required" }, origin);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || temporaryPassword.length < 12) {
+    return json(400, { error: "valid_email_and_password_required" }, origin);
   }
 
   const adminClient = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -56,18 +53,21 @@ Deno.serve(async (request: Request) => {
   const { data: adminRows, error: adminError } = await adminClient.from("user_role_assignments").select("id").eq("user_id", actor.user.id).eq("role", "super_admin").limit(1);
   if (adminError || !adminRows?.length) return json(403, { error: "not_authorized" }, origin);
 
-  const { data: fixtures, error: fixtureError } = await adminClient.from("fixtures").select("id").in("id", fixtureIds).limit(100);
-  if (fixtureError || (fixtures?.length ?? 0) !== fixtureIds.length) return json(404, { error: "one_or_more_fixtures_not_found" }, origin);
   const { data: created, error: createError } = await adminClient.auth.admin.createUser({ email, password: temporaryPassword, email_confirm: true, user_metadata: { display_name: email.split("@")[0] } });
   if (createError || !created.user) return json(400, { error: "official_account_could_not_be_created" }, origin);
 
   const callerClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
-  for (const fixtureId of fixtureIds) {
-    const { error: assignmentError } = await callerClient.rpc("assign_match_official", { requested_fixture_id: fixtureId, requested_official_user_id: created.user.id });
-    if (assignmentError) {
-      await adminClient.auth.admin.deleteUser(created.user.id);
-      return json(500, { error: "official_assignment_failed" }, origin);
-    }
+  const { error: profileError } = await callerClient.rpc("register_match_official", {
+    requested_user_id: created.user.id,
+    requested_email: email,
+    requested_full_name: email.split("@")[0],
+    requested_phone: null,
+    requested_official_role: "centre_referee",
+    requested_license_number: null,
+  });
+  if (profileError) {
+    await adminClient.auth.admin.deleteUser(created.user.id);
+    return json(500, { error: "official_profile_could_not_be_created" }, origin);
   }
-  return json(200, { official_user_id: created.user.id, assignment_count: fixtureIds.length, message: "Match Official account created and assigned. Share the temporary password securely; it is not shown again." }, origin);
+  return json(200, { official_user_id: created.user.id, assignment_count: 0, message: "Match Official account created. The active official can report any published played fixture; share the temporary password securely." }, origin);
 });

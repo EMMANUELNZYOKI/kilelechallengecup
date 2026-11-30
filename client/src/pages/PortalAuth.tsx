@@ -321,15 +321,36 @@ export default function PortalAuthPage() {
     finally { setBusy(false); }
   }
 
-  async function provisionOfficial(email: string, temporaryPassword: string, fixtureIds: string[]) {
+  async function provisionOfficial(email: string, temporaryPassword: string) {
     setBusy(true); setError(""); setNotice("");
     try {
-      const { data, error: provisionError } = await supabase.functions.invoke("provision-match-official", { body: { email, temporary_password: temporaryPassword, fixture_ids: fixtureIds } });
+      const { data, error: provisionError } = await supabase.functions.invoke("provision-match-official", { body: { email, temporary_password: temporaryPassword } });
       if (provisionError) throw provisionError;
-      setNotice(data?.message ?? "Match Official account created and assigned.");
+      setNotice(data?.message ?? "Match Official account created with global reporting access.");
       if (session) await loadAccess(session);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "The Match Official account could not be created."); }
     finally { setBusy(false); }
+  }
+
+  async function createAnnouncement(input: { editionId: string; slug: string; title: string; body: string }) {
+    setBusy(true); setError(""); setNotice("");
+    const { error: createError } = await supabase.rpc("create_announcement", {
+      requested_edition_id: input.editionId || null,
+      requested_slug: input.slug.trim(),
+      requested_title: input.title.trim(),
+      requested_body: input.body.trim(),
+    });
+    if (createError) setError(createError.message);
+    else { setNotice("Announcement draft created. Publish it below when ready."); if (session) await loadAccess(session); }
+    setBusy(false);
+  }
+
+  async function setAnnouncementPublication(announcementId: string, action: "publish" | "unpublish" | "archive") {
+    setBusy(true); setError(""); setNotice("");
+    const { error: publicationError } = await supabase.rpc("set_announcement_publication", { requested_announcement_id: announcementId, requested_action: action });
+    if (publicationError) setError(publicationError.message);
+    else { setNotice(`Announcement ${action === "publish" ? "published" : action === "unpublish" ? "unpublished" : "archived"}.`); if (session) await loadAccess(session); }
+    setBusy(false);
   }
 
   async function reviewResult(fixtureId: string, status: "approved" | "rejected") {
@@ -471,6 +492,8 @@ export default function PortalAuthPage() {
     onReview={(application, status) => void review(application, status)}
     onProvisionOfficial={provisionOfficial}
     onReviewResult={reviewResult}
+    onCreateAnnouncement={createAnnouncement}
+    onSetAnnouncementPublication={setAnnouncementPublication}
     onCreateEdition={createEdition}
     onSetEditionPublication={setEditionPublication}
     onCreateCompetition={createCompetition}
@@ -482,7 +505,7 @@ export default function PortalAuthPage() {
 
   return <div className="portal-shell"><header className={`site-header${isFullScreenAdmin ? " admin-dashboard-chrome" : ""}`}><Link href="/portals" className="back-link"><ArrowLeft size={15} /> All portals</Link><span className="portal-auth-brand"><img src="/kilele.jpeg" alt="Kilele Challenge Cup crest" />Kilele Challenge Cup</span></header>
     <main className={`portal-auth-main${isFullScreenAdmin ? " admin-fullscreen-host" : ""}`}>
-      {!isFullScreenAdmin && <section className="portal-auth-heading"><span className="portal-detail-icon">{portal === "academy" ? <Building2 size={23} /> : <ShieldCheck size={23} />}</span><p className="eyebrow dark-eyebrow">{portalNames[portal]}</p><h1>{portal === "administration" ? "Sign in to continue" : portalNames[portal]}</h1><p>{portal === "academy" ? "Register an academy account, submit organization details and monitor its approval." : portal === "administration" ? "Use your administrator account to open the operations dashboard." : "Match Official accounts are invited by an administrator and limited to assigned matches."}</p></section>}
+      {!isFullScreenAdmin && <section className="portal-auth-heading"><span className="portal-detail-icon">{portal === "academy" ? <Building2 size={23} /> : <ShieldCheck size={23} />}</span><p className="eyebrow dark-eyebrow">{portalNames[portal]}</p><h1>{portal === "administration" ? "Sign in to continue" : portalNames[portal]}</h1><p>{portal === "academy" ? "Register an academy account, submit organization details and monitor its approval." : portal === "administration" ? "Use your administrator account to open the operations dashboard." : "Match Official accounts are invited by an administrator and can report any published played fixture."}</p></section>}
       {showAdminShell && loading ? adminDashboard : showAcademyShell ? <AcademyPortalDashboard scope={academyScope} onSignOut={() => void signOut()} /> : loading ? <div className="portal-auth-card" role="status">Checking your secure session…</div> : !session ? <section className="portal-auth-card">
         <div className="portal-auth-tabs"><button type="button" className={mode === "signin" ? "active" : ""} onClick={() => { setMode("signin"); setError(""); }}>Sign in</button>{portal === "academy" && <button type="button" className={mode === "signup" ? "active" : ""} onClick={() => { setMode("signup"); setError(""); }}>Create academy account</button>}</div>
         <form className="portal-form" onSubmit={handleAuth}>

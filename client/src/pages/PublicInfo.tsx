@@ -123,7 +123,7 @@ const pages: Record<string, InfoPage> = {
     description: "Academy representatives may create an account. Administration and Match Official access requires trusted role assignment; sign-in alone grants no privileges.",
     emptyTitle: "Use the portal directory",
     emptyText: "Academy account creation and sign-in are available in the Academy Portal. Administrator and Match Official roles are not self-assigned.",
-    points: ["Academy access follows application review", "Administration access is operator-assigned", "Match officials see only assigned matches"],
+    points: ["Academy access follows application review", "Administration access is operator-assigned", "Active Match Officials can report published played fixtures"],
     icon: LockKeyhole,
   },
   "/register-academy": {

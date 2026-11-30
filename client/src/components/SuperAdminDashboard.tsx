@@ -154,8 +154,10 @@ export type SuperAdminDashboardProps = {
   error?: string;
   busy: boolean;
   onReview: (application: AdminApplication, status: ReviewStatus) => void;
-  onProvisionOfficial: (email: string, temporaryPassword: string, fixtureIds: string[]) => Promise<void>;
+  onProvisionOfficial: (email: string, temporaryPassword: string) => Promise<void>;
   onReviewResult: (fixtureId: string, status: "approved" | "rejected") => Promise<void>;
+  onCreateAnnouncement: (input: { editionId: string; slug: string; title: string; body: string }) => Promise<void>;
+  onSetAnnouncementPublication: (announcementId: string, action: "publish" | "unpublish" | "archive") => Promise<void>;
   onCreateEdition: (input: { slug: string; name: string; seasonLabel: string; summary: string; startDate: string; endDate: string; venue: string }) => Promise<void>;
   onSetEditionPublication: (editionId: string, action: "publish" | "unpublish" | "archive") => Promise<void>;
   onCreateCompetition: (input: { editionId: string; slug: string; name: string; ageBand: string; genderDivision: string; format: string; minAge: string; maxAge: string; teamCapacity: string; groupCount: string }) => Promise<void>;
@@ -355,13 +357,13 @@ const moduleDefinitions: Record<
     eyebrow: "OFFICIALS DESK",
     title: "Match Officials",
     description:
-      "Manage authorized official invitations and match assignments from the administration workspace.",
+      "Create authorized Match Official accounts. Active officials can report any published played fixture without an appointment.",
     icon: ShieldCheck,
-    metricLabel: "Assigned fixtures",
+    metricLabel: "Active officials",
     metric: stats => stats.fixtures,
-    emptyTitle: "No official assignments",
+    emptyTitle: "No Match Official accounts",
     emptyBody:
-      "Official assignments will appear when authorized administrators create them for a fixture.",
+      "Create an active official account to open global match-reporting access.",
   },
   "match-management": {
     eyebrow: "MATCH CENTRE",
@@ -570,6 +572,8 @@ function AdminWorkspace({
   onReview,
   onProvisionOfficial,
   onReviewResult,
+  onCreateAnnouncement,
+  onSetAnnouncementPublication,
   onCreateEdition,
   onSetEditionPublication,
   onCreateCompetition,
@@ -602,10 +606,10 @@ function AdminWorkspace({
     section === "notifications-communication" || section === "audit-logs";
   const [officialEmail, setOfficialEmail] = useState("");
   const [temporaryPassword, setTemporaryPassword] = useState("");
-  const [selectedFixtureIds, setSelectedFixtureIds] = useState<string[]>([]);
   const [editionForm, setEditionForm] = useState({ slug: "", name: "", seasonLabel: "", summary: "", startDate: "", endDate: "", venue: "" });
   const [competitionForm, setCompetitionForm] = useState({ editionId: "", slug: "", name: "", ageBand: "", genderDivision: "", format: "round_robin", minAge: "", maxAge: "", teamCapacity: "", groupCount: "1" });
   const [scheduleForm, setScheduleForm] = useState({ categoryId: "", startAt: "", intervalMinutes: "120", durationMinutes: "90", venue: "" });
+  const [announcementForm, setAnnouncementForm] = useState({ editionId: "", slug: "", title: "", body: "" });
   const [selectedVerificationTeamId, setSelectedVerificationTeamId] = useState<string | null>(null);
   const verificationTeams = useMemo(() => [...new Map(players.map(player => [player.team_id, { id: player.team_id, name: player.team_name || `Team ${player.team_id.slice(0, 8)}`, academy: player.academy_name || "Academy pending" }])).values()].sort((left, right) => left.name.localeCompare(right.name)), [players]);
   const selectedVerificationPlayers = selectedVerificationTeamId ? players.filter(player => player.team_id === selectedVerificationTeamId) : [];
@@ -840,19 +844,18 @@ function AdminWorkspace({
         </article>
       ) : isOfficials ? (
         <article className="super-admin-panel admin-module-panel">
-          <SectionHeading eyebrow="OFFICIAL ACCOUNTS" title="Create and assign Match Officials" action={<span className="admin-count-pill">{officials.length} officials</span>} />
-          <form className="portal-form admin-official-form" onSubmit={event => { event.preventDefault(); void onProvisionOfficial(officialEmail.trim(), temporaryPassword, selectedFixtureIds); setOfficialEmail(""); setTemporaryPassword(""); setSelectedFixtureIds([]); }}>
-            <p>Create an Auth account with a temporary password and assign one or more real fixtures. The password is not stored in the portal after submission.</p>
+          <SectionHeading eyebrow="OFFICIAL ACCOUNTS" title="Create Match Officials" action={<span className="admin-count-pill">{officials.length} officials</span>} />
+          <form className="portal-form admin-official-form" onSubmit={event => { event.preventDefault(); void onProvisionOfficial(officialEmail.trim(), temporaryPassword); setOfficialEmail(""); setTemporaryPassword(""); }}>
+            <p>Create an Auth account with a temporary password. Active officials can report any published fixture that has been played; fixture assignment is not required.</p>
             <div className="portal-form-row"><label>Email address<input type="email" required value={officialEmail} onChange={event => setOfficialEmail(event.target.value)} /></label><label>Temporary password<input type="password" required minLength={12} value={temporaryPassword} onChange={event => setTemporaryPassword(event.target.value)} /><small>Minimum 12 characters; share it securely with the official.</small></label></div>
-            <label>Assigned fixtures (select at least one)<select multiple required value={selectedFixtureIds} onChange={event => setSelectedFixtureIds([...event.target.selectedOptions].map(option => option.value))}>{fixtures.map(fixture => <option key={fixture.id} value={fixture.id}>{fixture.home_name || "Home"} v {fixture.away_name || "Away"} · {fixture.kickoff_at ? formatDate(fixture.kickoff_at) : "Time not set"}</option>)}</select></label>
-            <button className="admin-module-button" disabled={busy}>Create official and assign fixtures</button>
+            <button className="admin-module-button" disabled={busy}>Create active official account</button>
           </form>
-          {officials.length === 0 ? <EmptyState title="No Match Official accounts" body="Create the first official above using real tournament fixtures." icon={ShieldCheck} /> : <div className="admin-fixture-list">{officials.map(official => <div className="admin-fixture-row" key={official.official_user_id}><span className="admin-fixture-icon"><ShieldCheck size={17} /></span><div><strong>{official.display_name || official.email}</strong><small>{official.email} · {official.assignment_count} assigned fixture(s)</small></div><span className="status-chip">Active</span></div>)}</div>}
+          {officials.length === 0 ? <EmptyState title="No Match Official accounts" body="Create the first active official above. Fixture appointments are optional and reporting access is global." icon={ShieldCheck} /> : <div className="admin-fixture-list">{officials.map(official => <div className="admin-fixture-row" key={official.official_user_id}><span className="admin-fixture-icon"><ShieldCheck size={17} /></span><div><strong>{official.display_name || official.email}</strong><small>{official.email} · {official.assignment_count} legacy appointment(s)</small></div><span className="status-chip">Active</span></div>)}</div>}
         </article>
       ) : isMatchManagement ? (
         <article className="super-admin-panel admin-module-panel">
           <SectionHeading eyebrow="RESULT REVIEW" title="Submitted match results" action={<span className="admin-count-pill">{results.filter(result => result.result_status === "submitted").length} awaiting review</span>} />
-          {results.length === 0 ? <EmptyState title="No submitted results" body="Results entered by assigned officials will appear here for approval." icon={Activity} /> : <div className="admin-fixture-list">{results.map(result => <div className="admin-fixture-row" key={result.fixture_id}><span className="admin-fixture-icon"><Activity size={17} /></span><div><strong>{result.home_name || "Home"} {result.home_score} – {result.away_score} {result.away_name || "Away"}</strong><small>{result.submitted_at ? `Submitted ${formatDate(result.submitted_at)}` : "Submission time unavailable"}</small></div><span className={`status-chip status-${result.result_status}`}>{statusLabel(result.result_status)}</span>{result.result_status === "submitted" && <div className="admin-row-actions"><button type="button" disabled={busy} onClick={() => void onReviewResult(result.fixture_id, "approved")}>Approve</button><button type="button" className="danger-action" disabled={busy} onClick={() => void onReviewResult(result.fixture_id, "rejected")}>Reject</button></div>}</div>)}</div>}
+          {results.length === 0 ? <EmptyState title="No submitted results" body="Results entered by active officials will appear here for approval." icon={Activity} /> : <div className="admin-fixture-list">{results.map(result => <div className="admin-fixture-row" key={result.fixture_id}><span className="admin-fixture-icon"><Activity size={17} /></span><div><strong>{result.home_name || "Home"} {result.home_score} – {result.away_score} {result.away_name || "Away"}</strong><small>{result.submitted_at ? `Submitted ${formatDate(result.submitted_at)}` : "Submission time unavailable"}</small></div><span className={`status-chip status-${result.result_status}`}>{statusLabel(result.result_status)}</span>{result.result_status === "submitted" && <div className="admin-row-actions"><button type="button" disabled={busy} onClick={() => void onReviewResult(result.fixture_id, "approved")}>Approve</button><button type="button" className="danger-action" disabled={busy} onClick={() => void onReviewResult(result.fixture_id, "rejected")}>Reject</button></div>}</div>)}</div>}
         </article>
       ) : isStandings ? (
         <article className="super-admin-panel admin-module-panel">
@@ -876,7 +879,14 @@ function AdminWorkspace({
         </article>
       ) : isNews ? (
         <article className="super-admin-panel admin-module-panel"><SectionHeading eyebrow="PUBLISHED CONTENT" title="News and announcements" action={<span className="admin-count-pill">{announcements.length} records</span>} />
-          {announcements.length === 0 ? <EmptyState title="No announcements" body="Draft or published announcements will appear here once organizer content is created." icon={FileText} /> : <div className="admin-fixture-list">{announcements.map(item => <div className="admin-fixture-row" key={item.id}><span className="admin-fixture-icon"><FileText size={17} /></span><div><strong>{item.title}</strong><small>{item.slug} · {item.published_at ? `Published ${formatDate(item.published_at)}` : `Created ${formatDate(item.created_at)}`}</small></div><span className={`status-chip status-${item.status}`}>{statusLabel(item.status)}</span></div>)}</div>}
+          <form className="portal-form admin-official-form" onSubmit={event => { event.preventDefault(); void onCreateAnnouncement(announcementForm); setAnnouncementForm({ editionId: "", slug: "", title: "", body: "" }); }}>
+            <p>Create a draft announcement, then publish it when the tournament information is ready for the public website and Academy Portal.</p>
+            <div className="portal-form-row"><label>Edition (optional)<select value={announcementForm.editionId} onChange={event => setAnnouncementForm({ ...announcementForm, editionId: event.target.value })}><option value="">All published editions</option>{editions.map(edition => <option key={edition.id} value={edition.id}>{edition.name}</option>)}</select></label><label>Slug<input required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={announcementForm.slug} onChange={event => setAnnouncementForm({ ...announcementForm, slug: event.target.value })} placeholder="finals-schedule" /></label></div>
+            <label>Title<input required minLength={3} value={announcementForm.title} onChange={event => setAnnouncementForm({ ...announcementForm, title: event.target.value })} /></label>
+            <label>Announcement body<textarea required minLength={3} rows={4} value={announcementForm.body} onChange={event => setAnnouncementForm({ ...announcementForm, body: event.target.value })} /></label>
+            <button className="admin-module-button" disabled={busy}>Save announcement draft</button>
+          </form>
+          {announcements.length === 0 ? <EmptyState title="No announcements" body="Create an announcement below and publish it when the tournament information is ready." icon={FileText} /> : <div className="admin-fixture-list">{announcements.map(item => <div className="admin-fixture-row" key={item.id}><span className="admin-fixture-icon"><FileText size={17} /></span><div><strong>{item.title}</strong><small>{item.slug} · {item.published_at ? `Published ${formatDate(item.published_at)}` : `Created ${formatDate(item.created_at)}`}</small></div><span className={`status-chip status-${item.status}`}>{statusLabel(item.status)}</span><div className="admin-row-actions">{item.status !== "published" && <button type="button" disabled={busy} onClick={() => void onSetAnnouncementPublication(item.id, "publish")}>Publish</button>}{item.status === "published" && <button type="button" disabled={busy} onClick={() => void onSetAnnouncementPublication(item.id, "unpublish")}>Unpublish</button>}{item.status !== "archived" && <button type="button" className="danger-action" disabled={busy} onClick={() => void onSetAnnouncementPublication(item.id, "archive")}>Archive</button>}</div></div>)}</div>}
         </article>
       ) : isActivity ? (
         <article className="super-admin-panel admin-module-panel">
@@ -1336,6 +1346,8 @@ export default function SuperAdminDashboard({
   onReview,
   onProvisionOfficial,
   onReviewResult,
+  onCreateAnnouncement,
+  onSetAnnouncementPublication,
   onCreateEdition,
   onSetEditionPublication,
   onCreateCompetition,
@@ -1535,6 +1547,8 @@ export default function SuperAdminDashboard({
             onReview={onReview}
             onProvisionOfficial={onProvisionOfficial}
             onReviewResult={onReviewResult}
+            onCreateAnnouncement={onCreateAnnouncement}
+            onSetAnnouncementPublication={onSetAnnouncementPublication}
             onCreateEdition={onCreateEdition}
             onSetEditionPublication={onSetEditionPublication}
             onCreateCompetition={onCreateCompetition}
