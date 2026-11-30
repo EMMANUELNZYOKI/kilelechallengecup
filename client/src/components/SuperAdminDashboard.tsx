@@ -126,8 +126,8 @@ export type AdminCompetition = {
 export type AdminEdition = { id: string; slug?: string; name: string; season_label: string | null; status?: string; start_date?: string | null; end_date?: string | null; primary_venue?: string | null };
 export type AdminTeam = { id: string; academy_id: string; name: string; manager_name: string | null; is_active: boolean; created_at: string };
 export type AdminTeamEntry = { id: string; team_id: string; edition_id: string; category_id: string; status: string; submitted_at: string | null; review_notes: string | null };
-export type AdminPlayer = { id: string; team_id: string; given_name: string; family_name: string; date_of_birth?: string; verification_status: string; created_at?: string; team_name?: string; academy_name?: string; category_name?: string; document_id?: string | null; document_path?: string | null; document_status?: string | null; document_created_at?: string | null };
-export type AdminPayment = { id: string; academy_id: string; status: string; amount_due: number; amount_paid: number; currency: string; receipt_reference: string | null; updated_at: string };
+export type AdminPlayer = { id: string; team_id: string; given_name: string; family_name: string; date_of_birth?: string; verification_status: string; created_at?: string; team_name?: string; academy_name?: string; category_name?: string; document_id?: string | null; document_path?: string | null; document_status?: string | null; document_notes?: string | null; document_created_at?: string | null };
+export type AdminPayment = { id: string; academy_id: string; academy_name?: string | null; status: string; amount_due: number; amount_paid: number; currency: string; receipt_reference: string | null; updated_at: string };
 export type AdminRole = { id: string; user_id: string; role: string; edition_id: string | null; academy_id: string | null; team_id: string | null; created_at: string };
 export type AdminAnnouncement = { id: string; edition_id: string | null; slug: string; title: string; body: string; status: string; published_at: string | null; created_at: string };
 
@@ -149,6 +149,9 @@ export type SuperAdminDashboardProps = {
   roles: AdminRole[];
   announcements: AdminAnnouncement[];
   onOpenPlayerDocument: (player: AdminPlayer) => Promise<void>;
+  onReviewPlayerDocument: (player: AdminPlayer, status: "verified" | "rejected" | "requires_correction") => Promise<void>;
+  notice?: string;
+  error?: string;
   busy: boolean;
   onReview: (application: AdminApplication, status: ReviewStatus) => void;
   onProvisionOfficial: (email: string, temporaryPassword: string, fixtureIds: string[]) => Promise<void>;
@@ -562,6 +565,7 @@ function AdminWorkspace({
   roles,
   announcements,
   onOpenPlayerDocument,
+  onReviewPlayerDocument,
   busy,
   onReview,
   onProvisionOfficial,
@@ -602,6 +606,11 @@ function AdminWorkspace({
   const [editionForm, setEditionForm] = useState({ slug: "", name: "", seasonLabel: "", summary: "", startDate: "", endDate: "", venue: "" });
   const [competitionForm, setCompetitionForm] = useState({ editionId: "", slug: "", name: "", ageBand: "", genderDivision: "", format: "round_robin", minAge: "", maxAge: "", teamCapacity: "", groupCount: "1" });
   const [scheduleForm, setScheduleForm] = useState({ categoryId: "", startAt: "", intervalMinutes: "120", durationMinutes: "90", venue: "" });
+  const [selectedVerificationTeamId, setSelectedVerificationTeamId] = useState<string | null>(null);
+  const verificationTeams = useMemo(() => [...new Map(players.map(player => [player.team_id, { id: player.team_id, name: player.team_name || `Team ${player.team_id.slice(0, 8)}`, academy: player.academy_name || "Academy pending" }])).values()].sort((left, right) => left.name.localeCompare(right.name)), [players]);
+  const selectedVerificationPlayers = selectedVerificationTeamId ? players.filter(player => player.team_id === selectedVerificationTeamId) : [];
+  const paidPayments = payments.filter(payment => payment.status === "paid");
+  const outstandingPayments = payments.filter(payment => payment.status !== "paid");
   const standings = useMemo(() => {
     const table = new Map<string, { name: string; played: number; wins: number; draws: number; losses: number; goals_for: number; goals_against: number; points: number }>();
     results.filter(result => result.result_status === "approved").forEach(result => {
@@ -747,8 +756,10 @@ function AdminWorkspace({
       ) : isPlayers ? (
         <article className="super-admin-panel admin-module-panel">
           <SectionHeading eyebrow="PLAYER SAFEGUARDING" title={section === "player-verification" ? "Birth-certificate verification" : "Registered players"} action={<span className="admin-count-pill">{players.length} records</span>} />
-          {players.length === 0 ? <EmptyState title={definition.emptyTitle} body={definition.emptyBody} icon={ShieldCheck} /> : <div className="admin-fixture-list">{players.map(player => <div className="admin-fixture-row" key={player.id}><span className="admin-fixture-icon"><UserRound size={17} /></span><div><strong>{player.given_name} {player.family_name}</strong><small>{player.academy_name || `Team ${player.team_id.slice(0, 8)}`} · {player.team_name || "Team details pending"} · {player.category_name || "Category pending"}</small></div><span className={`status-chip status-${player.document_status || player.verification_status}`}>{statusLabel(player.document_status || player.verification_status)}</span>{player.document_path && <button type="button" className="admin-row-action" onClick={() => void onOpenPlayerDocument(player)}>Open birth certificate</button>}</div>)}</div>}
+          {players.length === 0 ? <EmptyState title={definition.emptyTitle} body={definition.emptyBody} icon={ShieldCheck} /> : section === "player-verification" ? <div className="admin-verification-layout"><div className="admin-verification-teams"><strong className="admin-subheading">Teams with uploaded players</strong>{verificationTeams.map(team => <button type="button" className={`admin-verification-team${selectedVerificationTeamId === team.id ? " selected" : ""}`} key={team.id} onClick={() => setSelectedVerificationTeamId(team.id)}><span><strong>{team.name}</strong><small>{team.academy} · {players.filter(player => player.team_id === team.id).length} player(s)</small></span><ChevronRight size={16} /></button>)}</div><div className="admin-verification-players">{selectedVerificationTeamId ? selectedVerificationPlayers.map(player => <div className="admin-fixture-row" key={player.id}><span className="admin-fixture-icon"><UserRound size={17} /></span><div><strong>{player.given_name} {player.family_name}</strong><small>{player.academy_name || "Academy pending"} · {player.team_name || "Team pending"} · {player.category_name || "Category pending"}</small></div><span className={`status-chip status-${player.document_status || player.verification_status}`}>{statusLabel(player.document_status || player.verification_status)}</span>{player.document_path ? <button type="button" className="admin-row-action" onClick={() => void onOpenPlayerDocument(player)}>Open birth certificate</button> : <small>No birth certificate uploaded</small>}<div className="admin-row-actions"><button type="button" disabled={busy || !player.document_id} onClick={() => void onReviewPlayerDocument(player, "verified")}>Verify</button><button type="button" disabled={busy || !player.document_id} onClick={() => void onReviewPlayerDocument(player, "requires_correction")}>Request correction</button><button type="button" className="danger-action" disabled={busy || !player.document_id} onClick={() => void onReviewPlayerDocument(player, "rejected")}>Reject</button></div></div>) : <EmptyState title="Select a team" body="Choose a team to review every uploaded player and protected birth certificate in that team." icon={Users} />}</div></div> : <div className="admin-fixture-list">{players.map(player => <div className="admin-fixture-row" key={player.id}><span className="admin-fixture-icon"><UserRound size={17} /></span><div><strong>{player.given_name} {player.family_name}</strong><small>{player.academy_name || `Team ${player.team_id.slice(0, 8)}`} · {player.team_name || "Team details pending"} · {player.category_name || "Category pending"}</small></div><span className={`status-chip status-${player.document_status || player.verification_status}`}>{statusLabel(player.document_status || player.verification_status)}</span>{player.document_path && <button type="button" className="admin-row-action" onClick={() => void onOpenPlayerDocument(player)}>Open birth certificate</button>}</div>)}</div>}
         </article>
+      ) : isPayments ? (
+        <article className="super-admin-panel admin-module-panel"><SectionHeading eyebrow="FINANCE CONTROL" title="Academy payment status" action={<span className="admin-count-pill">{payments.length} academies</span>} /><div className="admin-finance-summary"><span><strong>{paidPayments.length}</strong> paid</span><span><strong>{outstandingPayments.length}</strong> outstanding</span><span><strong>{payments.reduce((sum, payment) => sum + Number(payment.amount_paid || 0), 0).toLocaleString()}</strong> collected</span></div>{payments.length === 0 ? <EmptyState title="No payment records" body="Payment summaries will appear when the secure finance workflow records them." icon={WalletCards} /> : <div className="admin-fixture-list">{payments.map(payment => <div className="admin-fixture-row" key={payment.id}><span className="admin-fixture-icon"><WalletCards size={17} /></span><div><strong>{payment.academy_name || `Academy ${payment.academy_id.slice(0, 8)}`}</strong><small>{payment.currency} {Number(payment.amount_paid).toLocaleString()} paid of {payment.currency} {Number(payment.amount_due).toLocaleString()} due{payment.receipt_reference ? ` · Receipt ${payment.receipt_reference}` : ""}</small></div><span className={`status-chip status-${payment.status}`}>{statusLabel(payment.status)}</span><small>Updated {formatDate(payment.updated_at)}</small></div>)}</div>}<p className="admin-privacy-note">Paystack confirmations must be written by a server-side webhook or verification workflow. This view displays only records confirmed in Supabase and never trusts browser-submitted payment claims.</p></article>
       ) : isFixtures ? (
         <article className="super-admin-panel admin-module-panel">
           <SectionHeading eyebrow="AUTOMATED SCHEDULING" title="Generate round-robin fixtures" />
@@ -1318,6 +1329,9 @@ export default function SuperAdminDashboard({
   roles,
   announcements,
   onOpenPlayerDocument,
+  onReviewPlayerDocument,
+  notice,
+  error,
   busy,
   onReview,
   onProvisionOfficial,
@@ -1497,6 +1511,7 @@ export default function SuperAdminDashboard({
             </button>
           </div>
         </header>
+        {(notice || error) && <div className={`admin-toast ${error ? "error" : "success"}`} role={error ? "alert" : "status"}>{error || notice}</div>}
         <main className="super-admin-content">
           <AdminWorkspace
             section={activeSection}
@@ -1515,6 +1530,7 @@ export default function SuperAdminDashboard({
             roles={roles}
             announcements={announcements}
             onOpenPlayerDocument={onOpenPlayerDocument}
+            onReviewPlayerDocument={onReviewPlayerDocument}
             busy={busy}
             onReview={onReview}
             onProvisionOfficial={onProvisionOfficial}

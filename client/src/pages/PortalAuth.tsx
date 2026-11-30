@@ -136,12 +136,12 @@ export default function PortalAuthPage() {
         supabase.from("teams").select("id,academy_id,name,manager_name,is_active,created_at").order("name").limit(500),
         supabase.from("team_category_entries").select("id,team_id,edition_id,category_id,status,submitted_at,review_notes").order("created_at", { ascending: false }).limit(500),
         supabase.from("players").select("id,team_id,given_name,family_name,date_of_birth,verification_status,created_at").order("created_at", { ascending: false }).limit(1000),
-        supabase.from("academy_payment_summary").select("id,academy_id,status,amount_due,amount_paid,currency,receipt_reference,updated_at").order("updated_at", { ascending: false }).limit(500),
+        supabase.from("academy_payment_summary").select("id,academy_id,status,amount_due,amount_paid,currency,receipt_reference,updated_at,academy:academies!academy_payment_summary_academy_id_fkey(name)").order("updated_at", { ascending: false }).limit(500),
         supabase.from("user_role_assignments").select("id,user_id,role,edition_id,academy_id,team_id,created_at").order("created_at", { ascending: false }).limit(500),
         supabase.from("announcements").select("id,edition_id,slug,title,body,status,published_at,created_at").order("created_at", { ascending: false }).limit(200),
       ]);
       if (teamError || entryError || playerError || paymentError || roleError || announcementError) setError((teamError || entryError || playerError || paymentError || roleError || announcementError)?.message ?? "Some administration records could not be loaded.");
-      setTeams((teamData ?? []) as AdminTeam[]); setTeamEntries((entryData ?? []) as AdminTeamEntry[]); setPlayers((playerData ?? []) as AdminPlayer[]); setPayments((paymentData ?? []) as AdminPayment[]); setAdminRoles((roleAssignmentData ?? []) as AdminRole[]); setAnnouncements((announcementData ?? []) as AdminAnnouncement[]);
+      setTeams((teamData ?? []) as AdminTeam[]); setTeamEntries((entryData ?? []) as AdminTeamEntry[]); setPlayers((playerData ?? []) as AdminPlayer[]); setPayments(((paymentData ?? []) as Array<Record<string, unknown>>).map(row => ({ id: String(row.id), academy_id: String(row.academy_id), academy_name: (row.academy as { name?: string } | null)?.name ?? null, status: String(row.status), amount_due: Number(row.amount_due ?? 0), amount_paid: Number(row.amount_paid ?? 0), currency: String(row.currency ?? "KES"), receipt_reference: row.receipt_reference ? String(row.receipt_reference) : null, updated_at: String(row.updated_at) })) as AdminPayment[]); setAdminRoles((roleAssignmentData ?? []) as AdminRole[]); setAnnouncements((announcementData ?? []) as AdminAnnouncement[]);
       if (editionError) setError(editionError.message);
       setEditions(((editionData ?? []) as Array<Record<string, unknown>>).map(row => ({
         id: String(row.id), slug: row.slug ? String(row.slug) : undefined, name: String(row.name), season_label: row.season_label ? String(row.season_label) : null,
@@ -167,7 +167,7 @@ export default function PortalAuthPage() {
       }));
       const [playerQuery, documentQuery, registrationQuery, teamQuery, academyQuery] = await Promise.all([
         supabase.from("players").select("id,given_name,family_name,verification_status,team_id").order("created_at", { ascending: false }).limit(500),
-        supabase.from("player_documents").select("id,player_id,storage_path,verification_status,created_at").eq("document_type", "birth_certificate").order("created_at", { ascending: false }).limit(500),
+        supabase.from("player_documents").select("id,player_id,storage_path,verification_status,verification_notes,created_at").eq("document_type", "birth_certificate").order("created_at", { ascending: false }).limit(500),
         supabase.from("player_category_registrations").select("player_id,category_id").limit(500),
         supabase.from("teams").select("id,name,academy_id").limit(500),
         supabase.from("academies").select("id,name").limit(500),
@@ -175,10 +175,10 @@ export default function PortalAuthPage() {
       [playerQuery, documentQuery, registrationQuery, teamQuery, academyQuery].forEach(query => { if (query.error && !/schema cache|does not exist/i.test(query.error.message)) setError(query.error.message); });
       const teamById = new Map(((teamQuery.data ?? []) as Array<{ id: string; name: string; academy_id: string }>).map(team => [team.id, team]));
       const academyById = new Map(((academyQuery.data ?? []) as Array<{ id: string; name: string }>).map(academy => [academy.id, academy.name]));
-      const documentByPlayer = new Map(((documentQuery.data ?? []) as Array<{ id: string; player_id: string; storage_path: string; verification_status: string; created_at: string }>).map(document => [document.player_id, document]));
+      const documentByPlayer = new Map(((documentQuery.data ?? []) as Array<{ id: string; player_id: string; storage_path: string; verification_status: string; verification_notes?: string | null; created_at: string }>).map(document => [document.player_id, document]));
       const categoryById = new Map(((categoryData ?? []) as Array<{ id: string; name: string }>).map(category => [category.id, category.name]));
       const categoryByPlayer = new Map(((registrationQuery.data ?? []) as Array<{ player_id: string; category_id: string }>).map(registration => [registration.player_id, categoryById.get(registration.category_id) ?? "Category pending"]));
-      setPlayers(((playerQuery.data ?? []) as Array<{ id: string; given_name: string; family_name: string; verification_status: string; team_id: string }>).map(player => { const team = teamById.get(player.team_id); const document = documentByPlayer.get(player.id); return { id: player.id, team_id: player.team_id, given_name: player.given_name, family_name: player.family_name, verification_status: player.verification_status, team_name: team?.name ?? "Team pending", academy_name: team ? academyById.get(team.academy_id) ?? "Academy pending" : "Academy pending", category_name: categoryByPlayer.get(player.id) ?? "Category pending", document_id: document?.id ?? null, document_path: document?.storage_path ?? null, document_status: document?.verification_status ?? null, document_created_at: document?.created_at ?? null }; }));
+      setPlayers(((playerQuery.data ?? []) as Array<{ id: string; given_name: string; family_name: string; verification_status: string; team_id: string }>).map(player => { const team = teamById.get(player.team_id); const document = documentByPlayer.get(player.id); return { id: player.id, team_id: player.team_id, given_name: player.given_name, family_name: player.family_name, verification_status: player.verification_status, team_name: team?.name ?? "Team pending", academy_name: team ? academyById.get(team.academy_id) ?? "Academy pending" : "Academy pending", category_name: categoryByPlayer.get(player.id) ?? "Category pending", document_id: document?.id ?? null, document_path: document?.storage_path ?? null, document_status: document?.verification_status ?? null, document_notes: document?.verification_notes ?? null, document_created_at: document?.created_at ?? null }; }));
     }
     if (portal === "administration" && rolesIncludeAdmin(roleData, portal)) {
       const { data, error: fixtureError } = await supabase.from("fixtures")
@@ -420,6 +420,16 @@ export default function PortalAuthPage() {
   }
 
   async function openPlayerDocument(player: AdminPlayer) { if (!player.document_path) return; const { data, error: signedUrlError } = await supabase.storage.from("player-verification-documents").createSignedUrl(player.document_path, 300); if (signedUrlError) setError(signedUrlError.message); else if (data?.signedUrl) window.open(data.signedUrl, "_blank", "noopener,noreferrer"); }
+  async function reviewPlayerDocument(player: AdminPlayer, status: "verified" | "rejected" | "requires_correction") {
+    const label = status === "verified" ? "verify" : status === "rejected" ? "reject" : "request a correction for";
+    const message = window.prompt(`Enter an optional note to ${label} ${player.given_name} ${player.family_name}:`, player.document_status === "requires_correction" ? player.document_notes ?? "" : "") ?? "";
+    if (status !== "verified" && !message.trim() && !window.confirm("Continue without a review note?")) return;
+    setBusy(true); setError(""); setNotice("");
+    const { error: reviewError } = await supabase.rpc("review_player_document", { requested_document_id: player.document_id, requested_status: status, requested_message: message.trim() || null });
+    if (reviewError) setError(reviewError.message);
+    else { setNotice(`Player document ${status === "verified" ? "verified" : status === "rejected" ? "rejected" : "marked for correction"}.`); if (session) await loadAccess(session); }
+    setBusy(false);
+  }
   function fixtureLabel(fixture: FixtureRow) {
     const kickoff = fixture.kickoff_at ? new Date(fixture.kickoff_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" }) : "Time not set";
     return [kickoff, fixture.venue, fixture.match_status.replaceAll("_", " ")].filter(Boolean).join(" · ");
@@ -454,6 +464,9 @@ export default function PortalAuthPage() {
     roles={adminRoles}
     announcements={announcements}
     onOpenPlayerDocument={openPlayerDocument}
+    onReviewPlayerDocument={reviewPlayerDocument}
+    notice={notice}
+    error={error}
     busy={busy}
     onReview={(application, status) => void review(application, status)}
     onProvisionOfficial={provisionOfficial}
