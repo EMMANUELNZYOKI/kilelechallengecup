@@ -131,6 +131,19 @@ export type AdminPayment = { id: string; academy_id: string; academy_name?: stri
 export type AdminRole = { id: string; user_id: string; role: string; edition_id: string | null; academy_id: string | null; team_id: string | null; created_at: string };
 export type AdminAnnouncement = { id: string; edition_id: string | null; slug: string; title: string; body: string; status: string; published_at: string | null; created_at: string };
 
+export const STANDARD_COMPETITION_CATEGORIES = [
+  { slug: "u5", name: "U5 — Under 5", ageBand: "Under 5", genderDivision: "", minAge: "0", maxAge: "4" },
+  { slug: "u7", name: "U7 — Under 7", ageBand: "Under 7", genderDivision: "", minAge: "0", maxAge: "6" },
+  { slug: "u9", name: "U9 — Under 9", ageBand: "Under 9", genderDivision: "", minAge: "0", maxAge: "8" },
+  { slug: "u11", name: "U11 — Under 11", ageBand: "Under 11", genderDivision: "", minAge: "0", maxAge: "10" },
+  { slug: "u13-boys", name: "U13 Boys", ageBand: "Under 13", genderDivision: "Boys", minAge: "0", maxAge: "12" },
+  { slug: "u13-girls", name: "U13 Girls", ageBand: "Under 13", genderDivision: "Girls", minAge: "0", maxAge: "12" },
+  { slug: "u15-boys", name: "U15 Boys", ageBand: "Under 15", genderDivision: "Boys", minAge: "0", maxAge: "14" },
+  { slug: "u15-girls", name: "U15 Girls", ageBand: "Under 15", genderDivision: "Girls", minAge: "0", maxAge: "14" },
+  { slug: "u18-boys", name: "U18 Boys", ageBand: "Under 18", genderDivision: "Boys", minAge: "0", maxAge: "17" },
+  { slug: "u18-girls", name: "U18 Girls", ageBand: "Under 18", genderDivision: "Girls", minAge: "0", maxAge: "17" },
+] as const;
+
 export type SuperAdminDashboardProps = {
   email: string;
   roleLabel?: string;
@@ -160,7 +173,7 @@ export type SuperAdminDashboardProps = {
   onSetAnnouncementPublication: (announcementId: string, action: "publish" | "unpublish" | "archive") => Promise<void>;
   onCreateEdition: (input: { slug: string; name: string; seasonLabel: string; summary: string; startDate: string; endDate: string; venue: string }) => Promise<void>;
   onSetEditionPublication: (editionId: string, action: "publish" | "unpublish" | "archive") => Promise<void>;
-  onCreateCompetition: (input: { editionId: string; slug: string; name: string; ageBand: string; genderDivision: string; format: string; minAge: string; maxAge: string; teamCapacity: string; groupCount: string }) => Promise<void>;
+  onCreateCompetition: (input: { editionId: string; categorySlug: string; teamCapacity: string }) => Promise<void>;
   onSetCompetitionPublication: (categoryId: string, action: "publish" | "unpublish" | "archive" | "activate" | "suspend") => Promise<void>;
   onGenerateFixtures: (input: { categoryId: string; startAt: string; intervalMinutes: string; durationMinutes: string; venue: string }) => Promise<void>;
   onSignOut: () => void;
@@ -607,7 +620,7 @@ function AdminWorkspace({
   const [officialEmail, setOfficialEmail] = useState("");
   const [temporaryPassword, setTemporaryPassword] = useState("");
   const [editionForm, setEditionForm] = useState({ slug: "", name: "", seasonLabel: "", summary: "", startDate: "", endDate: "", venue: "" });
-  const [competitionForm, setCompetitionForm] = useState({ editionId: "", slug: "", name: "", ageBand: "", genderDivision: "", format: "round_robin", minAge: "", maxAge: "", teamCapacity: "", groupCount: "1" });
+  const [competitionForm, setCompetitionForm] = useState({ editionId: "", categorySlug: "", teamCapacity: "" });
   const [scheduleForm, setScheduleForm] = useState({ categoryId: "", startAt: "", intervalMinutes: "120", durationMinutes: "90", venue: "" });
   const [announcementForm, setAnnouncementForm] = useState({ editionId: "", slug: "", title: "", body: "" });
   const [selectedVerificationTeamId, setSelectedVerificationTeamId] = useState<string | null>(null);
@@ -832,13 +845,11 @@ function AdminWorkspace({
         <article className="super-admin-panel admin-module-panel">
           <SectionHeading eyebrow="CONFIGURABLE COMPETITIONS" title="Competition management" action={<span className="admin-count-pill">{competitions.length} records</span>} />
           <form className="portal-form admin-official-form" onSubmit={event => { event.preventDefault(); void onCreateCompetition(competitionForm); }}>
-            <p>Categories are database records, not hardcoded age bands. Create an independent competition under an existing tournament edition; it starts unpublished and in draft status.</p>
-            <div className="portal-form-row"><label>Tournament edition<select required value={competitionForm.editionId} onChange={event => setCompetitionForm({ ...competitionForm, editionId: event.target.value })}><option value="">Select an edition</option>{editions.map(edition => <option key={edition.id} value={edition.id}>{edition.name} {edition.season_label ? `· ${edition.season_label}` : ""}</option>)}</select></label><label>Competition name<input required value={competitionForm.name} onChange={event => setCompetitionForm({ ...competitionForm, name: event.target.value })} /></label></div>
-            <div className="portal-form-row"><label>Slug<input required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="e.g. junior-girls" value={competitionForm.slug} onChange={event => setCompetitionForm({ ...competitionForm, slug: event.target.value })} /></label><label>Format<select value={competitionForm.format} onChange={event => setCompetitionForm({ ...competitionForm, format: event.target.value })}><option value="round_robin">Round robin</option><option value="group_knockout">Groups and knockout</option><option value="knockout">Knockout</option></select></label></div>
-            <div className="portal-form-row"><label>Age band (configured label)<input value={competitionForm.ageBand} onChange={event => setCompetitionForm({ ...competitionForm, ageBand: event.target.value })} /></label><label>Gender division<input value={competitionForm.genderDivision} onChange={event => setCompetitionForm({ ...competitionForm, genderDivision: event.target.value })} /></label></div>
-            <div className="portal-form-row"><label>Minimum age<input type="number" min="0" value={competitionForm.minAge} onChange={event => setCompetitionForm({ ...competitionForm, minAge: event.target.value })} /></label><label>Maximum age<input type="number" min="0" value={competitionForm.maxAge} onChange={event => setCompetitionForm({ ...competitionForm, maxAge: event.target.value })} /></label></div>
-            <div className="portal-form-row"><label>Team capacity<input type="number" min="1" value={competitionForm.teamCapacity} onChange={event => setCompetitionForm({ ...competitionForm, teamCapacity: event.target.value })} /></label><label>Group count<input type="number" min="1" value={competitionForm.groupCount} onChange={event => setCompetitionForm({ ...competitionForm, groupCount: event.target.value })} /></label></div>
-            <button className="admin-module-button" disabled={busy}>Create competition</button>
+            <p>Choose an edition and a standard Kilele category. The system creates it as a league competition and fills in the technical details automatically.</p>
+            <div className="portal-form-row"><label>Tournament edition<select required value={competitionForm.editionId} onChange={event => setCompetitionForm({ ...competitionForm, editionId: event.target.value })}><option value="">Select an edition</option>{editions.map(edition => <option key={edition.id} value={edition.id}>{edition.name} {edition.season_label ? `· ${edition.season_label}` : ""}</option>)}</select></label><label>Competition category<select required value={competitionForm.categorySlug} onChange={event => setCompetitionForm({ ...competitionForm, categorySlug: event.target.value })}><option value="">Select a category</option>{STANDARD_COMPETITION_CATEGORIES.map(category => <option key={category.slug} value={category.slug}>{category.name}</option>)}</select></label></div>
+            <label>Team capacity (optional)<input type="number" min="1" placeholder="No limit" value={competitionForm.teamCapacity} onChange={event => setCompetitionForm({ ...competitionForm, teamCapacity: event.target.value })} /></label>
+            <p className="portal-form-hint">Format: League / round robin. There are no knockout rounds. The final standings determine the winner.</p>
+            <button className="admin-module-button" disabled={busy}>Create league competition</button>
           </form>
           {competitions.length === 0 ? <EmptyState title="No competitions configured" body="Create a competition above, or wait for a real database record to be published." icon={Trophy} /> : <div className="admin-fixture-list">{competitions.map(competition => <div className="admin-fixture-row" key={competition.id}><span className="admin-fixture-icon"><Trophy size={17} /></span><div><strong>{competition.name}</strong><small>{competition.season_label || "Edition season not set"} · {[competition.age_band, competition.gender_division, competition.competition_format].filter(Boolean).join(" · ") || "Rules not configured"}</small></div><span className={`status-chip status-${competition.status}`}>{statusLabel(competition.status)}</span><div className="admin-row-actions">{competition.status === "draft" && <button type="button" disabled={busy} onClick={() => void onSetCompetitionPublication(competition.id, "activate")}>Activate</button>}{competition.status === "active" && <button type="button" disabled={busy} onClick={() => void onSetCompetitionPublication(competition.id, "publish")}>Publish</button>}{competition.status !== "archived" && <button type="button" className="danger-action" disabled={busy} onClick={() => void onSetCompetitionPublication(competition.id, "archive")}>Archive</button>}</div></div>)}</div>}
         </article>
