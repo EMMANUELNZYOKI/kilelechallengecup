@@ -362,7 +362,6 @@ export default function PortalAuthPage() {
     setBusy(false);
   }
 
-<<<<<<< HEAD
   async function createEdition(input: { slug: string; name: string; seasonLabel: string; summary: string; startDate: string; endDate: string; venue: string }) {
     setBusy(true); setError(""); setNotice("");
     const { data: editionId, error: createError } = await supabase.rpc("create_tournament_edition", {
@@ -387,18 +386,12 @@ export default function PortalAuthPage() {
     setBusy(false);
   }
 
-  async function createCompetition(input: { editionId: string; slug: string; name: string; ageBand: string; genderDivision: string; format: string; minAge: string; maxAge: string; teamCapacity: string; groupCount: string }) {
-    setBusy(true); setError(""); setNotice("");
-    const { data: categoryId, error: createError } = await supabase.rpc("create_competition", {
-      requested_edition_id: input.editionId, requested_slug: input.slug.trim(), requested_name: input.name.trim(), requested_age_band: input.ageBand.trim() || null, requested_gender_division: input.genderDivision.trim() || null, requested_format: input.format, requested_min_age: input.minAge ? Number(input.minAge) : null, requested_max_age: input.maxAge ? Number(input.maxAge) : null, requested_team_capacity: input.teamCapacity ? Number(input.teamCapacity) : null, requested_group_count: Math.max(1, Number(input.groupCount) || 1),
-=======
   async function createCompetition(input: { editionId: string; categorySlug: string; teamCapacity: string }) {
     setBusy(true); setError(""); setNotice("");
     const category = STANDARD_COMPETITION_CATEGORIES.find(item => item.slug === input.categorySlug);
     if (!category) { setError("Select a Kilele competition category first."); setBusy(false); return; }
-    const { error: createError } = await supabase.rpc("create_competition", {
+    const { data: categoryId, error: createError } = await supabase.rpc("create_competition", {
       requested_edition_id: input.editionId, requested_slug: category.slug, requested_name: category.name, requested_age_band: category.ageBand, requested_gender_division: category.genderDivision || null, requested_format: "round_robin", requested_min_age: Number(category.minAge), requested_max_age: Number(category.maxAge), requested_team_capacity: input.teamCapacity ? Number(input.teamCapacity) : null, requested_group_count: 1,
->>>>>>> 71cfb87 (Simplify league competition setup)
     });
     if (createError) setError(createError.message);
     else {
