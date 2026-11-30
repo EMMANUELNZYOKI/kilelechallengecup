@@ -5,8 +5,6 @@ import { ArrowLeft, Building2, CheckCircle2, LogOut, ShieldCheck } from "lucide-
 import { supabase } from "@/lib/supabase";
 import SuperAdminDashboard, { type AdminActivity, type AdminAnnouncement, type AdminApplication, type AdminCompetition, type AdminEdition, type AdminOfficial, type AdminPayment, type AdminPlayer, type AdminResult, type AdminRole, type AdminStats, type AdminTeam, type AdminTeamEntry } from "@/components/SuperAdminDashboard";
 import MatchOfficialDashboard from "@/pages/MatchOfficialDashboard";
-import MatchOfficialManagement from "@/pages/MatchOfficialManagement";
-import MatchReportReview from "@/pages/MatchReportReview";
 import AcademyPortalDashboard from "@/pages/AcademyPortalDashboard";
 import type { AcademyScope } from "@/lib/academy-data";
 import type { MatchFixture } from "@/lib/match-operations";
@@ -409,7 +407,7 @@ export default function PortalAuthPage() {
   };
   const showAcademyShell = portal === "academy" && Boolean(session && !loading && hasAcademyRole);
   const isFullScreenAdmin = showAdminShell || showAcademyShell;
-  const adminDashboard = <><SuperAdminDashboard
+  const adminDashboard = <SuperAdminDashboard
     email={session?.user.email ?? "Administrator"}
     roleLabel={canReview ? "Super Admin" : "Administrator"}
     stats={adminStats}
@@ -436,7 +434,7 @@ export default function PortalAuthPage() {
     onGenerateFixtures={generateFixtures}
     onSignOut={() => void signOut()}
     onRefresh={() => { if (session) void loadAccess(session); }}
-  />{session && !loading && rolesIncludeAdmin(roles, "administration") && <div className="portal-admin-match-operations"><MatchOfficialManagement fixtures={fixtures} canManageProfiles={canReview} /><MatchReportReview fixtures={fixtures} /></div>}</>;
+  />;
 
   return <div className="portal-shell"><header className={`site-header${isFullScreenAdmin ? " admin-dashboard-chrome" : ""}`}><Link href="/portals" className="back-link"><ArrowLeft size={15} /> All portals</Link><span className="portal-auth-brand"><img src="/kilele.jpeg" alt="Kilele Challenge Cup crest" />Kilele Challenge Cup</span></header>
     <main className={`portal-auth-main${isFullScreenAdmin ? " admin-fullscreen-host" : ""}`}>
