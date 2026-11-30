@@ -123,7 +123,7 @@ export type AdminCompetition = {
   group_count?: number;
 };
 
-export type AdminEdition = { id: string; name: string; season_label: string | null; status?: string; start_date?: string | null; end_date?: string | null; primary_venue?: string | null };
+export type AdminEdition = { id: string; slug?: string; name: string; season_label: string | null; status?: string; start_date?: string | null; end_date?: string | null; primary_venue?: string | null };
 export type AdminTeam = { id: string; academy_id: string; name: string; manager_name: string | null; is_active: boolean; created_at: string };
 export type AdminTeamEntry = { id: string; team_id: string; edition_id: string; category_id: string; status: string; submitted_at: string | null; review_notes: string | null };
 export type AdminPlayer = { id: string; team_id: string; given_name: string; family_name: string; date_of_birth?: string; verification_status: string; created_at?: string; team_name?: string; academy_name?: string; category_name?: string; document_id?: string | null; document_path?: string | null; document_status?: string | null; document_created_at?: string | null };
@@ -153,6 +153,8 @@ export type SuperAdminDashboardProps = {
   onReview: (application: AdminApplication, status: ReviewStatus) => void;
   onProvisionOfficial: (email: string, temporaryPassword: string, fixtureIds: string[]) => Promise<void>;
   onReviewResult: (fixtureId: string, status: "approved" | "rejected") => Promise<void>;
+  onCreateEdition: (input: { slug: string; name: string; seasonLabel: string; summary: string; startDate: string; endDate: string; venue: string }) => Promise<void>;
+  onSetEditionPublication: (editionId: string, action: "publish" | "unpublish" | "archive") => Promise<void>;
   onCreateCompetition: (input: { editionId: string; slug: string; name: string; ageBand: string; genderDivision: string; format: string; minAge: string; maxAge: string; teamCapacity: string; groupCount: string }) => Promise<void>;
   onSetCompetitionPublication: (categoryId: string, action: "publish" | "unpublish" | "archive" | "activate" | "suspend") => Promise<void>;
   onGenerateFixtures: (input: { categoryId: string; startAt: string; intervalMinutes: string; durationMinutes: string; venue: string }) => Promise<void>;
@@ -564,6 +566,8 @@ function AdminWorkspace({
   onReview,
   onProvisionOfficial,
   onReviewResult,
+  onCreateEdition,
+  onSetEditionPublication,
   onCreateCompetition,
   onSetCompetitionPublication,
   onGenerateFixtures,
@@ -588,12 +592,14 @@ function AdminWorkspace({
   const isOfficials = section === "match-officials";
   const isMatchManagement = section === "match-management";
   const isStandings = section === "standings-statistics";
-  const isCompetition = section === "competition-management" || section === "tournament-management";
+  const isTournament = section === "tournament-management";
+  const isCompetition = section === "competition-management";
   const isActivity =
     section === "notifications-communication" || section === "audit-logs";
   const [officialEmail, setOfficialEmail] = useState("");
   const [temporaryPassword, setTemporaryPassword] = useState("");
   const [selectedFixtureIds, setSelectedFixtureIds] = useState<string[]>([]);
+  const [editionForm, setEditionForm] = useState({ slug: "", name: "", seasonLabel: "", summary: "", startDate: "", endDate: "", venue: "" });
   const [competitionForm, setCompetitionForm] = useState({ editionId: "", slug: "", name: "", ageBand: "", genderDivision: "", format: "round_robin", minAge: "", maxAge: "", teamCapacity: "", groupCount: "1" });
   const [scheduleForm, setScheduleForm] = useState({ categoryId: "", startAt: "", intervalMinutes: "120", durationMinutes: "90", venue: "" });
   const standings = useMemo(() => {
@@ -678,11 +684,11 @@ function AdminWorkspace({
             title="Academy applications"
             action={
               <span className="admin-count-pill">
-                {pendingApplications.length} pending
+                {applications.length} records
               </span>
             }
           />
-          {pendingApplications.length === 0 ? (
+          {applications.length === 0 ? (
             <EmptyState
               title={definition.emptyTitle}
               body={definition.emptyBody}
@@ -697,7 +703,7 @@ function AdminWorkspace({
                 <span>Status</span>
                 <span>Action</span>
               </div>
-              {pendingApplications.map(application => (
+              {applications.map(application => (
                 <div className="admin-table-row" key={application.id}>
                   <div>
                     <strong>{application.organization_name}</strong>
@@ -715,36 +721,28 @@ function AdminWorkspace({
                   <span className={`status-chip status-${application.status}`}>
                     {statusLabel(application.status)}
                   </span>
-                  <div className="admin-row-actions">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => onReview(application, "approved")}
-                    >
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        onReview(application, "more_information_required")
-                      }
-                    >
-                      Request info
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      className="danger-action"
-                      onClick={() => onReview(application, "rejected")}
-                    >
-                      Reject
-                    </button>
-                  </div>
+                  {["approved", "rejected"].includes(application.status) ? (
+                    <span className={`status-chip status-${application.status}`}>Finalized</span>
+                  ) : (
+                    <div className="admin-row-actions">
+                      <button type="button" disabled={busy} onClick={() => onReview(application, "approved")}>Approve</button>
+                      <button type="button" disabled={busy} onClick={() => onReview(application, "more_information_required")}>Request info</button>
+                      <button type="button" disabled={busy} className="danger-action" onClick={() => onReview(application, "rejected")}>Reject</button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
           )}
+        </article>
+      ) : isTeams ? (
+        <article className="super-admin-panel admin-module-panel">
+          <SectionHeading eyebrow="TEAM OPERATIONS" title="Academies, teams and category entries" action={<span className="admin-count-pill">{teams.length} teams</span>} />
+          <p className="admin-module-description">An academy owns teams. Each team can enter multiple configured competition categories; category entries are shown underneath the team instead of treating every category as a separate team.</p>
+          {teams.length === 0 ? <EmptyState title="No registered teams" body="Approved academies will appear here once they create team records." icon={Users} /> : <div className="admin-fixture-list">{teams.map(team => {
+            const entries = teamEntries.filter(entry => entry.team_id === team.id);
+            return <div className="admin-fixture-row" key={team.id}><span className="admin-fixture-icon"><Users size={17} /></span><div><strong>{team.name}</strong><small>Academy {team.academy_id.slice(0, 8)} · {entries.length} registered categor{entries.length === 1 ? "y" : "ies"}</small>{entries.length > 0 && <div className="admin-entry-tags">{entries.map(entry => <span className="status-chip" key={entry.id}>{competitions.find(item => item.id === entry.category_id)?.name || `Category ${entry.category_id.slice(0, 8)}`} · {statusLabel(entry.status)}</span>)}</div>}</div><span className={`status-chip status-${team.is_active ? "active" : "suspended"}`}>{team.is_active ? "Active" : "Inactive"}</span></div>;
+          })}</div>}
         </article>
       ) : isPlayers ? (
         <article className="super-admin-panel admin-module-panel">
@@ -801,6 +799,19 @@ function AdminWorkspace({
               ))}
             </div>
           )}
+        </article>
+      ) : isTournament ? (
+        <article className="super-admin-panel admin-module-panel">
+          <SectionHeading eyebrow="TOURNAMENT CONTROL" title="Tournament editions" action={<span className="admin-count-pill">{editions.length} editions</span>} />
+          <form className="portal-form admin-official-form" onSubmit={event => { event.preventDefault(); void onCreateEdition(editionForm); }}>
+            <p>Create an edition such as Edition 1 · 2027, Edition 2 · 2028 or Edition 3 · 2029. New editions are published immediately so academies and the public website can see the configured tournament.</p>
+            <div className="portal-form-row"><label>Edition name<input required value={editionForm.name} onChange={event => setEditionForm({ ...editionForm, name: event.target.value })} placeholder="Kilele Challenge Cup Edition 1" /></label><label>Season label<input value={editionForm.seasonLabel} onChange={event => setEditionForm({ ...editionForm, seasonLabel: event.target.value })} placeholder="2027" /></label></div>
+            <div className="portal-form-row"><label>Slug<input required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={editionForm.slug} onChange={event => setEditionForm({ ...editionForm, slug: event.target.value })} placeholder="edition-1-2027" /></label><label>Primary venue<input value={editionForm.venue} onChange={event => setEditionForm({ ...editionForm, venue: event.target.value })} /></label></div>
+            <div className="portal-form-row"><label>Start date<input type="date" value={editionForm.startDate} onChange={event => setEditionForm({ ...editionForm, startDate: event.target.value })} /></label><label>End date<input type="date" value={editionForm.endDate} onChange={event => setEditionForm({ ...editionForm, endDate: event.target.value })} /></label></div>
+            <label>Summary<textarea value={editionForm.summary} onChange={event => setEditionForm({ ...editionForm, summary: event.target.value })} rows={3} /></label>
+            <button className="admin-module-button" disabled={busy}>Create and publish edition</button>
+          </form>
+          {editions.length === 0 ? <EmptyState title="No tournament editions" body="Create the first edition above." icon={Trophy} /> : <div className="admin-fixture-list">{editions.map(edition => <div className="admin-fixture-row" key={edition.id}><span className="admin-fixture-icon"><Trophy size={17} /></span><div><strong>{edition.name}</strong><small>{edition.season_label || "Season label not set"} · {edition.start_date || "Start date not set"}{edition.end_date ? ` – ${edition.end_date}` : ""}{edition.primary_venue ? ` · ${edition.primary_venue}` : ""}</small></div><span className={`status-chip status-${edition.status || "draft"}`}>{statusLabel(edition.status || "draft")}</span><div className="admin-row-actions">{edition.status !== "published" && <button type="button" disabled={busy} onClick={() => void onSetEditionPublication(edition.id, "publish")}>Publish</button>}{edition.status === "published" && <button type="button" disabled={busy} onClick={() => void onSetEditionPublication(edition.id, "unpublish")}>Unpublish</button>}{edition.status !== "archived" && <button type="button" className="danger-action" disabled={busy} onClick={() => void onSetEditionPublication(edition.id, "archive")}>Archive</button>}</div></div>)}</div>}
         </article>
       ) : isCompetition ? (
         <article className="super-admin-panel admin-module-panel">
@@ -1311,6 +1322,8 @@ export default function SuperAdminDashboard({
   onReview,
   onProvisionOfficial,
   onReviewResult,
+  onCreateEdition,
+  onSetEditionPublication,
   onCreateCompetition,
   onSetCompetitionPublication,
   onGenerateFixtures,
@@ -1506,6 +1519,8 @@ export default function SuperAdminDashboard({
             onReview={onReview}
             onProvisionOfficial={onProvisionOfficial}
             onReviewResult={onReviewResult}
+            onCreateEdition={onCreateEdition}
+            onSetEditionPublication={onSetEditionPublication}
             onCreateCompetition={onCreateCompetition}
             onSetCompetitionPublication={onSetCompetitionPublication}
             onGenerateFixtures={onGenerateFixtures}

@@ -110,7 +110,7 @@ export default function PortalAuthPage() {
         setAcademyTeams((teamData ?? []) as AcademyTeam[]);
         setAvailableCompetitions((categoryData ?? []) as CompetitionOption[]);
       }
-    } else if (portal === "administration" && (roleData ?? []).some((row) => row.role === "super_admin")) {
+    } else if (portal === "administration" && rolesIncludeAdmin(roleData, portal)) {
       const query = await supabase.from("academy_applications")
         .select("id,application_reference,organization_name,county,town,primary_contact_name,primary_contact_email,primary_contact_phone,status,review_notes,created_at", { count: "exact" })
         .order("created_at", { ascending: false }).limit(100);
@@ -132,7 +132,7 @@ export default function PortalAuthPage() {
       const audits: AdminActivity[] = (auditData.data ?? []).map((item) => ({ id: String(item.id), title: item.action.replaceAll("_", " ").replace(/\b\w/g, (letter: string) => letter.toUpperCase()), body: `${item.resource_table.replaceAll("_", " ")} was updated`, created_at: item.occurred_at, kind: "audit" }));
       setActivities([...notifications, ...audits].sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime()).slice(0, 12));
       const [{ data: editionData, error: editionError }, { data: teamData, error: teamError }, { data: entryData, error: entryError }, { data: playerData, error: playerError }, { data: paymentData, error: paymentError }, { data: roleAssignmentData, error: roleError }, { data: announcementData, error: announcementError }] = await Promise.all([
-        supabase.from("tournament_editions").select("id,name,season_label,status,start_date,end_date,primary_venue").order("created_at", { ascending: false }).limit(100),
+        supabase.from("tournament_editions").select("id,slug,name,season_label,status,start_date,end_date,primary_venue").order("created_at", { ascending: false }).limit(100),
         supabase.from("teams").select("id,academy_id,name,manager_name,is_active,created_at").order("name").limit(500),
         supabase.from("team_category_entries").select("id,team_id,edition_id,category_id,status,submitted_at,review_notes").order("created_at", { ascending: false }).limit(500),
         supabase.from("players").select("id,team_id,given_name,family_name,date_of_birth,verification_status,created_at").order("created_at", { ascending: false }).limit(1000),
@@ -144,7 +144,7 @@ export default function PortalAuthPage() {
       setTeams((teamData ?? []) as AdminTeam[]); setTeamEntries((entryData ?? []) as AdminTeamEntry[]); setPlayers((playerData ?? []) as AdminPlayer[]); setPayments((paymentData ?? []) as AdminPayment[]); setAdminRoles((roleAssignmentData ?? []) as AdminRole[]); setAnnouncements((announcementData ?? []) as AdminAnnouncement[]);
       if (editionError) setError(editionError.message);
       setEditions(((editionData ?? []) as Array<Record<string, unknown>>).map(row => ({
-        id: String(row.id), name: String(row.name), season_label: row.season_label ? String(row.season_label) : null,
+        id: String(row.id), slug: row.slug ? String(row.slug) : undefined, name: String(row.name), season_label: row.season_label ? String(row.season_label) : null,
         status: row.status ? String(row.status) : "draft", start_date: row.start_date ? String(row.start_date) : null,
         end_date: row.end_date ? String(row.end_date) : null, primary_venue: row.primary_venue ? String(row.primary_venue) : null,
       })));
@@ -341,12 +341,41 @@ export default function PortalAuthPage() {
     setBusy(false);
   }
 
+  async function createEdition(input: { slug: string; name: string; seasonLabel: string; summary: string; startDate: string; endDate: string; venue: string }) {
+    setBusy(true); setError(""); setNotice("");
+    const { data: editionId, error: createError } = await supabase.rpc("create_tournament_edition", {
+      requested_slug: input.slug.trim(), requested_name: input.name.trim(), requested_season_label: input.seasonLabel.trim() || null,
+      requested_summary: input.summary.trim() || null, requested_start_date: input.startDate || null, requested_end_date: input.endDate || null,
+      requested_primary_venue: input.venue.trim() || null,
+    });
+    if (createError) setError(createError.message);
+    else {
+      const { error: publicationError } = await supabase.rpc("set_tournament_edition_publication", { requested_edition_id: editionId, requested_action: "publish" });
+      if (publicationError) setError(publicationError.message);
+      else { setNotice("Tournament edition created and published. It is now visible to academies and the public website."); if (session) await loadAccess(session); }
+    }
+    setBusy(false);
+  }
+
+  async function setEditionPublication(editionId: string, action: "publish" | "unpublish" | "archive") {
+    setBusy(true); setError(""); setNotice("");
+    const { error: publicationError } = await supabase.rpc("set_tournament_edition_publication", { requested_edition_id: editionId, requested_action: action });
+    if (publicationError) setError(publicationError.message);
+    else { setNotice(`Tournament edition ${action === "publish" ? "published" : action === "unpublish" ? "unpublished" : "archived"}.`); if (session) await loadAccess(session); }
+    setBusy(false);
+  }
+
   async function createCompetition(input: { editionId: string; slug: string; name: string; ageBand: string; genderDivision: string; format: string; minAge: string; maxAge: string; teamCapacity: string; groupCount: string }) {
     setBusy(true); setError(""); setNotice("");
-    const { error: createError } = await supabase.rpc("create_competition", {
+    const { data: categoryId, error: createError } = await supabase.rpc("create_competition", {
       requested_edition_id: input.editionId, requested_slug: input.slug.trim(), requested_name: input.name.trim(), requested_age_band: input.ageBand.trim() || null, requested_gender_division: input.genderDivision.trim() || null, requested_format: input.format, requested_min_age: input.minAge ? Number(input.minAge) : null, requested_max_age: input.maxAge ? Number(input.maxAge) : null, requested_team_capacity: input.teamCapacity ? Number(input.teamCapacity) : null, requested_group_count: Math.max(1, Number(input.groupCount) || 1),
     });
-    if (createError) setError(createError.message); else { setNotice("Competition created as a draft. Configure registration dates and publish it when ready."); if (session) await loadAccess(session); }
+    if (createError) setError(createError.message);
+    else {
+      const { error: publicationError } = await supabase.rpc("set_competition_publication", { requested_category_id: categoryId, requested_action: "publish" });
+      if (publicationError) setError(publicationError.message);
+      else { setNotice("Competition created and published. Academies can now register a team in this category."); if (session) await loadAccess(session); }
+    }
     setBusy(false);
   }
 
@@ -429,6 +458,8 @@ export default function PortalAuthPage() {
     onReview={(application, status) => void review(application, status)}
     onProvisionOfficial={provisionOfficial}
     onReviewResult={reviewResult}
+    onCreateEdition={createEdition}
+    onSetEditionPublication={setEditionPublication}
     onCreateCompetition={createCompetition}
     onSetCompetitionPublication={setCompetitionPublication}
     onGenerateFixtures={generateFixtures}
