@@ -626,11 +626,13 @@ function AdminWorkspace({
   const [temporaryPassword, setTemporaryPassword] = useState("");
   const [editionForm, setEditionForm] = useState({ slug: "", name: "", seasonLabel: "", summary: "", startDate: "", endDate: "", venue: "" });
   const [competitionForm, setCompetitionForm] = useState({ editionId: "", categorySlug: "", teamCapacity: "" });
-  const [scheduleForm, setScheduleForm] = useState({ categoryId: "", startAt: "", intervalMinutes: "120", durationMinutes: "90", venue: "" });
+  const [scheduleForm, setScheduleForm] = useState({ categoryId: "", startDate: "", startTime: "", intervalMinutes: "120", durationMinutes: "90", venue: "" });
   const [announcementForm, setAnnouncementForm] = useState({ editionId: "", slug: "", title: "", body: "" });
   const [selectedVerificationTeamId, setSelectedVerificationTeamId] = useState<string | null>(null);
   const verificationTeams = useMemo(() => [...new Map(players.map(player => [player.team_id, { id: player.team_id, name: player.team_name || `Team ${player.team_id.slice(0, 8)}`, academy: player.academy_name || "Academy pending" }])).values()].sort((left, right) => left.name.localeCompare(right.name)), [players]);
   const selectedVerificationPlayers = selectedVerificationTeamId ? players.filter(player => player.team_id === selectedVerificationTeamId) : [];
+  const selectedScheduleCompetition = competitions.find(competition => competition.id === scheduleForm.categoryId);
+  const selectedScheduleEdition = editions.find(edition => edition.id === selectedScheduleCompetition?.edition_id);
   const paidPayments = payments.filter(payment => payment.status === "paid");
   const outstandingPayments = payments.filter(payment => payment.status !== "paid");
   const standings = useMemo(() => {
@@ -785,9 +787,10 @@ function AdminWorkspace({
       ) : isFixtures ? (
         <article className="super-admin-panel admin-module-panel">
           <SectionHeading eyebrow="AUTOMATED SCHEDULING" title="Generate round-robin fixtures" />
-          <form className="portal-form admin-official-form" onSubmit={event => { event.preventDefault(); void onGenerateFixtures(scheduleForm); }}>
-            <p>Only approved teams in the selected competition are paired. The database rejects overlapping team fixtures and venue double-booking before inserting anything.</p>
-            <div className="portal-form-row"><label>Competition<select required value={scheduleForm.categoryId} onChange={event => setScheduleForm({ ...scheduleForm, categoryId: event.target.value })}><option value="">Select a competition</option>{competitions.map(competition => <option key={competition.id} value={competition.id}>{competition.name}</option>)}</select></label><label>First kickoff<input type="datetime-local" required value={scheduleForm.startAt} onChange={event => setScheduleForm({ ...scheduleForm, startAt: event.target.value })} /></label></div>
+          <form className="portal-form admin-official-form" onSubmit={event => { event.preventDefault(); void onGenerateFixtures({ categoryId: scheduleForm.categoryId, startAt: scheduleForm.startDate && scheduleForm.startTime ? `${scheduleForm.startDate}T${scheduleForm.startTime}` : "", intervalMinutes: scheduleForm.intervalMinutes, durationMinutes: scheduleForm.durationMinutes, venue: scheduleForm.venue }); }}>
+            <p>Only approved teams in the selected competition are paired. The competition edition supplies the fixture date automatically, while you choose the first kickoff time. The database rejects overlapping team fixtures and venue double-booking before inserting anything.</p>
+            <div className="portal-form-row"><label>Competition<select required value={scheduleForm.categoryId} onChange={event => { const categoryId = event.target.value; const competition = competitions.find(item => item.id === categoryId); const edition = editions.find(item => item.id === competition?.edition_id); setScheduleForm({ ...scheduleForm, categoryId, startDate: edition?.start_date || "" }); }}><option value="">Select a competition</option>{competitions.map(competition => <option key={competition.id} value={competition.id}>{competition.name}</option>)}</select></label><label>Edition start date<input type="date" required readOnly value={scheduleForm.startDate || selectedScheduleEdition?.start_date || ""} /><small>{selectedScheduleEdition ? `From ${selectedScheduleEdition.name}${selectedScheduleEdition.end_date ? ` · runs through ${selectedScheduleEdition.end_date}` : ""}` : "Select a competition to load the tournament dates."}</small></label></div>
+            <label>First kickoff time<input type="time" required value={scheduleForm.startTime} onChange={event => setScheduleForm({ ...scheduleForm, startTime: event.target.value })} /></label>
             <div className="portal-form-row"><label>Interval (minutes)<input type="number" min="1" required value={scheduleForm.intervalMinutes} onChange={event => setScheduleForm({ ...scheduleForm, intervalMinutes: event.target.value })} /></label><label>Match duration (minutes)<input type="number" min="1" required value={scheduleForm.durationMinutes} onChange={event => setScheduleForm({ ...scheduleForm, durationMinutes: event.target.value })} /></label></div>
             <label>Venue (optional)<input value={scheduleForm.venue} onChange={event => setScheduleForm({ ...scheduleForm, venue: event.target.value })} /></label>
             <button className="admin-module-button" disabled={busy}>Check conflicts and generate</button>
