@@ -123,8 +123,13 @@ export type AdminCompetition = {
   group_count?: number;
 };
 
-export type AdminEdition = { id: string; name: string; season_label: string | null };
-export type AdminPlayer = { id: string; given_name: string; family_name: string; verification_status: string; team_name: string; academy_name: string; category_name: string; document_id: string | null; document_path: string | null; document_status: string | null; document_created_at: string | null };
+export type AdminEdition = { id: string; name: string; season_label: string | null; status?: string; start_date?: string | null; end_date?: string | null; primary_venue?: string | null };
+export type AdminTeam = { id: string; academy_id: string; name: string; manager_name: string | null; is_active: boolean; created_at: string };
+export type AdminTeamEntry = { id: string; team_id: string; edition_id: string; category_id: string; status: string; submitted_at: string | null; review_notes: string | null };
+export type AdminPlayer = { id: string; team_id: string; given_name: string; family_name: string; date_of_birth: string; verification_status: string; created_at: string; team_name?: string; academy_name?: string; category_name?: string; document_id?: string | null; document_path?: string | null; document_status?: string | null; document_created_at?: string | null };
+export type AdminPayment = { id: string; academy_id: string; status: string; amount_due: number; amount_paid: number; currency: string; receipt_reference: string | null; updated_at: string };
+export type AdminRole = { id: string; user_id: string; role: string; edition_id: string | null; academy_id: string | null; team_id: string | null; created_at: string };
+export type AdminAnnouncement = { id: string; edition_id: string | null; slug: string; title: string; body: string; status: string; published_at: string | null; created_at: string };
 
 export type SuperAdminDashboardProps = {
   email: string;
@@ -137,7 +142,12 @@ export type SuperAdminDashboardProps = {
   results: AdminResult[];
   competitions: AdminCompetition[];
   editions: AdminEdition[];
+  teams: AdminTeam[];
+  teamEntries: AdminTeamEntry[];
   players: AdminPlayer[];
+  payments: AdminPayment[];
+  roles: AdminRole[];
+  announcements: AdminAnnouncement[];
   onOpenPlayerDocument: (player: AdminPlayer) => Promise<void>;
   busy: boolean;
   onReview: (application: AdminApplication, status: ReviewStatus) => void;
@@ -543,7 +553,12 @@ function AdminWorkspace({
   results,
   competitions,
   editions,
+  teams,
+  teamEntries,
   players,
+  payments,
+  roles,
+  announcements,
   onOpenPlayerDocument,
   busy,
   onReview,
@@ -562,6 +577,13 @@ function AdminWorkspace({
     application => !["approved", "rejected"].includes(application.status)
   );
   const isAcademy = section === "academy-management";
+  const isTeams = section === "team-management";
+  const isPlayers = section === "player-management" || section === "player-verification";
+  const isPayments = section === "payments-finance";
+  const isRoles = section === "user-role-management";
+  const isNews = section === "news-announcements";
+  const isReports = section === "reports-exports";
+  const isSettings = section === "system-settings";
   const isFixtures = section === "fixtures-scheduling";
   const isOfficials = section === "match-officials";
   const isMatchManagement = section === "match-management";
@@ -592,6 +614,12 @@ function AdminWorkspace({
     });
     return [...table.values()].sort((left, right) => right.points - left.points || (right.goals_for - right.goals_against) - (left.goals_for - left.goals_against) || right.goals_for - left.goals_for);
   }, [results]);
+  function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number>>) {
+    const escape = (value: string | number) => `"${String(value).replaceAll('"', '""')}"`;
+    const csv = [headers, ...rows].map(row => row.map(escape).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a"); link.href = url; link.download = filename; link.click(); URL.revokeObjectURL(url);
+  }
   if (section === "dashboard") return null;
   const definition = moduleDefinitions[section];
   const Icon = definition.icon;
@@ -722,7 +750,8 @@ function AdminWorkspace({
       ) : isPlayers ? (
         <article className="super-admin-panel admin-module-panel">
           <SectionHeading eyebrow="PLAYER SAFEGUARDING" title={section === "player-verification" ? "Birth-certificate verification" : "Registered players"} action={<span className="admin-count-pill">{players.length} records</span>} />
-          {players.length === 0 ? <EmptyState title={definition.emptyTitle} body={definition.emptyBody} icon={ShieldCheck} /> : <div className="admin-fixture-list">{players.map(player => <div className="admin-fixture-row" key={player.id}><span className="admin-fixture-icon"><UserRound size={17} /></span><div><strong>{player.given_name} {player.family_name}</strong><small>{player.academy_name} · {player.team_name} · {player.category_name}</small></div><span className={`status-chip status-${player.document_status || player.verification_status}`}>{statusLabel(player.document_status || player.verification_status)}</span>{player.document_path && <button type="button" className="admin-row-action" onClick={() => void onOpenPlayerDocument(player)}>Open birth certificate</button>}</div>)}</div>}
+          {players.length === 0 ? <EmptyState title={definition.emptyTitle} body={definition.emptyBody} icon={ShieldCheck} /> : <div className="admin-fixture-list">{players.map(player => <div className="admin-fixture-row" key={player.id}><span className="admin-fixture-icon"><UserRound size={17} /></span><div><strong>{player.given_name} {player.family_name}</strong><small>{player.academy_name || `Team ${player.team_id.slice(0, 8)}`} · {player.team_name || "Team details pending"} · {player.category_name || "Category pending"}</small></div><span className={`status-chip status-${player.document_status || player.verification_status}`}>{statusLabel(player.document_status || player.verification_status)}</span>{player.document_path && <button type="button" className="admin-row-action" onClick={() => void onOpenPlayerDocument(player)}>Open birth certificate</button>}</div>)}</div>}
+        </article>
         </article>
       ) : isFixtures ? (
         <article className="super-admin-panel admin-module-panel">
@@ -809,6 +838,25 @@ function AdminWorkspace({
         <article className="super-admin-panel admin-module-panel">
           <SectionHeading eyebrow="APPROVED PERFORMANCE" title="Standings from approved results" action={<span className="admin-count-pill">{results.filter(result => result.result_status === "approved").length} approved results</span>} />
           {standings.length === 0 ? <EmptyState title="No approved results" body={definition.emptyBody} icon={FileText} /> : <div className="admin-application-table admin-large-table"><div className="admin-table-header"><span>Team / academy</span><span>P</span><span>W-D-L</span><span>GF-GA</span><span>Points</span></div>{standings.map(row => <div className="admin-table-row" key={row.name}><strong>{row.name}</strong><span>{row.played}</span><span>{row.wins}-{row.draws}-{row.losses}</span><span>{row.goals_for}-{row.goals_against}</span><span className="status-chip">{row.points} pts</span></div>)}</div>}
+        </article>
+      ) : isReports ? (
+        <article className="super-admin-panel admin-module-panel"><SectionHeading eyebrow="REPORTING" title="Reports and exports" action={<span className="admin-count-pill">Live records only</span>} />
+          <p className="admin-module-description">Download authorized operational snapshots from the records currently loaded for this administrator. Private child-document fields and credentials are excluded.</p>
+          <div className="admin-report-grid"><button type="button" className="admin-module-button" onClick={() => downloadCsv("kilele-applications.csv", ["Reference","Organization","County","Town","Status","Submitted"], applications.map(item => [item.application_reference, item.organization_name, item.county || "", item.town || "", item.status, formatDate(item.created_at)]))}>Applications CSV</button><button type="button" className="admin-module-button" onClick={() => downloadCsv("kilele-fixtures.csv", ["Fixture","Kickoff","Venue","Status"], fixtures.map(item => [item.id, item.kickoff_at ? formatDate(item.kickoff_at) : "", item.venue || "", item.match_status]))}>Fixtures CSV</button><button type="button" className="admin-module-button" onClick={() => downloadCsv("kilele-results.csv", ["Fixture","Home score","Away score","Status"], results.map(item => [item.fixture_id, item.home_score, item.away_score, item.result_status]))}>Results CSV</button><button type="button" className="admin-module-button" onClick={() => downloadCsv("kilele-activity.csv", ["Type","Title","Body","Created"], activities.map(item => [item.kind, item.title, item.body, formatDate(item.created_at)]))}>Activity CSV</button></div>
+          <div className="admin-report-note"><ShieldCheck size={17} /><span>Exports are generated in the browser from database-backed records and remain subject to the administrator’s Supabase scope.</span></div>
+        </article>
+      ) : isSettings ? (
+        <article className="super-admin-panel admin-module-panel"><SectionHeading eyebrow="PLATFORM CONFIGURATION" title="System settings" action={<span className="admin-count-pill">Protected</span>} />
+          <div className="system-health admin-settings-health"><div><span className="health-dot" /><strong>Supabase source of truth</strong><small>Authentication, roles and tournament records are read from the connected project.</small></div><div><CheckCircle2 size={16} /><strong>Role-gated views</strong><small>{roles.length} role assignment record(s) are visible within the current administrator scope.</small></div><div><CheckCircle2 size={16} /><strong>Live operational data</strong><small>{fixtures.length} fixtures, {teams.length} teams and {players.length} player records currently loaded.</small></div><div><AlertTriangle size={16} /><strong>Secrets protected</strong><small>Provider credentials and service-role keys are not exposed in this browser workspace.</small></div></div>
+          <p className="admin-privacy-note">Tournament dates, fees, deadlines and payment-provider settings should be changed through secured configuration workflows, not browser-side constants.</p>
+        </article>
+      ) : isRoles ? (
+        <article className="super-admin-panel admin-module-panel"><SectionHeading eyebrow="ACCESS CONTROL" title="User and role assignments" action={<span className="admin-count-pill">{roles.length} records</span>} />
+          {roles.length === 0 ? <EmptyState title="No role assignments" body="Role assignments are provisioned through the secured authorization layer." icon={Users} /> : <div className="admin-fixture-list">{roles.map(role => <div className="admin-fixture-row" key={role.id}><span className="admin-fixture-icon"><Users size={17} /></span><div><strong>{statusLabel(role.role)}</strong><small>User {role.user_id.slice(0, 8)} · {role.edition_id ? `Edition ${role.edition_id.slice(0, 8)}` : role.academy_id ? `Academy ${role.academy_id.slice(0, 8)}` : role.team_id ? `Team ${role.team_id.slice(0, 8)}` : "Global scope"}</small></div><span className="status-chip">Scoped</span></div>)}</div>}
+        </article>
+      ) : isNews ? (
+        <article className="super-admin-panel admin-module-panel"><SectionHeading eyebrow="PUBLISHED CONTENT" title="News and announcements" action={<span className="admin-count-pill">{announcements.length} records</span>} />
+          {announcements.length === 0 ? <EmptyState title="No announcements" body="Draft or published announcements will appear here once organizer content is created." icon={FileText} /> : <div className="admin-fixture-list">{announcements.map(item => <div className="admin-fixture-row" key={item.id}><span className="admin-fixture-icon"><FileText size={17} /></span><div><strong>{item.title}</strong><small>{item.slug} · {item.published_at ? `Published ${formatDate(item.published_at)}` : `Created ${formatDate(item.created_at)}`}</small></div><span className={`status-chip status-${item.status}`}>{statusLabel(item.status)}</span></div>)}</div>}
         </article>
       ) : isActivity ? (
         <article className="super-admin-panel admin-module-panel">
@@ -1254,7 +1302,12 @@ export default function SuperAdminDashboard({
   results,
   competitions,
   editions,
+  teams,
+  teamEntries,
   players,
+  payments,
+  roles,
+  announcements,
   onOpenPlayerDocument,
   busy,
   onReview,
@@ -1444,8 +1497,17 @@ export default function SuperAdminDashboard({
             results={results}
             competitions={competitions}
             editions={editions}
+<<<<<<< HEAD
             players={players}
             onOpenPlayerDocument={onOpenPlayerDocument}
+=======
+            teams={teams}
+            teamEntries={teamEntries}
+            players={players}
+            payments={payments}
+            roles={roles}
+            announcements={announcements}
+>>>>>>> 8b61ddb (Make administration sidebar data driven)
             busy={busy}
             onReview={onReview}
             onProvisionOfficial={onProvisionOfficial}

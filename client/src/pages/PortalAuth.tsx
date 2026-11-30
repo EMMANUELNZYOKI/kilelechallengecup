@@ -3,7 +3,7 @@ import { Link, useLocation } from "wouter";
 import type { Session } from "@supabase/supabase-js";
 import { ArrowLeft, Building2, CheckCircle2, LogOut, ShieldCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import SuperAdminDashboard, { type AdminActivity, type AdminApplication, type AdminCompetition, type AdminEdition, type AdminOfficial, type AdminPlayer, type AdminResult, type AdminStats } from "@/components/SuperAdminDashboard";
+import SuperAdminDashboard, { type AdminActivity, type AdminAnnouncement, type AdminApplication, type AdminCompetition, type AdminEdition, type AdminOfficial, type AdminPayment, type AdminPlayer, type AdminResult, type AdminRole, type AdminStats, type AdminTeam, type AdminTeamEntry } from "@/components/SuperAdminDashboard";
 import MatchOfficialDashboard from "@/pages/MatchOfficialDashboard";
 import MatchOfficialManagement from "@/pages/MatchOfficialManagement";
 import MatchReportReview from "@/pages/MatchReportReview";
@@ -12,6 +12,7 @@ import type { AcademyScope } from "@/lib/academy-data";
 import type { MatchFixture } from "@/lib/match-operations";
 
 type Portal = "academy" | "administration" | "official";
+
 type RoleRow = { role: string; academy_id: string | null; edition_id: string | null; team_id: string | null };
 type ApplicationRow = AdminApplication;
 type FixtureRow = MatchFixture;
@@ -43,7 +44,12 @@ export default function PortalAuthPage() {
   const [results, setResults] = useState<AdminResult[]>([]);
   const [competitions, setCompetitions] = useState<AdminCompetition[]>([]);
   const [editions, setEditions] = useState<AdminEdition[]>([]);
+  const [teams, setTeams] = useState<AdminTeam[]>([]);
+  const [teamEntries, setTeamEntries] = useState<AdminTeamEntry[]>([]);
   const [players, setPlayers] = useState<AdminPlayer[]>([]);
+  const [payments, setPayments] = useState<AdminPayment[]>([]);
+  const [adminRoles, setAdminRoles] = useState<AdminRole[]>([]);
+  const [announcements, setAnnouncements] = useState<AdminAnnouncement[]>([]);
   const [academyTeams, setAcademyTeams] = useState<AcademyTeam[]>([]);
   const [availableCompetitions, setAvailableCompetitions] = useState<CompetitionOption[]>([]);
   const [registrationForm, setRegistrationForm] = useState({ teamId: "", categoryId: "" });
@@ -78,7 +84,7 @@ export default function PortalAuthPage() {
     setResults([]);
     setCompetitions([]);
     setEditions([]);
-    setPlayers([]);
+    setTeams([]); setTeamEntries([]); setPlayers([]); setPayments([]); setAdminRoles([]); setAnnouncements([]);
     setAcademyTeams([]);
     setAvailableCompetitions([]);
     setAdminStats({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, teams: 0, fixtures: 0, teamSubmissions: 0 });
@@ -112,7 +118,7 @@ export default function PortalAuthPage() {
         .order("created_at", { ascending: false }).limit(100);
       if (query.error) setError(query.error.message);
       setApplications((query.data ?? []) as ApplicationRow[]);
-      const [approved, pending, rejected, academies, teams, fixtures, teamSubmissions, notificationData, auditData] = await Promise.all([
+      const [approved, pending, rejected, academies, teamsCount, fixtures, teamSubmissions, notificationData, auditData] = await Promise.all([
         supabase.from("academy_applications").select("id", { count: "exact", head: true }).eq("status", "approved"),
         supabase.from("academy_applications").select("id", { count: "exact", head: true }).in("status", ["pending", "under_review", "more_information_required"]),
         supabase.from("academy_applications").select("id", { count: "exact", head: true }).eq("status", "rejected"),
@@ -123,13 +129,27 @@ export default function PortalAuthPage() {
         supabase.from("notifications").select("id,kind,title,body,created_at").order("created_at", { ascending: false }).limit(8),
         supabase.from("audit_events").select("id,action,resource_table,occurred_at,metadata").order("occurred_at", { ascending: false }).limit(8),
       ]);
-      setAdminStats({ applications: query.count ?? 0, approvedAcademies: approved.count ?? 0, pendingApplications: pending.count ?? 0, rejectedApplications: rejected.count ?? 0, academies: academies.count ?? 0, teams: teams.count ?? 0, fixtures: fixtures.count ?? 0, teamSubmissions: teamSubmissions.count ?? 0 });
+      setAdminStats({ applications: query.count ?? 0, approvedAcademies: approved.count ?? 0, pendingApplications: pending.count ?? 0, rejectedApplications: rejected.count ?? 0, academies: academies.count ?? 0, teams: teamsCount.count ?? 0, fixtures: fixtures.count ?? 0, teamSubmissions: teamSubmissions.count ?? 0 });
       const notifications: AdminActivity[] = (notificationData.data ?? []).map((item) => ({ id: item.id, title: item.title, body: item.body, created_at: item.created_at, kind: "notification" }));
       const audits: AdminActivity[] = (auditData.data ?? []).map((item) => ({ id: String(item.id), title: item.action.replaceAll("_", " ").replace(/\b\w/g, (letter: string) => letter.toUpperCase()), body: `${item.resource_table.replaceAll("_", " ")} was updated`, created_at: item.occurred_at, kind: "audit" }));
       setActivities([...notifications, ...audits].sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime()).slice(0, 12));
-      const { data: editionData, error: editionError } = await supabase.from("tournament_editions").select("id,name,season_label,status").order("created_at", { ascending: false }).limit(100);
+      const [{ data: editionData, error: editionError }, { data: teamData, error: teamError }, { data: entryData, error: entryError }, { data: playerData, error: playerError }, { data: paymentData, error: paymentError }, { data: roleAssignmentData, error: roleError }, { data: announcementData, error: announcementError }] = await Promise.all([
+        supabase.from("tournament_editions").select("id,name,season_label,status,start_date,end_date,primary_venue").order("created_at", { ascending: false }).limit(100),
+        supabase.from("teams").select("id,academy_id,name,manager_name,is_active,created_at").order("name").limit(500),
+        supabase.from("team_category_entries").select("id,team_id,edition_id,category_id,status,submitted_at,review_notes").order("created_at", { ascending: false }).limit(500),
+        supabase.from("players").select("id,team_id,given_name,family_name,date_of_birth,verification_status,created_at").order("created_at", { ascending: false }).limit(1000),
+        supabase.from("academy_payment_summary").select("id,academy_id,status,amount_due,amount_paid,currency,receipt_reference,updated_at").order("updated_at", { ascending: false }).limit(500),
+        supabase.from("user_role_assignments").select("id,user_id,role,edition_id,academy_id,team_id,created_at").order("created_at", { ascending: false }).limit(500),
+        supabase.from("announcements").select("id,edition_id,slug,title,body,status,published_at,created_at").order("created_at", { ascending: false }).limit(200),
+      ]);
+      if (teamError || entryError || playerError || paymentError || roleError || announcementError) setError((teamError || entryError || playerError || paymentError || roleError || announcementError)?.message ?? "Some administration records could not be loaded.");
+      setTeams((teamData ?? []) as AdminTeam[]); setTeamEntries((entryData ?? []) as AdminTeamEntry[]); setPlayers((playerData ?? []) as AdminPlayer[]); setPayments((paymentData ?? []) as AdminPayment[]); setAdminRoles((roleAssignmentData ?? []) as AdminRole[]); setAnnouncements((announcementData ?? []) as AdminAnnouncement[]);
       if (editionError) setError(editionError.message);
-      setEditions(((editionData ?? []) as Array<Record<string, unknown>>).map(row => ({ id: String(row.id), name: String(row.name), season_label: row.season_label ? String(row.season_label) : null })));
+      setEditions(((editionData ?? []) as Array<Record<string, unknown>>).map(row => ({
+        id: String(row.id), name: String(row.name), season_label: row.season_label ? String(row.season_label) : null,
+        status: row.status ? String(row.status) : "draft", start_date: row.start_date ? String(row.start_date) : null,
+        end_date: row.end_date ? String(row.end_date) : null, primary_venue: row.primary_venue ? String(row.primary_venue) : null,
+      })));
       const { data: categoryData, error: categoryError } = await supabase.from("tournament_categories").select("id,edition_id,name,age_band,gender_division,competition_format,competition_status,team_capacity,group_count,edition:tournament_editions!tournament_categories_edition_id_fkey(name,season_label)").order("name", { ascending: true }).limit(100);
       if (categoryError) setError(categoryError.message);
       setCompetitions(((categoryData ?? []) as Array<Record<string, unknown>>).map(row => {
@@ -400,7 +420,12 @@ export default function PortalAuthPage() {
     results={results}
     competitions={competitions}
     editions={editions}
+    teams={teams}
+    teamEntries={teamEntries}
     players={players}
+    payments={payments}
+    roles={adminRoles}
+    announcements={announcements}
     onOpenPlayerDocument={openPlayerDocument}
     busy={busy}
     onReview={(application, status) => void review(application, status)}
