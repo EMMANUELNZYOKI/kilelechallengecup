@@ -65,12 +65,23 @@ const configuredKey = process.env.SUPABASE_KEY ?? process.env.SUPABASE_ANON_KEY 
 const expectedProjectRef = process.env.SUPABASE_PROJECT_REF ?? "";
 const projectRefMatches = expectedProjectRef.length > 0 && configuredUrl.includes(`${expectedProjectRef}.supabase.co`);
 const liveSuite = integrationEnabled && Boolean(configuredUrl && configuredKey && projectRefMatches);
+const testAccessToken = process.env.SUPABASE_TEST_ACCESS_TOKEN ?? "";
+const authenticatedLiveSuite = liveSuite && Boolean(testAccessToken);
+
+function expectUnauthenticatedOr(error: { code?: string; message?: string } | null, message: string) {
+  expect(error).not.toBeNull();
+  if (authenticatedLiveSuite) expect(error?.message).toContain(message);
+  else expect(error?.code).toBe("42501");
+}
 
 describe.skipIf(!liveSuite)("Supabase competition and scheduling integration", () => {
   let client: SupabaseClient;
 
   beforeAll(() => {
-    client = createClient(configuredUrl, configuredKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    client = createClient(configuredUrl, configuredKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: testAccessToken ? { headers: { Authorization: `Bearer ${testAccessToken}` } } : undefined,
+    });
   });
 
   it("exposes the conflict checker without requiring fabricated fixtures", async () => {
@@ -82,8 +93,12 @@ describe.skipIf(!liveSuite)("Supabase competition and scheduling integration", (
       requested_venue: null,
       requested_duration_minutes: 90,
     });
-    expect(error).toBeNull();
-    expect(data).toBeNull();
+    if (authenticatedLiveSuite) {
+      expect(error).toBeNull();
+      expect(data).toBeNull();
+    } else {
+      expect(error?.code).toBe("42501");
+    }
   });
 
   it("rejects registration for a nonexistent competition", async () => {
@@ -91,7 +106,7 @@ describe.skipIf(!liveSuite)("Supabase competition and scheduling integration", (
       requested_team_id: "00000000-0000-0000-0000-000000000000",
       requested_category_id: "00000000-0000-0000-0000-000000000000",
     });
-    expect(error?.message).toContain("competition_not_found");
+    expectUnauthenticatedOr(error, "competition_not_found");
   });
 
   it("rejects generation and preview for a nonexistent competition", async () => {
@@ -106,8 +121,8 @@ describe.skipIf(!liveSuite)("Supabase competition and scheduling integration", (
       client.rpc("preview_round_robin_conflicts", args),
       client.rpc("generate_round_robin_fixtures", args),
     ]);
-    expect(preview.error?.message).toContain("competition_not_found");
-    expect(generation.error?.message).toContain("competition_not_found");
+    expectUnauthenticatedOr(preview.error, "competition_not_found");
+    expectUnauthenticatedOr(generation.error, "competition_not_found");
   });
 
   it("rejects publication and player approval for nonexistent records", async () => {
@@ -116,9 +131,13 @@ describe.skipIf(!liveSuite)("Supabase competition and scheduling integration", (
       client.rpc("approve_team_competition_registration", { requested_entry_id: "00000000-0000-0000-0000-000000000000" }),
       client.rpc("validate_player_competition_eligibility", { requested_player_id: "00000000-0000-0000-0000-000000000000", requested_category_id: "00000000-0000-0000-0000-000000000000" }),
     ]);
-    expect(publication.error?.message).toContain("not_authorized");
-    expect(approval.error?.message).toContain("registration_not_found");
-    expect(eligibility.error).toBeNull();
-    expect(eligibility.data?.[0]?.reason).toBe("player_not_found");
+    expectUnauthenticatedOr(publication.error, "not_authorized");
+    expectUnauthenticatedOr(approval.error, "registration_not_found");
+    if (authenticatedLiveSuite) {
+      expect(eligibility.error).toBeNull();
+      expect(eligibility.data?.[0]?.reason).toBe("player_not_found");
+    } else {
+      expect(eligibility.error?.code).toBe("42501");
+    }
   });
 });
