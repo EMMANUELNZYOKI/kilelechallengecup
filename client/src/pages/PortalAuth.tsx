@@ -24,6 +24,19 @@ const portalNames: Record<Portal, string> = {
 };
 const adminSessionHintKey = "kilele-admin-session-hint";
 
+function OfficialAccessPending({ session, error, onSignOut }: { session: Session; error: string; onSignOut: () => void }) {
+  return <section className="official-access-shell">
+    <header className="official-access-topbar">
+      <div className="official-brand"><img src="/kilele.jpeg" alt="Kilele Challenge Cup crest" /><span><strong>Kilele Challenge Cup</strong><small>Match Official Workspace</small></span></div>
+      <button className="official-signout" onClick={onSignOut}><LogOut size={14} /> Sign out</button>
+    </header>
+    <div className="official-access-body">
+      <div className="official-access-hero"><p className="official-kicker">SECURE MATCHDAY ACCESS</p><h1>Match Official Portal</h1><p>Published fixtures, match reporting and administrator review in one focused workspace.</p><div className="official-access-hero-meta"><span><ShieldCheck size={14} /> Role checked</span><span><CheckCircle2 size={14} /> Account signed in</span></div></div>
+      <div className="official-access-card"><div className="official-access-icon"><ShieldCheck size={22} /></div><p className="official-kicker">ACCESS PENDING</p><h2>Your official account is not active yet</h2><p>{error || "A Super Administrator must assign and activate the Match Official role before this workspace can be opened."}</p><div className="official-access-actions"><button className="official-primary-button" onClick={() => window.location.reload()}>Check access again</button><button className="official-secondary-button" onClick={onSignOut}>Sign out</button></div><small>Signed in as {session.user.email}</small></div>
+    </div>
+  </section>;
+}
+
 function getPortal(): Portal {
   const value = new URLSearchParams(window.location.search).get("portal");
   return value === "administration" || value === "official" ? value : "academy";
@@ -488,7 +501,8 @@ export default function PortalAuthPage() {
     teamIds: roles.filter((row) => row.role === "coach_manager" && row.team_id).map((row) => row.team_id as string),
   };
   const showAcademyShell = portal === "academy" && Boolean(session && !loading && hasAcademyRole);
-  const isFullScreenAdmin = showAdminShell || showAcademyShell;
+  const showOfficialShell = portal === "official" && Boolean(session);
+  const isFullScreenAdmin = showAdminShell || showAcademyShell || showOfficialShell;
   const adminDashboard = <SuperAdminDashboard
     email={session?.user.email ?? "Administrator"}
     roleLabel={canReview ? "Super Admin" : "Administrator"}
@@ -541,7 +555,7 @@ export default function PortalAuthPage() {
           {mode !== "signin" && <button type="button" className="portal-text-button" onClick={() => { setMode("signin"); setError(""); }}>Back to sign in</button>}
         </form>
         {portal !== "academy" && <p className="portal-auth-footnote">Sign in with an authorized account to continue.</p>}
-      </section> : passwordSetupRequested && !passwordSetupDone ? <section className="portal-auth-card password-setup-main"><h1>Set your portal password</h1><p>Choose a new password for your authorized Kilele portal account.</p>{!session && <p className="portal-form-message">Complete the password link from your email, then return here.</p>}<form className="portal-form" onSubmit={submitInitialPassword}><PasswordInput id="new-portal-password" label="New password" required minLength={12} autoComplete="new-password" value={invitePassword} onChange={(event) => setInvitePassword(event.target.value)} /><PasswordInput id="confirm-portal-password" label="Confirm password" required minLength={12} autoComplete="new-password" value={invitePasswordConfirm} onChange={(event) => setInvitePasswordConfirm(event.target.value)} />{error && <p className="portal-form-message error" role="alert">{error}</p>}<button className="button button-dark" disabled={busy || !session}>{busy ? "Saving…" : "Set password"}</button></form></section> : passwordSetupDone ? <section className="portal-auth-card"><h1>Password updated</h1><p>Your password is set. You can continue to the Match Official Portal.</p><button className="button button-dark" onClick={() => setPasswordSetupDone(false)}>Continue</button></section> : portal === "official" && hasPortalRole && session ? <MatchOfficialDashboard session={session} /> : portal === "administration" && hasPortalRole ? adminDashboard : <section className="portal-auth-card">
+      </section> : passwordSetupRequested && !passwordSetupDone ? <section className="portal-auth-card password-setup-main"><h1>Set your portal password</h1><p>Choose a new password for your authorized Kilele portal account.</p>{!session && <p className="portal-form-message">Complete the password link from your email, then return here.</p>}<form className="portal-form" onSubmit={submitInitialPassword}><PasswordInput id="new-portal-password" label="New password" required minLength={12} autoComplete="new-password" value={invitePassword} onChange={(event) => setInvitePassword(event.target.value)} /><PasswordInput id="confirm-portal-password" label="Confirm password" required minLength={12} autoComplete="new-password" value={invitePasswordConfirm} onChange={(event) => setInvitePasswordConfirm(event.target.value)} />{error && <p className="portal-form-message error" role="alert">{error}</p>}<button className="button button-dark" disabled={busy || !session}>{busy ? "Saving…" : "Set password"}</button></form></section> : passwordSetupDone ? <section className="portal-auth-card"><h1>Password updated</h1><p>Your password is set. You can continue to the Match Official Portal.</p><button className="button button-dark" onClick={() => setPasswordSetupDone(false)}>Continue</button></section> : portal === "official" && hasPortalRole && session ? <MatchOfficialDashboard session={session} /> : portal === "official" && session ? <OfficialAccessPending session={session} error={error} onSignOut={() => void signOut()} /> : portal === "administration" && hasPortalRole ? adminDashboard : <section className="portal-auth-card">
         <div className="portal-signed-in"><div><p className="eyebrow dark-eyebrow">SIGNED IN</p><strong>{session.user.email}</strong></div><button className="button button-outline button-small" onClick={() => void signOut()}><LogOut size={14} /> Sign out</button></div>
         {error && <p className="portal-form-message error" role="alert">{error}</p>}{notice && <p className="portal-form-message success" role="status">{notice}</p>}
         {portal === "academy" ? <>
