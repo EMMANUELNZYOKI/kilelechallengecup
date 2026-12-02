@@ -46,13 +46,22 @@ Deno.serve(async (request: Request) => {
   const adminClient = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: actor, error: actorError } = await adminClient.auth.getUser(token);
   if (actorError || !actor.user) return json(401, { error: "invalid_session" });
-  const { data: adminRows, error: adminError } = await adminClient.from("user_role_assignments").select("id").eq("user_id", actor.user.id).eq("role", "super_admin").limit(1);
-  if (adminError || !adminRows?.length) return json(403, { error: "not_authorized" });
+
+  const callerClient = createClient(supabaseUrl, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+  const { data: isSuperAdmin, error: roleError } = await callerClient.rpc("has_tournament_role", {
+    requested_role: "super_admin",
+    requested_edition_id: null,
+    requested_academy_id: null,
+    requested_team_id: null,
+  });
+  if (roleError || isSuperAdmin !== true) return json(403, { error: "not_authorized" });
 
   const { data: created, error: createError } = await adminClient.auth.admin.createUser({ email, password: temporaryPassword, email_confirm: true, user_metadata: { display_name: email.split("@")[0] } });
   if (createError || !created.user) return json(400, { error: "official_account_could_not_be_created" });
 
-  const callerClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
   const { error: profileError } = await callerClient.rpc("register_match_official", {
     requested_user_id: created.user.id,
     requested_email: email,
