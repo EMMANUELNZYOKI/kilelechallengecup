@@ -4,7 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { ArrowLeft, Building2, CheckCircle2, LogOut, ShieldCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import PasswordInput from "@/components/PasswordInput";
-import SuperAdminDashboard, { type AdminActivity, type AdminAnnouncement, type AdminApplication, type AdminCompetition, type AdminEdition, type AdminOfficial, type AdminPayment, type AdminPlayer, type AdminResult, type AdminRole, type AdminStats, type AdminTeam, type AdminTeamEntry } from "@/components/SuperAdminDashboard";
+import SuperAdminDashboard, { STANDARD_COMPETITION_CATEGORIES, type AdminActivity, type AdminAnnouncement, type AdminApplication, type AdminCompetition, type AdminEdition, type AdminOfficial, type AdminPayment, type AdminPlayer, type AdminResult, type AdminRole, type AdminStats, type AdminTeam, type AdminTeamEntry } from "@/components/SuperAdminDashboard";
 import MatchOfficialDashboard from "@/pages/MatchOfficialDashboard";
 import AcademyPortalDashboard from "@/pages/AcademyPortalDashboard";
 import type { AcademyScope } from "@/lib/academy-data";
@@ -387,10 +387,12 @@ export default function PortalAuthPage() {
     setBusy(false);
   }
 
-  async function createCompetition(input: { editionId: string; slug: string; name: string; ageBand: string; genderDivision: string; format: string; minAge: string; maxAge: string; teamCapacity: string; groupCount: string }) {
+  async function createCompetition(input: { editionId: string; categorySlug: string; teamCapacity: string }) {
     setBusy(true); setError(""); setNotice("");
+    const category = STANDARD_COMPETITION_CATEGORIES.find(item => item.slug === input.categorySlug);
+    if (!category) { setError("Select a Kilele competition category first."); setBusy(false); return; }
     const { data: categoryId, error: createError } = await supabase.rpc("create_competition", {
-      requested_edition_id: input.editionId, requested_slug: input.slug.trim(), requested_name: input.name.trim(), requested_age_band: input.ageBand.trim() || null, requested_gender_division: input.genderDivision.trim() || null, requested_format: input.format, requested_min_age: input.minAge ? Number(input.minAge) : null, requested_max_age: input.maxAge ? Number(input.maxAge) : null, requested_team_capacity: input.teamCapacity ? Number(input.teamCapacity) : null, requested_group_count: Math.max(1, Number(input.groupCount) || 1),
+      requested_edition_id: input.editionId, requested_slug: category.slug, requested_name: category.name, requested_age_band: category.ageBand, requested_gender_division: category.genderDivision || null, requested_format: "round_robin", requested_min_age: Number(category.minAge), requested_max_age: Number(category.maxAge), requested_team_capacity: input.teamCapacity ? Number(input.teamCapacity) : null, requested_group_count: 1,
     });
     if (createError) setError(createError.message);
     else {
