@@ -58,6 +58,16 @@ export type AdminStats = {
   teams: number;
   fixtures: number;
   teamSubmissions: number;
+  players: number;
+  pendingPlayerVerification: number;
+  competitions: number;
+  officials: number;
+  approvedResults: number;
+  announcements: number;
+  roles: number;
+  notifications: number;
+  financeRecords: number;
+  editions: number;
 };
 
 export type AdminApplication = {
@@ -72,6 +82,8 @@ export type AdminApplication = {
   status: string;
   review_notes: string | null;
   created_at: string;
+  academy_id?: string | null;
+  academy_is_active?: boolean | null;
 };
 
 export type AdminActivity = {
@@ -108,6 +120,9 @@ export type AdminResult = {
   match_statistics?: Record<string, unknown> | null;
   home_name?: string | null;
   away_name?: string | null;
+  category_name?: string | null;
+  edition_name?: string | null;
+  season_label?: string | null;
 };
 
 export type AdminCompetition = {
@@ -168,6 +183,7 @@ export type SuperAdminDashboardProps = {
   error?: string;
   busy: boolean;
   onReview: (application: AdminApplication, status: ReviewStatus) => void;
+  onAcademyLifecycle: (application: AdminApplication, action: "activate" | "deactivate" | "delete") => void;
   onProvisionOfficial: (email: string, temporaryPassword: string) => Promise<void>;
   onReviewResult: (fixtureId: string, status: "approved" | "rejected") => Promise<void>;
   onCreateAnnouncement: (input: { editionId: string; slug: string; title: string; body: string }) => Promise<void>;
@@ -278,7 +294,7 @@ const moduleDefinitions: Record<
       "Configure editions, categories, deadlines, venues and tournament rules from one workspace.",
     icon: Trophy,
     metricLabel: "Configured records",
-    metric: () => 0,
+    metric: stats => stats.editions,
     emptyTitle: "No tournament configuration records yet",
     emptyBody:
       "Create or connect an edition before publishing tournament settings. This view will use configured data only.",
@@ -314,7 +330,7 @@ const moduleDefinitions: Record<
       "Prepare the player registration workspace for authorized roster and player record management.",
     icon: UserRound,
     metricLabel: "Registered players",
-    metric: () => 0,
+    metric: stats => stats.players,
     emptyTitle: "No player records",
     emptyBody:
       "Player records are not available yet. Once player registration is enabled, this module will show scoped rosters here.",
@@ -326,7 +342,7 @@ const moduleDefinitions: Record<
       "Review verification work and keep eligibility decisions separate from general player administration.",
     icon: ShieldCheck,
     metricLabel: "Awaiting verification",
-    metric: () => 0,
+    metric: stats => stats.pendingPlayerVerification,
     emptyTitle: "Verification queue is clear",
     emptyBody:
       "No player verification records are available. Child records and documents remain private and are never fabricated.",
@@ -338,7 +354,7 @@ const moduleDefinitions: Record<
       "Monitor configured fees, payment status and finance records with role-appropriate visibility.",
     icon: WalletCards,
     metricLabel: "Finance records",
-    metric: () => 0,
+    metric: stats => stats.financeRecords,
     emptyTitle: "No finance records",
     emptyBody:
       "Payment records will appear after finance workflows are configured. Uploaded screenshots are never treated as proof of payment.",
@@ -350,7 +366,7 @@ const moduleDefinitions: Record<
       "Manage competition formats, groups, qualification paths and category participation rules.",
     icon: ClipboardCheck,
     metricLabel: "Competitions",
-    metric: () => 0,
+    metric: stats => stats.competitions,
     emptyTitle: "No competitions configured",
     emptyBody:
       "Competition records will appear after an edition and its format are configured.",
@@ -362,7 +378,7 @@ const moduleDefinitions: Record<
       "Review scheduled matches and keep venue, kickoff and match status information in sync.",
     icon: CalendarDays,
     metricLabel: "Fixtures",
-    metric: stats => stats.fixtures,
+    metric: stats => stats.officials,
     emptyTitle: "No fixtures scheduled",
     emptyBody:
       "Fixtures will appear here when competition scheduling creates real match records.",
@@ -398,7 +414,7 @@ const moduleDefinitions: Record<
       "Review standings and statistics derived from approved match results only.",
     icon: FileText,
     metricLabel: "Approved results",
-    metric: () => 0,
+    metric: stats => stats.approvedResults,
     emptyTitle: "No approved results",
     emptyBody:
       "Standings and statistics will populate from approved results. No scores or rankings are invented here.",
@@ -410,7 +426,7 @@ const moduleDefinitions: Record<
       "Keep administrator, academy, coach and official access assignments scoped to the right records.",
     icon: Users,
     metricLabel: "Role records",
-    metric: () => 0,
+    metric: stats => stats.roles,
     emptyTitle: "No role changes to review",
     emptyBody:
       "Role assignments are managed through the secured authorization layer and will appear here when records exist.",
@@ -422,7 +438,7 @@ const moduleDefinitions: Record<
       "Review system notices and communication events sent to authorized tournament participants.",
     icon: Bell,
     metricLabel: "Recent events",
-    metric: stats => stats.pendingApplications,
+    metric: stats => stats.notifications,
     emptyTitle: "No notification events",
     emptyBody:
       "Notifications will appear as real application and tournament events are recorded.",
@@ -434,7 +450,7 @@ const moduleDefinitions: Record<
       "Prepare organizer announcements and publish only approved tournament information.",
     icon: FileText,
     metricLabel: "Published items",
-    metric: () => 0,
+    metric: stats => stats.announcements,
     emptyTitle: "No announcements",
     emptyBody:
       "No news or announcements have been configured. Public content remains empty until an organizer publishes it.",
@@ -584,6 +600,7 @@ function AdminWorkspace({
   onReviewPlayerDocument,
   busy,
   onReview,
+  onAcademyLifecycle,
   onProvisionOfficial,
   onReviewResult,
   onCreateAnnouncement,
@@ -637,13 +654,16 @@ function AdminWorkspace({
   const paidPayments = payments.filter(payment => payment.status === "paid");
   const outstandingPayments = payments.filter(payment => payment.status !== "paid");
   const standings = useMemo(() => {
-    const table = new Map<string, { name: string; played: number; wins: number; draws: number; losses: number; goals_for: number; goals_against: number; points: number }>();
+    const table = new Map<string, { name: string; competition: string; played: number; wins: number; draws: number; losses: number; goals_for: number; goals_against: number; points: number }>();
     results.filter(result => result.result_status === "approved").forEach(result => {
       const home = result.home_name || "Home team";
       const away = result.away_name || "Away team";
-      if (!table.has(home)) table.set(home, { name: home, played: 0, wins: 0, draws: 0, losses: 0, goals_for: 0, goals_against: 0, points: 0 });
-      if (!table.has(away)) table.set(away, { name: away, played: 0, wins: 0, draws: 0, losses: 0, goals_for: 0, goals_against: 0, points: 0 });
-      const homeRow = table.get(home)!; const awayRow = table.get(away)!;
+      const competition = [result.edition_name || result.season_label, result.category_name].filter(Boolean).join(" · ") || "Competition pending";
+      const homeKey = `${competition}|${home}`;
+      const awayKey = `${competition}|${away}`;
+      if (!table.has(homeKey)) table.set(homeKey, { name: home, competition, played: 0, wins: 0, draws: 0, losses: 0, goals_for: 0, goals_against: 0, points: 0 });
+      if (!table.has(awayKey)) table.set(awayKey, { name: away, competition, played: 0, wins: 0, draws: 0, losses: 0, goals_for: 0, goals_against: 0, points: 0 });
+      const homeRow = table.get(homeKey)!; const awayRow = table.get(awayKey)!;
       homeRow.played += 1; awayRow.played += 1;
       homeRow.goals_for += result.home_score; homeRow.goals_against += result.away_score;
       awayRow.goals_for += result.away_score; awayRow.goals_against += result.home_score;
@@ -756,7 +776,10 @@ function AdminWorkspace({
                     {statusLabel(application.status)}
                   </span>
                   {["approved", "rejected"].includes(application.status) ? (
-                    <span className={`status-chip status-${application.status}`}>Finalized</span>
+                    <div className="admin-row-actions">
+                      {application.academy_is_active === false ? <button type="button" disabled={busy} onClick={() => onAcademyLifecycle(application, "activate")}>Activate</button> : <button type="button" disabled={busy} onClick={() => onAcademyLifecycle(application, "deactivate")}>Deactivate</button>}
+                      <button type="button" className="danger-action" disabled={busy} onClick={() => onAcademyLifecycle(application, "delete")}>Delete</button>
+                    </div>
                   ) : (
                     <div className="admin-row-actions">
                       <button type="button" disabled={busy} onClick={() => onReview(application, "approved")}>Approve</button>
@@ -880,7 +903,7 @@ function AdminWorkspace({
       ) : isStandings ? (
         <article className="super-admin-panel admin-module-panel">
           <SectionHeading eyebrow="APPROVED PERFORMANCE" title="Standings from approved results" action={<span className="admin-count-pill">{results.filter(result => result.result_status === "approved").length} approved results</span>} />
-          {standings.length === 0 ? <EmptyState title="No approved results" body={definition.emptyBody} icon={FileText} /> : <div className="admin-application-table admin-large-table"><div className="admin-table-header"><span>Team / academy</span><span>P</span><span>W-D-L</span><span>GF-GA</span><span>Points</span></div>{standings.map(row => <div className="admin-table-row" key={row.name}><strong>{row.name}</strong><span>{row.played}</span><span>{row.wins}-{row.draws}-{row.losses}</span><span>{row.goals_for}-{row.goals_against}</span><span className="status-chip">{row.points} pts</span></div>)}</div>}
+          {standings.length === 0 ? <EmptyState title="No approved results" body={definition.emptyBody} icon={FileText} /> : <div className="admin-application-table admin-large-table"><div className="admin-table-header"><span>Pos.</span><span>Team / academy</span><span>P</span><span>W-D-L</span><span>GF-GA</span><span>Points</span></div>{(() => { let currentCompetition = ""; let rank = 0; return standings.map(row => { const newCompetition = row.competition !== currentCompetition; if (newCompetition) { currentCompetition = row.competition; rank = 1; } else rank += 1; return <div key={`${row.competition}-${row.name}`}>{newCompetition && <div className="admin-table-row"><strong>{row.competition}</strong><span>League table</span></div>}<div className="admin-table-row"><strong>{rank}</strong><strong>{row.name}</strong><span>{row.played}</span><span>{row.wins}-{row.draws}-{row.losses}</span><span>{row.goals_for}-{row.goals_against}</span><span className="status-chip">{row.points} pts</span></div></div>; }); })()}</div>}
         </article>
       ) : isReports ? (
         <article className="super-admin-panel admin-module-panel"><SectionHeading eyebrow="REPORTING" title="Reports and exports" action={<span className="admin-count-pill">Live records only</span>} />
@@ -1325,6 +1348,7 @@ export default function SuperAdminDashboard({
   error,
   busy,
   onReview,
+  onAcademyLifecycle,
   onProvisionOfficial,
   onReviewResult,
   onCreateAnnouncement,
@@ -1526,6 +1550,7 @@ export default function SuperAdminDashboard({
             onReviewPlayerDocument={onReviewPlayerDocument}
             busy={busy}
             onReview={onReview}
+            onAcademyLifecycle={onAcademyLifecycle}
             onProvisionOfficial={onProvisionOfficial}
             onReviewResult={onReviewResult}
             onCreateAnnouncement={onCreateAnnouncement}

@@ -52,7 +52,7 @@ export default function PortalAuthPage() {
   const [academyTeams, setAcademyTeams] = useState<AcademyTeam[]>([]);
   const [availableCompetitions, setAvailableCompetitions] = useState<CompetitionOption[]>([]);
   const [registrationForm, setRegistrationForm] = useState({ teamId: "", categoryId: "" });
-  const [adminStats, setAdminStats] = useState<AdminStats>({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, teams: 0, fixtures: 0, teamSubmissions: 0 });
+  const [adminStats, setAdminStats] = useState<AdminStats>({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, teams: 0, fixtures: 0, teamSubmissions: 0, players: 0, pendingPlayerVerification: 0, competitions: 0, officials: 0, approvedResults: 0, announcements: 0, roles: 0, notifications: 0, financeRecords: 0, editions: 0 });
   const [activities, setActivities] = useState<AdminActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [adminSessionHint] = useState(() => portal === "administration" && typeof window !== "undefined" && window.sessionStorage.getItem(adminSessionHintKey) === "true");
@@ -86,7 +86,7 @@ export default function PortalAuthPage() {
     setTeams([]); setTeamEntries([]); setPlayers([]); setPayments([]); setAdminRoles([]); setAnnouncements([]);
     setAcademyTeams([]);
     setAvailableCompetitions([]);
-    setAdminStats({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, teams: 0, fixtures: 0, teamSubmissions: 0 });
+    setAdminStats({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, teams: 0, fixtures: 0, teamSubmissions: 0, players: 0, pendingPlayerVerification: 0, competitions: 0, officials: 0, approvedResults: 0, announcements: 0, roles: 0, notifications: 0, financeRecords: 0, editions: 0 });
     setActivities([]);
     if (!current) { setLoading(false); return; }
     if (portal === "administration") window.sessionStorage.setItem(adminSessionHintKey, "true");
@@ -113,11 +113,11 @@ export default function PortalAuthPage() {
       }
     } else if (portal === "administration" && rolesIncludeAdmin(roleData, portal)) {
       const query = await supabase.from("academy_applications")
-        .select("id,application_reference,organization_name,county,town,primary_contact_name,primary_contact_email,primary_contact_phone,status,review_notes,created_at", { count: "exact" })
+        .select("id,application_reference,organization_name,county,town,primary_contact_name,primary_contact_email,primary_contact_phone,status,review_notes,created_at,academy:academies!academies_source_application_id_fkey(id,is_active)", { count: "exact" })
         .order("created_at", { ascending: false }).limit(100);
       if (query.error) setError(query.error.message);
-      setApplications((query.data ?? []) as ApplicationRow[]);
-      const [approved, pending, rejected, academies, teamsCount, fixtures, teamSubmissions, notificationData, auditData] = await Promise.all([
+      setApplications(((query.data ?? []) as Array<Record<string, unknown>>).map(row => { const academy = row.academy as { id?: string; is_active?: boolean } | null; return { ...row, academy_id: academy?.id ?? null, academy_is_active: academy?.is_active ?? null } as ApplicationRow; }));
+      const [approved, pending, rejected, academies, teamsCount, fixtures, teamSubmissions, notificationData, auditData, playerCount, pendingPlayerCount, competitionCount, officialCount, approvedResultCount, announcementCount, roleCount, financeCount, editionCount] = await Promise.all([
         supabase.from("academy_applications").select("id", { count: "exact", head: true }).eq("status", "approved"),
         supabase.from("academy_applications").select("id", { count: "exact", head: true }).in("status", ["pending", "under_review", "more_information_required"]),
         supabase.from("academy_applications").select("id", { count: "exact", head: true }).eq("status", "rejected"),
@@ -127,8 +127,17 @@ export default function PortalAuthPage() {
         supabase.from("team_category_entries").select("id", { count: "exact", head: true }).eq("status", "pending_review"),
         supabase.from("notifications").select("id,kind,title,body,created_at").order("created_at", { ascending: false }).limit(8),
         supabase.from("audit_events").select("id,action,resource_table,occurred_at,metadata").order("occurred_at", { ascending: false }).limit(8),
+        supabase.from("players").select("id", { count: "exact", head: true }),
+        supabase.from("players").select("id", { count: "exact", head: true }).neq("verification_status", "verified"),
+        supabase.from("tournament_categories").select("id", { count: "exact", head: true }),
+        supabase.from("match_official_profiles").select("user_id", { count: "exact", head: true }).eq("is_active", true),
+        supabase.from("match_results").select("fixture_id", { count: "exact", head: true }).eq("result_status", "approved"),
+        supabase.from("announcements").select("id", { count: "exact", head: true }),
+        supabase.from("user_role_assignments").select("id", { count: "exact", head: true }),
+        supabase.from("academy_payment_summary").select("id", { count: "exact", head: true }),
+        supabase.from("tournament_editions").select("id", { count: "exact", head: true }),
       ]);
-      setAdminStats({ applications: query.count ?? 0, approvedAcademies: approved.count ?? 0, pendingApplications: pending.count ?? 0, rejectedApplications: rejected.count ?? 0, academies: academies.count ?? 0, teams: teamsCount.count ?? 0, fixtures: fixtures.count ?? 0, teamSubmissions: teamSubmissions.count ?? 0 });
+      setAdminStats({ applications: query.count ?? 0, approvedAcademies: approved.count ?? 0, pendingApplications: pending.count ?? 0, rejectedApplications: rejected.count ?? 0, academies: academies.count ?? 0, teams: teamsCount.count ?? 0, fixtures: fixtures.count ?? 0, teamSubmissions: teamSubmissions.count ?? 0, players: playerCount.count ?? 0, pendingPlayerVerification: pendingPlayerCount.count ?? 0, competitions: competitionCount.count ?? 0, officials: officialCount.count ?? 0, approvedResults: approvedResultCount.count ?? 0, announcements: announcementCount.count ?? 0, roles: roleCount.count ?? 0, notifications: notificationData.data?.length ?? 0, financeRecords: financeCount.count ?? 0, editions: editionCount.count ?? 0 });
       const notifications: AdminActivity[] = (notificationData.data ?? []).map((item) => ({ id: item.id, title: item.title, body: item.body, created_at: item.created_at, kind: "notification" }));
       const audits: AdminActivity[] = (auditData.data ?? []).map((item) => ({ id: String(item.id), title: item.action.replaceAll("_", " ").replace(/\b\w/g, (letter: string) => letter.toUpperCase()), body: `${item.resource_table.replaceAll("_", " ")} was updated`, created_at: item.occurred_at, kind: "audit" }));
       setActivities([...notifications, ...audits].sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime()).slice(0, 12));
@@ -157,14 +166,14 @@ export default function PortalAuthPage() {
       }));
       const [{ data: officialData, error: officialError }, { data: resultData, error: resultError }] = await Promise.all([
         supabase.rpc("list_match_officials"),
-        supabase.from("match_results").select("fixture_id,home_score,away_score,result_status,submitted_at,match_statistics,fixture:fixtures!match_results_fixture_id_fkey(home:academies!fixtures_home_academy_id_fkey(name),away:academies!fixtures_away_academy_id_fkey(name))").order("submitted_at", { ascending: false }).limit(100),
+        supabase.from("match_results").select("fixture_id,home_score,away_score,result_status,submitted_at,match_statistics,fixture:fixtures!match_results_fixture_id_fkey(home:academies!fixtures_home_academy_id_fkey(name),away:academies!fixtures_away_academy_id_fkey(name),category:tournament_categories!fixtures_category_id_fkey(name),edition:tournament_editions!fixtures_edition_id_fkey(name,season_label))").order("submitted_at", { ascending: false }).limit(100),
       ]);
       if (officialError) setError(officialError.message);
       if (resultError) setError(resultError.message);
       setOfficials((officialData ?? []) as AdminOfficial[]);
       setResults(((resultData ?? []) as Array<Record<string, unknown>>).map(row => {
-        const fixture = row.fixture as { home?: { name?: string } | null; away?: { name?: string } | null } | null;
-        return { fixture_id: String(row.fixture_id), home_score: Number(row.home_score), away_score: Number(row.away_score), result_status: String(row.result_status ?? "approved"), submitted_at: row.submitted_at ? String(row.submitted_at) : null, match_statistics: (row.match_statistics as Record<string, unknown> | null) ?? null, home_name: fixture?.home?.name ?? null, away_name: fixture?.away?.name ?? null };
+        const fixture = row.fixture as { home?: { name?: string } | null; away?: { name?: string } | null; category?: { name?: string } | null; edition?: { name?: string; season_label?: string | null } | null } | null;
+        return { fixture_id: String(row.fixture_id), home_score: Number(row.home_score), away_score: Number(row.away_score), result_status: String(row.result_status ?? "approved"), submitted_at: row.submitted_at ? String(row.submitted_at) : null, match_statistics: (row.match_statistics as Record<string, unknown> | null) ?? null, home_name: fixture?.home?.name ?? null, away_name: fixture?.away?.name ?? null, category_name: fixture?.category?.name ?? null, edition_name: fixture?.edition?.name ?? null, season_label: fixture?.edition?.season_label ?? null };
       }));
       const [playerQuery, documentQuery, registrationQuery, teamQuery, academyQuery] = await Promise.all([
         supabase.from("players").select("id,given_name,family_name,verification_status,team_id").order("created_at", { ascending: false }).limit(500),
@@ -306,6 +315,16 @@ export default function PortalAuthPage() {
     else {
       setApplications((rows) => rows.map((row) => row.id === app.id ? { ...row, status, review_notes: message || null } : row));
     }
+    setBusy(false);
+  }
+
+  async function academyLifecycle(app: AdminApplication, action: "activate" | "deactivate" | "delete") {
+    const verb = action === "delete" ? "delete" : action;
+    if (!window.confirm(`Confirm ${verb} for ${app.organization_name}? ${action === "delete" ? "Deletion is allowed only when no operational records depend on the academy." : ""}`)) return;
+    setBusy(true); setError(""); setNotice("");
+    const { error: lifecycleError } = await supabase.rpc("manage_academy_application", { requested_application_id: app.id, requested_action: action });
+    if (lifecycleError) setError(lifecycleError.message);
+    else { setNotice(`Academy ${action === "delete" ? "deleted" : `${action}d`} successfully.`); if (session) await loadAccess(session); }
     setBusy(false);
   }
 
@@ -493,6 +512,7 @@ export default function PortalAuthPage() {
     error={error}
     busy={busy}
     onReview={(application, status) => void review(application, status)}
+    onAcademyLifecycle={(application, action) => void academyLifecycle(application, action)}
     onProvisionOfficial={provisionOfficial}
     onReviewResult={reviewResult}
     onCreateAnnouncement={createAnnouncement}
