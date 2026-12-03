@@ -229,7 +229,6 @@ const navItems: NavItem[] = [
     id: "team-management",
     label: "Team Management",
     icon: Users,
-    count: "teamSubmissions",
   },
   { id: "player-management", label: "Player Management", icon: UserRound },
   {
@@ -316,13 +315,13 @@ const moduleDefinitions: Record<
     eyebrow: "TEAM OPERATIONS",
     title: "Team Management",
     description:
-      "Track team submissions, category entries and team approval work without leaving the administration portal.",
+      "View active academy teams and their registered competition categories. Category registration is immediate; player documents are reviewed separately.",
     icon: Users,
-    metricLabel: "Pending submissions",
-    metric: stats => stats.teamSubmissions,
-    emptyTitle: "No team submissions",
+    metricLabel: "Registered teams",
+    metric: stats => stats.teams,
+    emptyTitle: "No registered teams",
     emptyBody:
-      "Team category entries will appear here when approved academies submit teams.",
+      "Active academy teams and their registered categories will appear here after academy registration.",
   },
   "player-management": {
     eyebrow: "PLAYER OPERATIONS",
@@ -1117,19 +1116,6 @@ function DashboardOverview({
         <button
           type="button"
           className="admin-stat-button"
-          onClick={() => onSectionChange("team-management")}
-        >
-          <StatCard
-            label="Team submissions"
-            value={stats.teamSubmissions}
-            detail="Pending review entries"
-            icon={<WalletCards size={24} />}
-            tone="teal"
-          />
-        </button>
-        <button
-          type="button"
-          className="admin-stat-button"
           onClick={() => onSectionChange("academy-management")}
         >
           <StatCard
@@ -1268,17 +1254,6 @@ function DashboardOverview({
                 <small>
                   {stats.pendingApplications} pending application(s)
                 </small>
-              </span>
-              <ChevronRight size={16} />
-            </button>
-            <button
-              type="button"
-              onClick={() => onSectionChange("team-management")}
-            >
-              <Users size={19} />
-              <span>
-                <strong>Team submissions</strong>
-                <small>{stats.teamSubmissions} awaiting review</small>
               </span>
               <ChevronRight size={16} />
             </button>

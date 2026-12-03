@@ -32,7 +32,7 @@ export default function AcademyPortalDashboard({ scope, onSignOut }: Props) {
     else { setNotice("Category created and activated. You can now register players; Super Admin approval is required only for player documents."); setCategoryForm({ categoryId: "", coachName: "", coachEmail: "", coachPhone: "" }); await refresh(); go("categories"); }
     setBusy(false);
   }
-  async function register(event: FormEvent) { event.preventDefault(); setBusy(true); const { error: e } = await supabase.rpc("register_team_for_competition", { requested_team_id: registration.teamId, requested_category_id: registration.categoryId }); if (e) setError(e.message); else { setNotice("Category registration submitted for administrator review."); await refresh(); go("categories"); } setBusy(false); }
+  async function register(event: FormEvent) { event.preventDefault(); setBusy(true); const { error: e } = await supabase.rpc("register_team_for_competition", { requested_team_id: registration.teamId, requested_category_id: registration.categoryId }); if (e) setError(e.message); else { setNotice("Category registered and activated immediately. You can now add players; Super Admin approval is required only for player documents."); await refresh(); go("categories"); } setBusy(false); }
   async function registerPlayer(event: FormEvent) {
     event.preventDefault();
     if (!birthCertificate || !passportPhoto || !scope.academyId) { setError("Upload both the player's birth certificate and passport photo before registering."); return; }
