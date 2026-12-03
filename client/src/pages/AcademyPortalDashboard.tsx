@@ -11,6 +11,15 @@ const navGroups: Array<{ label: string; items: Array<{ id: Section; label: strin
   { label: "Competition", items: [{ id: "fixtures", label: "Fixtures & Schedule", icon: CalendarDays }, { id: "results", label: "Results & Standings", icon: Trophy }, { id: "payments", label: "Payments & Receipts", icon: CreditCard }] },
   { label: "Updates", items: [{ id: "notifications", label: "Notifications", icon: Bell }, { id: "announcements", label: "Announcements", icon: Megaphone }, { id: "reports", label: "Reports & Downloads", icon: FileDown }] },
 ];
+const academySectionStorageKey = "kilele-academy-last-section";
+function isSection(value: string): value is Section { return navGroups.some((group) => group.items.some((item) => item.id === value)); }
+function sectionFromLocation() {
+  if (typeof window === "undefined") return "dashboard" as Section;
+  const hashSection = window.location.hash.slice(1);
+  if (isSection(hashSection)) return hashSection;
+  const storedSection = window.sessionStorage.getItem(academySectionStorageKey);
+  return storedSection && isSection(storedSection) ? storedSection : "dashboard";
+}
 function date(value: string | null | undefined) { return value ? new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "Date to be announced"; }
 function shortDate(value: string | null | undefined) { return value ? new Intl.DateTimeFormat("en-KE", { weekday: "short", day: "2-digit", month: "short" }).format(new Date(value)) : "TBC"; }
 function label(value: string) { return value.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase()); }
@@ -18,11 +27,23 @@ function statusClass(value: string) { return value === "approved" || value === "
 function crest(url: string | null | undefined, name: string) { return url ? <img className="academy-team-crest" src={url} alt="" /> : <span className="academy-team-crest fallback">{name.slice(0, 1).toUpperCase()}</span>; }
 
 export default function AcademyPortalDashboard({ scope, onSignOut }: Props) {
-  const [section, setSection] = useState<Section>("dashboard"); const [data, setData] = useState<AcademyPortalData | null>(null); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [mobile, setMobile] = useState(false);
+  const [section, setSection] = useState<Section>(sectionFromLocation); const [data, setData] = useState<AcademyPortalData | null>(null); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [mobile, setMobile] = useState(false);
   const [registration, setRegistration] = useState({ teamId: "", categoryId: "" }); const [categoryForm, setCategoryForm] = useState({ categoryId: "", coachName: "", coachEmail: "", coachPhone: "" }); const [playerIdentity, setPlayerIdentity] = useState({ fieldName: "", jerseyNumber: "" }); const [birthCertificate, setBirthCertificate] = useState<File | null>(null); const [passportPhoto, setPassportPhoto] = useState<File | null>(null);
   async function refresh() { setLoading(true); setError(""); try { const next = await loadAcademyPortalData(scope); setData(next); setRegistration((v) => ({ teamId: v.teamId || next.teams[0]?.id || "", categoryId: v.categoryId || next.categories[0]?.id || "" })); if (next.errors.length) setError(next.errors.join(" · ")); } catch (e) { setError(e instanceof Error ? e.message : "Academy records could not be loaded."); } finally { setLoading(false); } }
   useEffect(() => { void refresh(); }, [scope.userId, scope.academyId]);
-  function go(next: Section) { setSection(next); setMobile(false); setNotice(""); }
+  useEffect(() => {
+    const restoreSection = () => { setSection(sectionFromLocation()); setMobile(false); };
+    window.addEventListener("popstate", restoreSection);
+    window.addEventListener("hashchange", restoreSection);
+    return () => { window.removeEventListener("popstate", restoreSection); window.removeEventListener("hashchange", restoreSection); };
+  }, []);
+  function go(next: Section) {
+    setSection(next); setMobile(false); setNotice("");
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem(academySectionStorageKey, next);
+      if (window.location.hash !== `#${next}`) window.history.pushState({ academySection: next }, "", `${window.location.pathname}${window.location.search}#${next}`);
+    }
+  }
   async function createCategory(event: FormEvent) {
     event.preventDefault();
     if (!scope.academyId) { setError("Your approved academy scope is not available yet."); return; }
