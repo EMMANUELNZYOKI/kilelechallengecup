@@ -9,8 +9,9 @@ Deno.serve(async (request) => {
   try {
     const authHeader = request.headers.get("Authorization");
     if (!authHeader) return json({ error: "missing_authorization" }, 401);
-    const body = await request.json() as { academy_id?: string; storage_path?: string };
-    if (!body.academy_id || !body.storage_path) return json({ error: "academy_id_and_storage_path_required" }, 400);
+    const body = await request.json() as { academy_id?: string; storage_path?: string; passport_photo_path?: string; field_name?: string; jersey_number?: number };
+    if (!body.academy_id || !body.storage_path || !body.passport_photo_path || !body.field_name || body.jersey_number == null) return json({ error: "player_identity_fields_required" }, 400);
+    if (body.field_name.trim().length < 2 || body.field_name.trim().length > 120 || !Number.isInteger(body.jersey_number) || body.jersey_number < 0 || body.jersey_number > 99) return json({ error: "invalid_player_identity_fields" }, 400);
 
     const url = Deno.env.get("SUPABASE_URL")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -58,7 +59,7 @@ Deno.serve(async (request) => {
     eligible.sort((a, b) => a.width - b.width);
     const selected = eligible[0];
     if (!selected) return json({ error: "no_eligible_published_category" }, 422);
-    const { data: player, error: playerError } = await serviceClient.from("players").insert({ team_id: selected.entry.team_id, given_name: extracted.given_name, family_name: extracted.family_name, date_of_birth: extracted.date_of_birth }).select("id").single();
+    const { data: player, error: playerError } = await serviceClient.from("players").insert({ team_id: selected.entry.team_id, given_name: extracted.given_name, family_name: extracted.family_name, field_name: body.field_name.trim(), jersey_number: body.jersey_number, passport_photo_path: body.passport_photo_path, date_of_birth: extracted.date_of_birth }).select("id").single();
     if (playerError || !player) return json({ error: "player_creation_failed" }, 500);
     const { data: document, error: documentError } = await serviceClient.from("player_documents").insert({ player_id: player.id, document_type: "birth_certificate", storage_path: body.storage_path, extraction_status: "candidate_ready", extracted_given_name: extracted.given_name, extracted_family_name: extracted.family_name, extracted_date_of_birth: extracted.date_of_birth, extraction_confidence: Number(extracted.confidence ?? 0), authenticity_status: extracted.authenticity_status ?? "unverified" }).select("id").single();
     if (documentError || !document) { await serviceClient.from("players").delete().eq("id", player.id); return json({ error: "document_registration_failed" }, 500); }
