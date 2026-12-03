@@ -23,6 +23,7 @@ const portalNames: Record<Portal, string> = {
   official: "Match Official Portal",
 };
 const adminSessionHintKey = "kilele-admin-session-hint";
+const activePortalSessionKey = "kilele-active-portal";
 
 function OfficialAccessPending({ session, error, onSignOut }: { session: Session; error: string; onSignOut: () => void }) {
   return <section className="official-access-shell">
@@ -46,8 +47,8 @@ function statusLabel(status: string) {
   return status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 export default function PortalAuthPage() {
-  const portal = useMemo(getPortal, []);
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
+  const portal = useMemo(getPortal, [location]);
   const [session, setSession] = useState<Session | null>(null);
   const [roles, setRoles] = useState<RoleRow[]>([]);
   const [applications, setApplications] = useState<ApplicationRow[]>([]);
@@ -68,6 +69,7 @@ export default function PortalAuthPage() {
   const [adminStats, setAdminStats] = useState<AdminStats>({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, teams: 0, fixtures: 0, teamSubmissions: 0, players: 0, pendingPlayerVerification: 0, competitions: 0, officials: 0, approvedResults: 0, announcements: 0, roles: 0, notifications: 0, financeRecords: 0, editions: 0 });
   const [activities, setActivities] = useState<AdminActivity[]>([]);
   const [loading, setLoading] = useState(true);
+  const [portalSessionReady, setPortalSessionReady] = useState(false);
   const [adminSessionHint] = useState(() => portal === "administration" && typeof window !== "undefined" && window.sessionStorage.getItem(adminSessionHintKey) === "true");
   const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");
   const [busy, setBusy] = useState(false);
@@ -223,12 +225,25 @@ export default function PortalAuthPage() {
 
   useEffect(() => {
     let mounted = true;
+    setPortalSessionReady(false);
+    const previousPortal = window.sessionStorage.getItem(activePortalSessionKey);
+    window.sessionStorage.setItem(activePortalSessionKey, portal);
+    const resetPreviousPortalSession = previousPortal && previousPortal !== portal
+      ? supabase.auth.signOut()
+      : Promise.resolve();
+    resetPreviousPortalSession.finally(() => { if (mounted) setPortalSessionReady(true); });
+    return () => { mounted = false; };
+  }, [portal]);
+
+  useEffect(() => {
+    if (!portalSessionReady) return;
+    let mounted = true;
     supabase.auth.getSession().then(({ data }) => { if (mounted) void loadAccess(data.session); });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (mounted) void loadAccess(nextSession);
     });
     return () => { mounted = false; listener.subscription.unsubscribe(); };
-  }, [portal]);
+  }, [portal, portalSessionReady]);
 
   function rolesIncludeAdmin(rows: unknown, currentPortal: Portal) {
     const list = (rows ?? []) as RoleRow[];
@@ -492,7 +507,7 @@ export default function PortalAuthPage() {
     return [kickoff, fixture.venue, fixture.match_status.replaceAll("_", " ")].filter(Boolean).join(" · ");
   }
 
-  async function signOut() { await supabase.auth.signOut(); window.sessionStorage.removeItem(adminSessionHintKey); window.sessionStorage.removeItem("kilele-admin-active-section"); setApplications([]); setRoles([]); setSession(null); }
+  async function signOut() { await supabase.auth.signOut(); window.sessionStorage.removeItem(adminSessionHintKey); window.sessionStorage.removeItem("kilele-admin-active-section"); window.sessionStorage.removeItem(activePortalSessionKey); setApplications([]); setRoles([]); setSession(null); }
 
   const showAdminShell = portal === "administration" && Boolean(session || (loading && adminSessionHint));
   const academyScope: AcademyScope = {
