@@ -757,8 +757,22 @@ function AdminWorkspace({
       return `"${safeValue.replaceAll('"', '""')}"`;
     };
     const csv = `\uFEFF${[headers, ...rows].map(row => row.map(escape).join(",")).join("\r\n")}`;
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a"); link.href = url; link.download = filename; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    let url: string | null = null;
+    try {
+      url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => { if (url) URL.revokeObjectURL(url); }, 10_000);
+    } catch (error) {
+      if (url) URL.revokeObjectURL(url);
+      console.error("Category CSV export failed", error);
+      window.alert("The category CSV could not be downloaded. Please try again or allow downloads for this site.");
+    }
   }
   function academyCategoryExportRows(): Array<Array<string | number>> {
     return categoriesByAcademy.flatMap(academy => academy.categories.map(entry => {
@@ -767,7 +781,23 @@ function AdminWorkspace({
       return [academy.name, academy.id, competition?.name || `Category ${entry.category_id.slice(0, 8)}`, edition?.name || competition?.season_label || "", statusLabel(entry.status)];
     }));
   }
+  function exportAcademyCategoriesCsv() {
+    const rows = academyCategoryExportRows();
+    if (rows.length === 0) {
+      window.alert(registeredCategoryCount > 0
+        ? "The dashboard counts registered categories, but their academy details have not loaded. Refresh the page and try again."
+        : "There are no registered categories to export yet.");
+      return;
+    }
+    downloadCsv(`kilele-academy-category-registrations-${new Date().toISOString().slice(0, 10)}.csv`, ["Academy", "Academy ID", "Category", "Tournament edition", "Registration status"], rows);
+  }
   function exportAcademyCategoriesPdf() {
+    if (categoriesByAcademy.length === 0) {
+      window.alert(registeredCategoryCount > 0
+        ? "The dashboard counts registered categories, but their academy details have not loaded. Refresh the page and try again."
+        : "There are no registered categories to print yet.");
+      return;
+    }
     const reportWindow = window.open("", "_blank");
     if (!reportWindow) {
       window.alert("Allow pop-ups for this site to print or save the academy category report as a PDF.");
@@ -790,8 +820,15 @@ function AdminWorkspace({
       </style></head><body><header><div><h1>Academy Category Registration Report</h1><p>Kilele Challenge Cup · Generated ${escapeHtml(generatedAt)}</p></div><p>${categoryTotal} registered categories</p></header><div class="summary"><span><strong>${categoriesByAcademy.length}</strong> academies</span><span><strong>${categoryTotal}</strong> registered categories</span></div>${academySections}<footer>Category registration statuses are shown as recorded in the administration portal when this report was generated.</footer></body></html>`);
     reportWindow.document.close();
     reportWindow.opener = null;
-    reportWindow.focus();
-    reportWindow.setTimeout(() => reportWindow.print(), 350);
+    reportWindow.setTimeout(() => {
+      try {
+        reportWindow.focus();
+        reportWindow.print();
+      } catch (error) {
+        console.error("Category PDF print dialog failed", error);
+        window.alert("The print dialog could not be opened. Please allow pop-ups for this site and try again.");
+      }
+    }, 700);
   }
   function exportAcademyPlayersPdf(academy: (typeof playerAcademies)[number]) {
     const reportWindow = window.open("", "_blank");
@@ -949,10 +986,10 @@ function AdminWorkspace({
         </article>
       ) : isCategoryManagement ? (
         <article className="super-admin-panel admin-module-panel">
-          <SectionHeading eyebrow="CATEGORY OPERATIONS" title="Registered categories by academy" action={<div className="admin-category-export-actions"><button type="button" className="admin-export-button" disabled={categoriesByAcademy.length === 0} onClick={() => downloadCsv(`kilele-academy-category-registrations-${new Date().toISOString().slice(0, 10)}.csv`, ["Academy", "Academy ID", "Category", "Tournament edition", "Registration status"], academyCategoryExportRows())}><Download size={14} /> Export CSV</button><button type="button" className="admin-export-button" disabled={categoriesByAcademy.length === 0} onClick={exportAcademyCategoriesPdf}><Printer size={14} /> Print / Save PDF</button><span className="admin-count-pill">{registeredCategoryCount} registered categories</span></div>} />
+          <SectionHeading eyebrow="CATEGORY OPERATIONS" title="Registered categories by academy" action={<div className="admin-category-export-actions"><button type="button" className="admin-export-button" disabled={registeredCategoryCount === 0} onClick={exportAcademyCategoriesCsv}><Download size={14} /> Export CSV</button><button type="button" className="admin-export-button" disabled={registeredCategoryCount === 0} onClick={exportAcademyCategoriesPdf}><Printer size={14} /> Print / Save PDF</button><span className="admin-count-pill">{registeredCategoryCount} registered categories</span></div>} />
           <p className="admin-module-description">Academies are sorted by name. Each row shows its registered-category count; select an academy to open its category entries.</p>
           <div className="admin-category-summary" aria-label="Category registration totals"><span><strong>{categoriesByAcademy.length}</strong> academies</span><span><strong>{registeredCategoryCount}</strong> registered categories</span></div>
-          {categoriesByAcademy.length === 0 ? <EmptyState title="No registered categories" body="Academies will appear here when they register competition categories." icon={ClipboardCheck} /> : <div className="admin-academy-groups">
+          {categoriesByAcademy.length === 0 ? <EmptyState title={registeredCategoryCount > 0 ? "Category details unavailable" : "No registered categories"} body={registeredCategoryCount > 0 ? "Registered categories are counted, but their academy details did not load. Refresh this page; if the problem persists, check the administration data connection." : "Academies will appear here when they register competition categories."} icon={ClipboardCheck} /> : <div className="admin-academy-groups">
             {categoriesByAcademy.map(academy => {
               const expanded = expandedAcademyIds.has(academy.id);
               const detailsId = `academy-registration-${academy.id}`;
