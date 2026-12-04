@@ -185,7 +185,9 @@ export default function PortalAuthPage() {
       ]);
       if (officialError) setError(officialError.message);
       if (resultError) setError(resultError.message);
-      setOfficials((officialData ?? []) as AdminOfficial[]);
+      const officialRows = (officialData ?? []) as AdminOfficial[];
+      setOfficials(officialRows);
+      setAdminStats(current => ({ ...current, officials: officialRows.filter(official => official.is_active).length }));
       setResults(((resultData ?? []) as Array<Record<string, unknown>>).map(row => {
         const fixture = row.fixture as { home?: { name?: string } | null; away?: { name?: string } | null; category?: { name?: string } | null; edition?: { name?: string; season_label?: string | null } | null } | null;
         return { fixture_id: String(row.fixture_id), home_score: Number(row.home_score), away_score: Number(row.away_score), result_status: String(row.result_status ?? "approved"), submitted_at: row.submitted_at ? String(row.submitted_at) : null, match_statistics: (row.match_statistics as Record<string, unknown> | null) ?? null, home_name: fixture?.home?.name ?? null, away_name: fixture?.away?.name ?? null, category_name: fixture?.category?.name ?? null, edition_name: fixture?.edition?.name ?? null, season_label: fixture?.edition?.season_label ?? null };

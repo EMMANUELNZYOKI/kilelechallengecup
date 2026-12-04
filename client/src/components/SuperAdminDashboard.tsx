@@ -397,7 +397,7 @@ const moduleDefinitions: Record<
       "Create authorized Match Official accounts. Active officials can report any published played fixture without an appointment.",
     icon: ShieldCheck,
     metricLabel: "Active officials",
-    metric: stats => stats.fixtures,
+    metric: stats => stats.officials,
     emptyTitle: "No Match Official accounts",
     emptyBody:
       "Create an active official account to open global match-reporting access.",
