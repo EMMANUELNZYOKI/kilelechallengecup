@@ -150,7 +150,8 @@ export type AdminCompetition = {
 export type AdminEdition = { id: string; slug?: string; name: string; season_label: string | null; status?: string; start_date?: string | null; end_date?: string | null; primary_venue?: string | null };
 export type AdminTeam = { id: string; academy_id: string; academy_name?: string | null; name: string; manager_name: string | null; is_active: boolean; created_at: string };
 export type AdminTeamEntry = { id: string; team_id: string; edition_id: string; category_id: string; status: string; submitted_at: string | null; review_notes: string | null };
-export type AdminPlayer = { id: string; team_id: string; given_name: string; family_name: string; field_name?: string | null; jersey_number?: number | null; date_of_birth?: string; verification_status: string; created_at?: string; team_name?: string; academy_name?: string; category_name?: string; document_id?: string | null; document_path?: string | null; document_status?: string | null; document_notes?: string | null; document_created_at?: string | null; extracted_given_name?: string | null; extracted_family_name?: string | null; extracted_date_of_birth?: string | null; extraction_confidence?: number | null; authenticity_status?: string | null; passport_photo_path?: string | null };
+export type AdminPlayerCategoryRegistration = { category_id: string; edition_id: string; category_name: string; edition_name?: string | null; registration_status?: string | null };
+export type AdminPlayer = { id: string; team_id: string; given_name: string; family_name: string; field_name?: string | null; jersey_number?: number | null; date_of_birth?: string; verification_status: string; created_at?: string; team_name?: string; academy_id?: string; academy_name?: string; category_name?: string; category_registrations?: AdminPlayerCategoryRegistration[]; document_id?: string | null; document_path?: string | null; document_status?: string | null; document_notes?: string | null; document_created_at?: string | null; extracted_given_name?: string | null; extracted_family_name?: string | null; extracted_date_of_birth?: string | null; extraction_confidence?: number | null; authenticity_status?: string | null; passport_photo_path?: string | null };
 export type AdminPayment = { id: string; academy_id: string; academy_name?: string | null; status: string; amount_due: number; amount_paid: number; currency: string; receipt_reference: string | null; updated_at: string };
 export type AdminRole = { id: string; user_id: string; role: string; edition_id: string | null; academy_id: string | null; team_id: string | null; created_at: string };
 export type AdminAnnouncement = { id: string; edition_id: string | null; slug: string; title: string; body: string; status: string; published_at: string | null; created_at: string };
@@ -659,8 +660,42 @@ function AdminWorkspace({
   const [scheduleForm, setScheduleForm] = useState({ categoryId: "", startDate: "", startTime: "", intervalMinutes: "120", durationMinutes: "90", venue: "" });
   const [announcementForm, setAnnouncementForm] = useState({ editionId: "", slug: "", title: "", body: "" });
   const [selectedVerificationTeamId, setSelectedVerificationTeamId] = useState<string | null>(null);
+  const [expandedPlayerAcademyIds, setExpandedPlayerAcademyIds] = useState<Set<string>>(() => new Set());
   const [expandedAcademyIds, setExpandedAcademyIds] = useState<Set<string>>(() => new Set());
+  const registeredPlayerCount = stats.players || players.length;
   const verificationTeams = useMemo(() => [...new Map(players.map(player => [player.team_id, { id: player.team_id, name: player.team_name || `Team ${player.team_id.slice(0, 8)}`, academy: player.academy_name || "Academy pending" }])).values()].sort((left, right) => left.name.localeCompare(right.name)), [players]);
+  const playerAcademies = useMemo(() => {
+    const groups = new Map<string, { id: string; name: string; players: Map<string, AdminPlayer>; categories: Map<string, { id: string; name: string; editionName: string | null; players: Array<{ player: AdminPlayer; registrationStatus: string | null }> }> }>();
+    players.forEach(player => {
+      const academyId = player.academy_id || `unassigned:${player.team_id}`;
+      let academy = groups.get(academyId);
+      if (!academy) {
+        academy = { id: academyId, name: player.academy_name || "Academy pending", players: new Map(), categories: new Map() };
+        groups.set(academyId, academy);
+      }
+      academy.players.set(player.id, player);
+      const registrations = player.category_registrations?.length ? player.category_registrations : [{ category_id: "unassigned", edition_id: "", category_name: player.category_name || "Category pending", edition_name: null, registration_status: null }];
+      registrations.forEach(registration => {
+        const categoryKey = registration.edition_id ? `${registration.edition_id}:${registration.category_id}` : registration.category_id;
+        let category = academy.categories.get(categoryKey);
+        if (!category) {
+          category = { id: categoryKey, name: registration.category_name, editionName: registration.edition_name || null, players: [] };
+          academy.categories.set(categoryKey, category);
+        }
+        category.players.push({ player, registrationStatus: registration.registration_status || null });
+      });
+    });
+    return [...groups.values()].map(academy => ({
+      id: academy.id,
+      name: academy.name,
+      players: [...academy.players.values()].sort((left, right) => `${left.family_name} ${left.given_name}`.localeCompare(`${right.family_name} ${right.given_name}`)),
+      verifiedCount: [...academy.players.values()].filter(player => player.verification_status === "verified").length,
+      categories: [...academy.categories.values()].map(category => ({
+        ...category,
+        players: category.players.sort((left, right) => `${left.player.family_name} ${left.player.given_name}`.localeCompare(`${right.player.family_name} ${right.player.given_name}`)),
+      })).sort((left, right) => left.name.localeCompare(right.name) || (left.editionName || "").localeCompare(right.editionName || "")),
+    })).sort((left, right) => left.name.localeCompare(right.name));
+  }, [players]);
   const teamsByAcademy = useMemo(() => {
     const groups = new Map<string, { id: string; name: string; teams: Array<{ team: AdminTeam; entries: AdminTeamEntry[] }>; categoryKeys: Set<string>; entryCount: number }>();
     teams.forEach(team => {
@@ -757,6 +792,29 @@ function AdminWorkspace({
     reportWindow.focus();
     reportWindow.setTimeout(() => reportWindow.print(), 350);
   }
+  function exportAcademyPlayersPdf(academy: (typeof playerAcademies)[number]) {
+    const reportWindow = window.open("", "_blank");
+    if (!reportWindow) {
+      window.alert("Allow pop-ups for this site to print or save the academy player roster as a PDF.");
+      return;
+    }
+    const escapeHtml = (value: string | number) => String(value).replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
+    const verifiedCount = academy.players.filter(player => player.verification_status === "verified").length;
+    const categorySections = academy.categories.map(category => {
+      const verifiedCategoryCount = category.players.filter(row => row.player.verification_status === "verified").length;
+      const rows = category.players.map(({ player, registrationStatus }) => `<tr><td>${escapeHtml(`${player.given_name} ${player.family_name}`)}</td><td>${escapeHtml(player.team_name || "Team pending")}</td><td>${escapeHtml(statusLabel(player.verification_status))}</td><td>${escapeHtml(registrationStatus ? statusLabel(registrationStatus) : "—")}</td></tr>`).join("");
+      return `<section class="category"><h2>${escapeHtml(category.name)}${category.editionName ? ` · ${escapeHtml(category.editionName)}` : ""}<small>${category.players.length} players · ${verifiedCategoryCount} verified</small></h2><table><thead><tr><th>Player</th><th>Team</th><th>Player verification</th><th>Category registration</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+    }).join("");
+    const generatedAt = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date());
+    reportWindow.document.open();
+    reportWindow.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Kilele Challenge Cup — ${escapeHtml(academy.name)} Player Roster</title><style>
+      @page{size:auto;margin:16mm}*{box-sizing:border-box}body{margin:0;color:#172b42;font-family:Arial,Helvetica,sans-serif;font-size:10px}header{padding:0 0 12px;border-bottom:2px solid #176ab7}h1{margin:0 0 5px;font-size:22px}header p{margin:3px 0;color:#62758a;font-size:9px}.summary{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0 18px}.summary span{padding:7px 9px;border:1px solid #dce5ef;border-radius:5px;background:#f7fafd}.summary strong{color:#193451;font-size:12px}.category{margin:0 0 16px;break-inside:avoid}.category h2{display:flex;justify-content:space-between;gap:12px;margin:0;padding:8px 9px;border:1px solid #dce5ef;border-bottom:0;background:#f3f7fb;font-size:13px}.category h2 small{flex:0 0 auto;color:#63778d;font-size:9px;font-weight:500}table{width:100%;border-collapse:collapse}th,td{padding:6px 7px;border:1px solid #e1e7ed;text-align:left;vertical-align:top}th{background:#eaf1f7;color:#314c67;font-size:8px;text-transform:uppercase;letter-spacing:.04em}td{font-size:9px}footer{margin-top:18px;padding-top:8px;border-top:1px solid #dce5ef;color:#718196;font-size:8px}@media print{tr{break-inside:avoid}thead{display:table-header-group}}
+      </style></head><body><header><h1>${escapeHtml(academy.name)} — Player Roster</h1><p>Kilele Challenge Cup · Academy ID: ${escapeHtml(academy.id)}</p><p>Generated ${escapeHtml(generatedAt)}</p></header><div class="summary"><span><strong>${academy.players.length}</strong> registered players</span><span><strong>${academy.categories.length}</strong> categories</span><span><strong>${verifiedCount}</strong> verified players</span></div>${categorySections}<footer>This report lists each registered player by academy and category, with player verification and category registration status as recorded when generated. Date of birth and private documents are intentionally excluded.</footer></body></html>`);
+    reportWindow.document.close();
+    reportWindow.opener = null;
+    reportWindow.focus();
+    reportWindow.setTimeout(() => reportWindow.print(), 350);
+  }
   if (section === "dashboard") return null;
   const definition = moduleDefinitions[section];
   const Icon = definition.icon;
@@ -815,7 +873,7 @@ function AdminWorkspace({
               <Icon size={20} />
             </span>
             <div>
-              <strong>{definition.metric(stats)}</strong>
+              <strong>{isPlayers && section === "player-management" ? registeredPlayerCount : definition.metric(stats)}</strong>
               <small>{definition.metricLabel}</small>
             </div>
           </article>
@@ -937,8 +995,56 @@ function AdminWorkspace({
         </article>
       ) : isPlayers ? (
         <article className="super-admin-panel admin-module-panel">
-          <SectionHeading eyebrow="PLAYER SAFEGUARDING" title={section === "player-verification" ? "Birth-certificate verification" : "Registered players"} action={<span className="admin-count-pill">{players.length} records</span>} />
-          {players.length === 0 ? <EmptyState title={definition.emptyTitle} body={definition.emptyBody} icon={ShieldCheck} /> : section === "player-verification" ? <div className="admin-verification-layout"><div className="admin-verification-teams"><strong className="admin-subheading">Teams with uploaded players</strong>{verificationTeams.map(team => <button type="button" className={`admin-verification-team${selectedVerificationTeamId === team.id ? " selected" : ""}`} key={team.id} onClick={() => setSelectedVerificationTeamId(team.id)}><span><strong>{team.name}</strong><small>{team.academy} · {players.filter(player => player.team_id === team.id).length} player(s)</small></span><ChevronRight size={16} /></button>)}</div><div className="admin-verification-players">{selectedVerificationTeamId ? selectedVerificationPlayers.map(player => <div className="admin-fixture-row" key={player.id}><span className="admin-fixture-icon"><UserRound size={17} /></span><div><strong>{player.given_name} {player.family_name}</strong><small>{player.academy_name || "Academy pending"} · {player.team_name || "Team pending"} · Auto category: {player.category_name || "Category pending"}</small>{player.extracted_date_of_birth && <small>Certificate read: {player.extracted_given_name} {player.extracted_family_name} · DOB {player.extracted_date_of_birth} · {player.authenticity_status?.replaceAll("_", " ") ?? "authenticity unverified"}{player.extraction_confidence != null ? ` · ${Math.round(player.extraction_confidence * 100)}% extraction confidence` : ""}</small>}</div><span className={`status-chip status-${player.document_status || player.verification_status}`}>{statusLabel(player.document_status || player.verification_status)}</span>{player.document_path ? <button type="button" className="admin-row-action" onClick={() => void onOpenPlayerDocument(player)}>Open birth certificate</button> : <small>No birth certificate uploaded</small>}{player.passport_photo_path && <button type="button" className="admin-row-action" onClick={() => void onOpenPlayerPassportPhoto(player)}>Open passport photo</button>}<div className="admin-row-actions"><button type="button" disabled={busy || !player.document_id} onClick={() => void onReviewPlayerDocument(player, "verified")}>Verify</button><button type="button" disabled={busy || !player.document_id} onClick={() => void onReviewPlayerDocument(player, "requires_correction")}>Request correction</button><button type="button" className="danger-action" disabled={busy || !player.document_id} onClick={() => void onReviewPlayerDocument(player, "rejected")}>Reject</button></div></div>) : <EmptyState title="Select a team" body="Choose a team to review every uploaded player and protected birth certificate in that team." icon={Users} />}</div></div> : <div className="admin-fixture-list">{players.map(player => <div className="admin-fixture-row" key={player.id}><span className="admin-fixture-icon"><UserRound size={17} /></span><div><strong>{player.given_name} {player.family_name}</strong><small>{player.academy_name || `Team ${player.team_id.slice(0, 8)}`} · {player.team_name || "Team details pending"} · {player.category_name || "Category pending"}</small></div><span className={`status-chip status-${player.document_status || player.verification_status}`}>{statusLabel(player.document_status || player.verification_status)}</span>{player.document_path && <button type="button" className="admin-row-action" onClick={() => void onOpenPlayerDocument(player)}>Open birth certificate</button>}</div>)}</div>}
+          <SectionHeading
+            eyebrow="PLAYER SAFEGUARDING"
+            title={section === "player-verification" ? "Birth-certificate verification" : "Registered players"}
+            action={<span className="admin-count-pill">{section === "player-management" ? registeredPlayerCount : players.length} {section === "player-management" ? "players" : "records"}</span>}
+          />
+          {section === "player-verification" ? (
+            players.length === 0 ? <EmptyState title={definition.emptyTitle} body={definition.emptyBody} icon={ShieldCheck} /> :
+            <div className="admin-verification-layout">
+              <div className="admin-verification-teams">
+                <strong className="admin-subheading">Teams with uploaded players</strong>
+                {verificationTeams.map(team => <button type="button" className={`admin-verification-team${selectedVerificationTeamId === team.id ? " selected" : ""}`} key={team.id} onClick={() => setSelectedVerificationTeamId(team.id)}><span><strong>{team.name}</strong><small>{team.academy} · {players.filter(player => player.team_id === team.id).length} player(s)</small></span><ChevronRight size={16} /></button>)}
+              </div>
+              <div className="admin-verification-players">
+                {selectedVerificationTeamId ? selectedVerificationPlayers.map(player => <div className="admin-fixture-row" key={player.id}>
+                  <span className="admin-fixture-icon"><UserRound size={17} /></span>
+                  <div><strong>{player.given_name} {player.family_name}</strong><small>{player.academy_name || "Academy pending"} · {player.team_name || "Team pending"} · Auto category: {player.category_name || "Category pending"}</small>{player.extracted_date_of_birth && <small>Certificate read: {player.extracted_given_name} {player.extracted_family_name} · DOB {player.extracted_date_of_birth} · {player.authenticity_status?.replaceAll("_", " ") ?? "authenticity unverified"}{player.extraction_confidence != null ? ` · ${Math.round(player.extraction_confidence * 100)}% extraction confidence` : ""}</small>}</div>
+                  <span className={`status-chip status-${player.document_status || player.verification_status}`}>{statusLabel(player.document_status || player.verification_status)}</span>
+                  {player.document_path ? <button type="button" className="admin-row-action" onClick={() => void onOpenPlayerDocument(player)}>Open birth certificate</button> : <small>No birth certificate uploaded</small>}
+                  {player.passport_photo_path && <button type="button" className="admin-row-action" onClick={() => void onOpenPlayerPassportPhoto(player)}>Open passport photo</button>}
+                  <div className="admin-row-actions"><button type="button" disabled={busy || !player.document_id} onClick={() => void onReviewPlayerDocument(player, "verified")}>Verify</button><button type="button" disabled={busy || !player.document_id} onClick={() => void onReviewPlayerDocument(player, "requires_correction")}>Request correction</button><button type="button" className="danger-action" disabled={busy || !player.document_id} onClick={() => void onReviewPlayerDocument(player, "rejected")}>Reject</button></div>
+                </div>) : <EmptyState title="Select a team" body="Choose a team to review its uploaded players and protected documents." icon={Users} />}
+              </div>
+            </div>
+          ) : registeredPlayerCount === 0 ? (
+            <EmptyState title={definition.emptyTitle} body={definition.emptyBody} icon={ShieldCheck} />
+          ) : playerAcademies.length === 0 ? (
+            <EmptyState title="Roster details unavailable" body="The system reports registered players, but their roster records could not be loaded. Refresh the page or check the database query permissions." icon={Users} />
+          ) : (
+            <div className="admin-player-academies">
+              {playerAcademies.map(academy => {
+                const expanded = expandedPlayerAcademyIds.has(academy.id);
+                const detailsId = `player-academy-${academy.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+                return <section className="admin-player-academy" key={academy.id}>
+                  <button type="button" className="admin-player-academy-heading" aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpandedPlayerAcademyIds(current => { const next = new Set(current); if (next.has(academy.id)) next.delete(academy.id); else next.add(academy.id); return next; })}>
+                    <span className="admin-academy-icon"><Building2 size={17} /></span>
+                    <span className="admin-academy-title"><strong>{academy.name}</strong><small>Academy ID: {academy.id}</small></span>
+                    <span className="admin-academy-counts"><span>{academy.players.length} {academy.players.length === 1 ? "player" : "players"}</span><span>{academy.verifiedCount} verified</span><span>{academy.categories.length} {academy.categories.length === 1 ? "category" : "categories"}</span></span>
+                    <ChevronRight className={`admin-academy-toggle-icon${expanded ? " expanded" : ""}`} size={17} />
+                  </button>
+                  {expanded && <div className="admin-player-academy-details" id={detailsId}>
+                    <div className="admin-player-export-row"><span>{academy.players.length} unique players in this academy</span><button type="button" className="admin-export-button" onClick={() => exportAcademyPlayersPdf(academy)}><FileText size={14} /> Print / Save roster as PDF</button></div>
+                    {academy.categories.length === 0 ? <small className="admin-no-entries">No category registrations are linked to these player records.</small> : academy.categories.map(category => <section className="admin-player-category" key={category.id}>
+                      <div className="admin-player-category-heading"><div><strong>{category.name}</strong>{category.editionName && <small>{category.editionName}</small>}</div><span className="admin-academy-counts"><span>{category.players.length} {category.players.length === 1 ? "player" : "players"}</span><span>{category.players.filter(row => row.player.verification_status === "verified").length} verified</span></span></div>
+                      <div className="admin-player-roster">{category.players.map(({ player, registrationStatus }) => <div className="admin-player-roster-row" key={`${category.id}:${player.id}`}><span className="admin-fixture-icon"><UserRound size={16} /></span><div><strong>{player.given_name} {player.family_name}</strong><small>{player.team_name || "Team details pending"}{player.field_name ? ` · ${player.field_name}` : ""}</small></div><span className={`status-chip status-${player.verification_status}`}>Player: {statusLabel(player.verification_status)}</span><span className={`status-chip status-${registrationStatus || "pending"}`}>Category: {registrationStatus ? statusLabel(registrationStatus) : "Status pending"}</span></div>)}</div>
+                    </section>)}
+                  </div>}
+                </section>;
+              })}
+            </div>
+          )}
         </article>
       ) : isPayments ? (
         <article className="super-admin-panel admin-module-panel"><SectionHeading eyebrow="FINANCE CONTROL" title="Academy payment status" action={<span className="admin-count-pill">{payments.length} academies</span>} /><div className="admin-finance-summary"><span><strong>{paidPayments.length}</strong> paid</span><span><strong>{outstandingPayments.length}</strong> outstanding</span><span><strong>{payments.reduce((sum, payment) => sum + Number(payment.amount_paid || 0), 0).toLocaleString()}</strong> collected</span></div>{payments.length === 0 ? <EmptyState title="No payment records" body="Payment summaries will appear when the secure finance workflow records them." icon={WalletCards} /> : <div className="admin-fixture-list">{payments.map(payment => <div className="admin-fixture-row" key={payment.id}><span className="admin-fixture-icon"><WalletCards size={17} /></span><div><strong>{payment.academy_name || `Academy ${payment.academy_id.slice(0, 8)}`}</strong><small>{payment.currency} {Number(payment.amount_paid).toLocaleString()} paid of {payment.currency} {Number(payment.amount_due).toLocaleString()} due{payment.receipt_reference ? ` · Receipt ${payment.receipt_reference}` : ""}</small></div><span className={`status-chip status-${payment.status}`}>{statusLabel(payment.status)}</span><small>Updated {formatDate(payment.updated_at)}</small></div>)}</div>}<p className="admin-privacy-note">Paystack confirmations must be written by a server-side webhook or verification workflow. This view displays only records confirmed in Supabase and never trusts browser-submitted payment claims.</p></article>
@@ -1489,6 +1595,7 @@ export default function SuperAdminDashboard({
   const [activeSection, setActiveSection] = useState<AdminSection>(getInitialAdminSection);
   const [search, setSearch] = useState("");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const registeredPlayerCount = stats.players || players.length;
   useEffect(() => {
     window.sessionStorage.setItem(activeAdminSectionStorageKey, activeSection);
   }, [activeSection]);
@@ -1547,7 +1654,7 @@ export default function SuperAdminDashboard({
             <span className="super-admin-nav-label">MAIN MANAGEMENT</span>
             {filteredMainItems.map(item => {
               const Icon = item.icon;
-              const count = item.count ? stats[item.count] : 0;
+              const count = item.id === "player-management" ? registeredPlayerCount : item.count ? stats[item.count] : 0;
               return (
                 <button
                   type="button"

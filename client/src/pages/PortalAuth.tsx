@@ -46,6 +46,18 @@ function getPortal(): Portal {
 function statusLabel(status: string) {
   return status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
+
+async function loadAllRows<T>(fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>, pageSize = 1000): Promise<{ data: T[]; error: string | null }> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await fetchPage(from, from + pageSize - 1);
+    if (error) return { data: rows, error: error.message };
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < pageSize) return { data: rows, error: null };
+  }
+}
+
 export default function PortalAuthPage() {
   const [location, navigate] = useLocation();
   const portal = useMemo(getPortal, [location]);
@@ -156,27 +168,27 @@ export default function PortalAuthPage() {
       const notifications: AdminActivity[] = (notificationData.data ?? []).map((item) => ({ id: item.id, title: item.title, body: item.body, created_at: item.created_at, kind: "notification" }));
       const audits: AdminActivity[] = (auditData.data ?? []).map((item) => ({ id: String(item.id), title: item.action.replaceAll("_", " ").replace(/\b\w/g, (letter: string) => letter.toUpperCase()), body: `${item.resource_table.replaceAll("_", " ")} was updated`, created_at: item.occurred_at, kind: "audit" }));
       setActivities([...notifications, ...audits].sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime()).slice(0, 12));
-      const [{ data: editionData, error: editionError }, { data: teamData, error: teamError }, { data: entryData, error: entryError }, { data: playerData, error: playerError }, { data: paymentData, error: paymentError }, { data: roleAssignmentData, error: roleError }, { data: announcementData, error: announcementError }, { data: academyData, error: academyListError }] = await Promise.all([
+      const [{ data: editionData, error: editionError }, { data: teamData, error: teamError }, { data: entryData, error: entryError }, { data: paymentData, error: paymentError }, { data: roleAssignmentData, error: roleError }, { data: announcementData, error: announcementError }, { data: academyData, error: academyListError }] = await Promise.all([
         supabase.from("tournament_editions").select("id,slug,name,season_label,status,start_date,end_date,primary_venue").order("created_at", { ascending: false }).limit(100),
-        supabase.from("teams").select("id,academy_id,name,manager_name,is_active,created_at").order("name").limit(500),
-        supabase.from("team_category_entries").select("id,team_id,edition_id,category_id,status,submitted_at,review_notes").order("created_at", { ascending: false }).limit(500),
-        supabase.from("players").select("id,team_id,given_name,family_name,date_of_birth,verification_status,created_at").order("created_at", { ascending: false }).limit(1000),
+        loadAllRows<AdminTeam>((from, to) => supabase.from("teams").select("id,academy_id,name,manager_name,is_active,created_at").order("name").order("id").range(from, to)),
+        loadAllRows<AdminTeamEntry>((from, to) => supabase.from("team_category_entries").select("id,team_id,edition_id,category_id,status,submitted_at,review_notes").order("created_at", { ascending: false }).order("id").range(from, to)),
         supabase.from("academy_payment_summary").select("id,academy_id,status,amount_due,amount_paid,currency,receipt_reference,updated_at,academy:academies!academy_payment_summary_academy_id_fkey(name)").order("updated_at", { ascending: false }).limit(500),
         supabase.from("user_role_assignments").select("id,user_id,role,edition_id,academy_id,team_id,created_at").order("created_at", { ascending: false }).limit(500),
         supabase.from("announcements").select("id,edition_id,slug,title,body,status,published_at,created_at").order("created_at", { ascending: false }).limit(200),
-        supabase.from("academies").select("id,name").order("name").limit(500),
+        loadAllRows<{ id: string; name: string }>((from, to) => supabase.from("academies").select("id,name").order("name").order("id").range(from, to)),
       ]);
-      if (teamError || entryError || playerError || paymentError || roleError || announcementError || academyListError) setError((teamError || entryError || playerError || paymentError || roleError || announcementError || academyListError)?.message ?? "Some administration records could not be loaded.");
+      const administrationQueryError = teamError || entryError || paymentError?.message || roleError?.message || announcementError?.message || academyListError;
+      if (administrationQueryError) setError(administrationQueryError);
       const academyNames = new Map(((academyData ?? []) as Array<{ id: string; name: string }>).map(academy => [academy.id, academy.name]));
-      setTeams(((teamData ?? []) as AdminTeam[]).map(team => ({ ...team, academy_name: academyNames.get(team.academy_id) ?? null }))); setTeamEntries((entryData ?? []) as AdminTeamEntry[]); setPlayers((playerData ?? []) as AdminPlayer[]); setPayments(((paymentData ?? []) as Array<Record<string, unknown>>).map(row => ({ id: String(row.id), academy_id: String(row.academy_id), academy_name: (row.academy as { name?: string } | null)?.name ?? null, status: String(row.status), amount_due: Number(row.amount_due ?? 0), amount_paid: Number(row.amount_paid ?? 0), currency: String(row.currency ?? "KES"), receipt_reference: row.receipt_reference ? String(row.receipt_reference) : null, updated_at: String(row.updated_at) })) as AdminPayment[]); setAdminRoles((roleAssignmentData ?? []) as AdminRole[]); setAnnouncements((announcementData ?? []) as AdminAnnouncement[]);
+      setTeams((teamData ?? []).map(team => ({ ...team, academy_name: academyNames.get(team.academy_id) ?? null }))); setTeamEntries(entryData ?? []); setPayments(((paymentData ?? []) as Array<Record<string, unknown>>).map(row => ({ id: String(row.id), academy_id: String(row.academy_id), academy_name: (row.academy as { name?: string } | null)?.name ?? null, status: String(row.status), amount_due: Number(row.amount_due ?? 0), amount_paid: Number(row.amount_paid ?? 0), currency: String(row.currency ?? "KES"), receipt_reference: row.receipt_reference ? String(row.receipt_reference) : null, updated_at: String(row.updated_at) })) as AdminPayment[]); setAdminRoles((roleAssignmentData ?? []) as AdminRole[]); setAnnouncements((announcementData ?? []) as AdminAnnouncement[]);
       if (editionError) setError(editionError.message);
       setEditions(((editionData ?? []) as Array<Record<string, unknown>>).map(row => ({
         id: String(row.id), slug: row.slug ? String(row.slug) : undefined, name: String(row.name), season_label: row.season_label ? String(row.season_label) : null,
         status: row.status ? String(row.status) : "draft", start_date: row.start_date ? String(row.start_date) : null,
         end_date: row.end_date ? String(row.end_date) : null, primary_venue: row.primary_venue ? String(row.primary_venue) : null,
       })));
-      const { data: categoryData, error: categoryError } = await supabase.from("tournament_categories").select("id,edition_id,name,age_band,gender_division,competition_format,competition_status,team_capacity,group_count,edition:tournament_editions!tournament_categories_edition_id_fkey(name,season_label)").order("name", { ascending: true }).limit(100);
-      if (categoryError) setError(categoryError.message);
+      const { data: categoryData, error: categoryError } = await loadAllRows<Record<string, unknown>>((from, to) => supabase.from("tournament_categories").select("id,edition_id,name,age_band,gender_division,competition_format,competition_status,team_capacity,group_count,edition:tournament_editions!tournament_categories_edition_id_fkey(name,season_label)").order("name", { ascending: true }).order("id").range(from, to));
+      if (categoryError) setError(categoryError);
       setCompetitions(((categoryData ?? []) as Array<Record<string, unknown>>).map(row => {
         const edition = row.edition as { name?: string; season_label?: string | null } | null;
         return { id: String(row.id), name: String(row.name), season_label: edition?.season_label ?? null, status: String(row.competition_status ?? "draft"), category_count: 0, edition_id: String(row.edition_id), age_band: row.age_band ? String(row.age_band) : null, gender_division: row.gender_division ? String(row.gender_division) : null, competition_format: row.competition_format ? String(row.competition_format) : null, team_capacity: row.team_capacity == null ? null : Number(row.team_capacity), group_count: Number(row.group_count ?? 1) };
@@ -195,19 +207,34 @@ export default function PortalAuthPage() {
         return { fixture_id: String(row.fixture_id), home_score: Number(row.home_score), away_score: Number(row.away_score), result_status: String(row.result_status ?? "approved"), submitted_at: row.submitted_at ? String(row.submitted_at) : null, match_statistics: (row.match_statistics as Record<string, unknown> | null) ?? null, home_name: fixture?.home?.name ?? null, away_name: fixture?.away?.name ?? null, category_name: fixture?.category?.name ?? null, edition_name: fixture?.edition?.name ?? null, season_label: fixture?.edition?.season_label ?? null };
       }));
       const [playerQuery, documentQuery, registrationQuery, teamQuery, academyQuery] = await Promise.all([
-        supabase.from("players").select("id,given_name,family_name,field_name,jersey_number,passport_photo_path,verification_status,team_id").order("created_at", { ascending: false }).limit(500),
-        supabase.from("player_documents").select("id,player_id,storage_path,verification_status,verification_notes,created_at,extracted_given_name,extracted_family_name,extracted_date_of_birth,extraction_confidence,authenticity_status").eq("document_type", "birth_certificate").order("created_at", { ascending: false }).limit(500),
-        supabase.from("player_category_registrations").select("player_id,category_id").limit(500),
-        supabase.from("teams").select("id,name,academy_id").limit(500),
-        supabase.from("academies").select("id,name").limit(500),
+        loadAllRows<{ id: string; given_name: string; family_name: string; field_name?: string | null; jersey_number?: number | null; passport_photo_path?: string | null; verification_status: string; team_id: string; created_at?: string }>((from, to) => supabase.from("players").select("id,given_name,family_name,field_name,jersey_number,passport_photo_path,verification_status,team_id,created_at").order("created_at", { ascending: false }).order("id").range(from, to)),
+        loadAllRows<{ id: string; player_id: string; storage_path: string; verification_status: string; verification_notes?: string | null; created_at: string; extracted_given_name?: string | null; extracted_family_name?: string | null; extracted_date_of_birth?: string | null; extraction_confidence?: number | null; authenticity_status?: string | null }>((from, to) => supabase.from("player_documents").select("id,player_id,storage_path,verification_status,verification_notes,created_at,extracted_given_name,extracted_family_name,extracted_date_of_birth,extraction_confidence,authenticity_status").eq("document_type", "birth_certificate").order("created_at", { ascending: false }).order("id").range(from, to)),
+        loadAllRows<{ player_id: string; category_id: string; edition_id: string; status: string }>((from, to) => supabase.from("player_category_registrations").select("player_id,category_id,edition_id,status").order("player_id").order("category_id").range(from, to)),
+        loadAllRows<{ id: string; name: string; academy_id: string }>((from, to) => supabase.from("teams").select("id,name,academy_id").order("id").range(from, to)),
+        loadAllRows<{ id: string; name: string }>((from, to) => supabase.from("academies").select("id,name").order("id").range(from, to)),
       ]);
-      [playerQuery, documentQuery, registrationQuery, teamQuery, academyQuery].forEach(query => { if (query.error && !/schema cache|does not exist/i.test(query.error.message)) setError(query.error.message); });
-      const teamById = new Map(((teamQuery.data ?? []) as Array<{ id: string; name: string; academy_id: string }>).map(team => [team.id, team]));
-      const academyById = new Map(((academyQuery.data ?? []) as Array<{ id: string; name: string }>).map(academy => [academy.id, academy.name]));
-      const documentByPlayer = new Map(((documentQuery.data ?? []) as Array<{ id: string; player_id: string; storage_path: string; verification_status: string; verification_notes?: string | null; created_at: string; extracted_given_name?: string | null; extracted_family_name?: string | null; extracted_date_of_birth?: string | null; extraction_confidence?: number | null; authenticity_status?: string | null }>).map(document => [document.player_id, document]));
-      const categoryById = new Map(((categoryData ?? []) as Array<{ id: string; name: string }>).map(category => [category.id, category.name]));
-      const categoryByPlayer = new Map(((registrationQuery.data ?? []) as Array<{ player_id: string; category_id: string }>).map(registration => [registration.player_id, categoryById.get(registration.category_id) ?? "Category pending"]));
-      setPlayers(((playerQuery.data ?? []) as Array<{ id: string; given_name: string; family_name: string; field_name?: string | null; jersey_number?: number | null; passport_photo_path?: string | null; verification_status: string; team_id: string }>).map(player => { const team = teamById.get(player.team_id); const document = documentByPlayer.get(player.id); return { id: player.id, team_id: player.team_id, given_name: player.given_name, family_name: player.family_name, field_name: player.field_name ?? null, jersey_number: player.jersey_number ?? null, passport_photo_path: player.passport_photo_path ?? null, verification_status: player.verification_status, team_name: team?.name ?? "Team pending", academy_name: team ? academyById.get(team.academy_id) ?? "Academy pending" : "Academy pending", category_name: categoryByPlayer.get(player.id) ?? "Category pending", document_id: document?.id ?? null, document_path: document?.storage_path ?? null, document_status: document?.verification_status ?? null, document_notes: document?.verification_notes ?? null, document_created_at: document?.created_at ?? null, extracted_given_name: document?.extracted_given_name ?? null, extracted_family_name: document?.extracted_family_name ?? null, extracted_date_of_birth: document?.extracted_date_of_birth ?? null, extraction_confidence: document?.extraction_confidence ?? null, authenticity_status: document?.authenticity_status ?? null }; }));
+      [playerQuery, documentQuery, registrationQuery, teamQuery, academyQuery].forEach(query => { if (query.error && !/schema cache|does not exist/i.test(query.error)) setError(query.error); });
+      const teamById = new Map((teamQuery.data ?? []).map(team => [team.id, team]));
+      const academyById = new Map((academyQuery.data ?? []).map(academy => [academy.id, academy.name]));
+      const documentByPlayer = new Map<string, (typeof documentQuery.data)[number]>();
+      for (const document of documentQuery.data) if (!documentByPlayer.has(document.player_id)) documentByPlayer.set(document.player_id, document);
+      const categoryById = new Map(((categoryData ?? []) as Array<Record<string, unknown>>).map(category => {
+        const edition = category.edition as { name?: string } | null;
+        return [String(category.id), { id: String(category.id), edition_id: String(category.edition_id), name: String(category.name), edition_name: edition?.name ?? null }] as const;
+      }));
+      const categoryByPlayer = new Map<string, Array<{ category_id: string; edition_id: string; category_name: string; edition_name: string | null; registration_status: string }>>();
+      for (const registration of registrationQuery.data) {
+        const category = categoryById.get(registration.category_id);
+        const rows = categoryByPlayer.get(registration.player_id) ?? [];
+        rows.push({ category_id: registration.category_id, edition_id: registration.edition_id || category?.edition_id || "", category_name: category?.name ?? "Category pending", edition_name: category?.edition_name ?? null, registration_status: registration.status });
+        categoryByPlayer.set(registration.player_id, rows);
+      }
+      setPlayers(playerQuery.data.map(player => {
+        const team = teamById.get(player.team_id);
+        const document = documentByPlayer.get(player.id);
+        const registrations = categoryByPlayer.get(player.id) ?? [];
+        return { id: player.id, team_id: player.team_id, given_name: player.given_name, family_name: player.family_name, field_name: player.field_name ?? null, jersey_number: player.jersey_number ?? null, passport_photo_path: player.passport_photo_path ?? null, verification_status: player.verification_status, created_at: player.created_at, academy_id: team?.academy_id, team_name: team?.name ?? "Team pending", academy_name: team ? academyById.get(team.academy_id) ?? "Academy pending" : "Academy pending", category_name: registrations[0]?.category_name ?? "Category pending", category_registrations: registrations, document_id: document?.id ?? null, document_path: document?.storage_path ?? null, document_status: document?.verification_status ?? null, document_notes: document?.verification_notes ?? null, document_created_at: document?.created_at ?? null, extracted_given_name: document?.extracted_given_name ?? null, extracted_family_name: document?.extracted_family_name ?? null, extracted_date_of_birth: document?.extracted_date_of_birth ?? null, extraction_confidence: document?.extraction_confidence ?? null, authenticity_status: document?.authenticity_status ?? null };
+      }));
     }
     if (portal === "administration" && rolesIncludeAdmin(roleData, portal)) {
       const { data, error: fixtureError } = await supabase.from("fixtures")
