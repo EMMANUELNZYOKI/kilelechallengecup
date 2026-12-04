@@ -1648,7 +1648,7 @@ export default function SuperAdminDashboard({
             <span className="super-admin-nav-label">MAIN MANAGEMENT</span>
             {filteredMainItems.map(item => {
               const Icon = item.icon;
-              const count = item.id === "player-management" ? registeredPlayerCount : item.id === "team-management" ? registeredCategoryCount : item.count ? stats[item.count] : 0;
+              const count = item.id === "player-management" ? registeredPlayerCount : item.count ? stats[item.count] : 0;
               return (
                 <button
                   type="button"
