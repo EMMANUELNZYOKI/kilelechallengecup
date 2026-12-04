@@ -645,6 +645,7 @@ function AdminWorkspace({
   const [temporaryPassword, setTemporaryPassword] = useState("");
   const [editionForm, setEditionForm] = useState({ slug: "", name: "", seasonLabel: "", summary: "", startDate: "", endDate: "", venue: "" });
   const [competitionForm, setCompetitionForm] = useState({ editionId: "", categorySlug: "", teamCapacity: "" });
+  const [competitionView, setCompetitionView] = useState<"all" | "active">("all");
   const [scheduleForm, setScheduleForm] = useState({ categoryId: "", startDate: "", startTime: "", intervalMinutes: "120", durationMinutes: "90", venue: "" });
   const [announcementForm, setAnnouncementForm] = useState({ editionId: "", slug: "", title: "", body: "" });
   const [selectedVerificationTeamId, setSelectedVerificationTeamId] = useState<string | null>(null);
@@ -652,6 +653,8 @@ function AdminWorkspace({
   const selectedVerificationPlayers = selectedVerificationTeamId ? players.filter(player => player.team_id === selectedVerificationTeamId) : [];
   const selectedScheduleCompetition = competitions.find(competition => competition.id === scheduleForm.categoryId);
   const selectedScheduleEdition = editions.find(edition => edition.id === selectedScheduleCompetition?.edition_id);
+  const activeCompetitions = competitions.filter(competition => competition.status === "active");
+  const displayedCompetitions = competitionView === "active" ? activeCompetitions : competitions;
   const paidPayments = payments.filter(payment => payment.status === "paid");
   const outstandingPayments = payments.filter(payment => payment.status !== "paid");
   const standings = useMemo(() => {
@@ -716,15 +719,33 @@ function AdminWorkspace({
         </div>
       </div>
       <div className="admin-module-metric-row">
-        <article className="admin-module-metric">
-          <span className="admin-module-icon">
-            <Icon size={20} />
-          </span>
-          <div>
-            <strong>{definition.metric(stats)}</strong>
-            <small>{definition.metricLabel}</small>
-          </div>
-        </article>
+        {isCompetition ? (
+          <button
+            type="button"
+            className="admin-module-metric admin-module-metric-button"
+            onClick={() => setCompetitionView("active")}
+            title="Show active competitions"
+          >
+            <span className="admin-module-icon">
+              <Icon size={20} />
+            </span>
+            <div>
+              <strong>{definition.metric(stats)}</strong>
+              <small>{competitionView === "active" ? "Active competitions" : definition.metricLabel}</small>
+            </div>
+            <ChevronRight size={16} />
+          </button>
+        ) : (
+          <article className="admin-module-metric">
+            <span className="admin-module-icon">
+              <Icon size={20} />
+            </span>
+            <div>
+              <strong>{definition.metric(stats)}</strong>
+              <small>{definition.metricLabel}</small>
+            </div>
+          </article>
+        )}
         <article className="admin-module-status">
           <span className="health-dot" /> Live database view
           <div>
@@ -876,7 +897,20 @@ function AdminWorkspace({
         </article>
       ) : isCompetition ? (
         <article className="super-admin-panel admin-module-panel">
-          <SectionHeading eyebrow="CONFIGURABLE COMPETITIONS" title="Competition management" action={<span className="admin-count-pill">{competitions.length} records</span>} />
+          <SectionHeading
+            eyebrow="CONFIGURABLE COMPETITIONS"
+            title="Competition management"
+            action={
+              <button
+                type="button"
+                className="admin-count-pill admin-count-button"
+                onClick={() => setCompetitionView(competitionView === "active" ? "all" : "active")}
+                title={competitionView === "active" ? "Show all competitions" : "Show active competitions"}
+              >
+                {competitionView === "active" ? `Show all · ${competitions.length}` : `${competitions.length} competitions`}
+              </button>
+            }
+          />
           <form className="portal-form admin-official-form" onSubmit={event => { event.preventDefault(); void onCreateCompetition(competitionForm); }}>
             <p>Choose an edition and a standard Kilele category. The system creates it as a league competition and fills in the technical details automatically.</p>
             <div className="portal-form-row"><label>Tournament edition<select required value={competitionForm.editionId} onChange={event => setCompetitionForm({ ...competitionForm, editionId: event.target.value })}><option value="">Select an edition</option>{editions.map(edition => <option key={edition.id} value={edition.id}>{edition.name} {edition.season_label ? `· ${edition.season_label}` : ""}</option>)}</select></label><label>Competition category<select required value={competitionForm.categorySlug} onChange={event => setCompetitionForm({ ...competitionForm, categorySlug: event.target.value })}><option value="">Select a category</option>{STANDARD_COMPETITION_CATEGORIES.map(category => <option key={category.slug} value={category.slug}>{category.name}</option>)}</select></label></div>
@@ -884,7 +918,7 @@ function AdminWorkspace({
             <p className="portal-form-hint">Format: League / round robin. There are no knockout rounds. The final standings determine the winner.</p>
             <button className="admin-module-button" disabled={busy}>Create league competition</button>
           </form>
-          {competitions.length === 0 ? <EmptyState title="No competitions configured" body="Create a competition above, or wait for a real database record to be published." icon={Trophy} /> : <div className="admin-fixture-list">{competitions.map(competition => <div className="admin-fixture-row" key={competition.id}><span className="admin-fixture-icon"><Trophy size={17} /></span><div><strong>{competition.name}</strong><small>{competition.season_label || "Edition season not set"} · {[competition.age_band, competition.gender_division, competition.competition_format].filter(Boolean).join(" · ") || "Rules not configured"}</small></div><span className={`status-chip status-${competition.status}`}>{statusLabel(competition.status)}</span><div className="admin-row-actions">{competition.status === "draft" && <button type="button" disabled={busy} onClick={() => void onSetCompetitionPublication(competition.id, "activate")}>Activate</button>}{competition.status === "active" && <button type="button" disabled={busy} onClick={() => void onSetCompetitionPublication(competition.id, "publish")}>Publish</button>}{competition.status !== "archived" && <button type="button" className="danger-action" disabled={busy} onClick={() => void onSetCompetitionPublication(competition.id, "archive")}>Archive</button>}</div></div>)}</div>}
+          {displayedCompetitions.length === 0 ? <EmptyState title={competitionView === "active" ? "No active competitions" : "No competitions configured"} body={competitionView === "active" ? "No competitions currently have Active status. Use Show all to review drafts, suspended and archived records." : "Create a competition above, or wait for a real database record to be published."} icon={Trophy} /> : <div className="admin-fixture-list">{displayedCompetitions.map(competition => <div className="admin-fixture-row" key={competition.id}><span className="admin-fixture-icon"><Trophy size={17} /></span><div><strong>{competition.name}</strong><small>{competition.season_label || "Edition season not set"} · {[competition.age_band, competition.gender_division, competition.competition_format].filter(Boolean).join(" · ") || "Rules not configured"}</small></div><span className={`status-chip status-${competition.status}`}>{statusLabel(competition.status)}</span><div className="admin-row-actions">{competition.status === "draft" && <button type="button" disabled={busy} onClick={() => void onSetCompetitionPublication(competition.id, "activate")}>Activate</button>}{competition.status === "active" && <button type="button" disabled={busy} onClick={() => void onSetCompetitionPublication(competition.id, "publish")}>Publish</button>}{competition.status !== "archived" && <button type="button" className="danger-action" disabled={busy} onClick={() => void onSetCompetitionPublication(competition.id, "archive")}>Archive</button>}</div></div>)}</div>}
         </article>
       ) : isOfficials ? (
         <article className="super-admin-panel admin-module-panel">

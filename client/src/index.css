@@ -499,7 +499,7 @@ button:not(:disabled), a[href] { cursor: pointer; }
 .admin-module-button:hover { filter: brightness(1.05); }
 .admin-module-button:disabled { opacity: .65; cursor: wait; }
 .admin-module-metric-row { margin-top: 14px; display: grid; grid-template-columns: minmax(230px, .7fr) minmax(260px, 1fr); gap: 14px; }
-.admin-module-metric, .admin-module-status { min-height: 78px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; border: 1px solid #d9e1eb; border-radius: 10px; background: #fff; box-shadow: 0 4px 14px rgba(25,46,75,.05); }
+.admin-module-metric, .admin-module-status { min-height: 78px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; border: 1px solid #d9e1eb; border-radius: 10px; background: #fff; box-shadow: 0 4px 14px rgba(25,46,75,.05); }.admin-module-metric-button{width:100%;text-align:left;cursor:pointer;font:inherit}.admin-module-metric-button:hover{border-color:#176ab7;box-shadow:0 6px 18px rgba(23,106,183,.12);transform:translateY(-1px)}.admin-module-metric-button:focus-visible{outline:3px solid #8fc5f2;outline-offset:2px}
 .admin-module-metric > div { display: grid; gap: 4px; }
 .admin-module-metric strong { color: #12233a; font-size: 25px; line-height: 1; }
 .admin-module-metric small, .admin-module-status small { color: #718196; font-size: 9px; }
