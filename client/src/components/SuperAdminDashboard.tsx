@@ -1449,7 +1449,7 @@ export default function SuperAdminDashboard({
           className="super-admin-logout"
           onClick={onSignOut}
         >
-          <LogOut size={17} /> Logout
+          <LogOut size={17} /> Log out
         </button>
       </aside>
       <div className="super-admin-main">

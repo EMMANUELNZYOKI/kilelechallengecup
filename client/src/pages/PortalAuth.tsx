@@ -29,11 +29,11 @@ function OfficialAccessPending({ session, error, onSignOut }: { session: Session
   return <section className="official-access-shell">
     <header className="official-access-topbar">
       <div className="official-brand"><img src="/kilele.jpeg" alt="Kilele Challenge Cup crest" /><span><strong>Kilele Challenge Cup</strong><small>Match Official Workspace</small></span></div>
-      <button className="official-signout" onClick={onSignOut}><LogOut size={14} /> Sign out</button>
+      <button className="official-signout" onClick={onSignOut}><LogOut size={14} /> Log out</button>
     </header>
     <div className="official-access-body">
       <div className="official-access-hero"><p className="official-kicker">SECURE MATCHDAY ACCESS</p><h1>Match Official Portal</h1><p>Published fixtures, match reporting and administrator review in one focused workspace.</p><div className="official-access-hero-meta"><span><ShieldCheck size={14} /> Role checked</span><span><CheckCircle2 size={14} /> Account signed in</span></div></div>
-      <div className="official-access-card"><div className="official-access-icon"><ShieldCheck size={22} /></div><p className="official-kicker">ACCESS PENDING</p><h2>Your official account is not active yet</h2><p>{error || "A Super Administrator must assign and activate the Match Official role before this workspace can be opened."}</p><div className="official-access-actions"><button className="official-primary-button" onClick={() => window.location.reload()}>Check access again</button><button className="official-secondary-button" onClick={onSignOut}>Sign out</button></div><small>Signed in as {session.user.email}</small></div>
+      <div className="official-access-card"><div className="official-access-icon"><ShieldCheck size={22} /></div><p className="official-kicker">ACCESS PENDING</p><h2>Your official account is not active yet</h2><p>{error || "A Super Administrator must assign and activate the Match Official role before this workspace can be opened."}</p><div className="official-access-actions"><button className="official-primary-button" onClick={() => window.location.reload()}>Check access again</button><button className="official-secondary-button" onClick={onSignOut}>Log out</button></div><small>Signed in as {session.user.email}</small></div>
     </div>
   </section>;
 }
@@ -507,7 +507,15 @@ export default function PortalAuthPage() {
     return [kickoff, fixture.venue, fixture.match_status.replaceAll("_", " ")].filter(Boolean).join(" · ");
   }
 
-  async function signOut() { await supabase.auth.signOut(); window.sessionStorage.removeItem(adminSessionHintKey); window.sessionStorage.removeItem("kilele-admin-active-section"); window.sessionStorage.removeItem(activePortalSessionKey); setApplications([]); setRoles([]); setSession(null); }
+  async function signOut() {
+    await supabase.auth.signOut();
+    window.sessionStorage.removeItem(adminSessionHintKey);
+    window.sessionStorage.removeItem("kilele-admin-active-section");
+    window.sessionStorage.removeItem(activePortalSessionKey);
+    window.sessionStorage.removeItem("kilele-academy-last-section");
+    setApplications([]); setRoles([]); setSession(null);
+    window.location.assign("/portals");
+  }
 
   const showAdminShell = portal === "administration" && Boolean(session || (loading && adminSessionHint));
   const academyScope: AcademyScope = {
@@ -573,7 +581,7 @@ export default function PortalAuthPage() {
         </form>
         {portal !== "academy" && <p className="portal-auth-footnote">Sign in with an authorized account to continue.</p>}
       </section> : passwordSetupRequested && !passwordSetupDone ? <section className="portal-auth-card password-setup-main"><h1>Set your portal password</h1><p>Choose a new password for your authorized Kilele portal account.</p>{!session && <p className="portal-form-message">Complete the password link from your email, then return here.</p>}<form className="portal-form" onSubmit={submitInitialPassword}><PasswordInput id="new-portal-password" label="New password" required minLength={12} autoComplete="new-password" value={invitePassword} onChange={(event) => setInvitePassword(event.target.value)} /><PasswordInput id="confirm-portal-password" label="Confirm password" required minLength={12} autoComplete="new-password" value={invitePasswordConfirm} onChange={(event) => setInvitePasswordConfirm(event.target.value)} />{error && <p className="portal-form-message error" role="alert">{error}</p>}<button className="button button-dark" disabled={busy || !session}>{busy ? "Saving…" : "Set password"}</button></form></section> : passwordSetupDone ? <section className="portal-auth-card"><h1>Password updated</h1><p>Your password is set. You can continue to the Match Official Portal.</p><button className="button button-dark" onClick={() => setPasswordSetupDone(false)}>Continue</button></section> : portal === "official" && hasPortalRole && session ? <MatchOfficialDashboard session={session} /> : portal === "official" && session ? <OfficialAccessPending session={session} error={error} onSignOut={() => void signOut()} /> : portal === "administration" && hasPortalRole ? adminDashboard : <section className="portal-auth-card">
-        <div className="portal-signed-in"><div><p className="eyebrow dark-eyebrow">SIGNED IN</p><strong>{session.user.email}</strong></div><button className="button button-outline button-small" onClick={() => void signOut()}><LogOut size={14} /> Sign out</button></div>
+        <div className="portal-signed-in"><div><p className="eyebrow dark-eyebrow">SIGNED IN</p><strong>{session.user.email}</strong></div><button className="button button-outline button-small" onClick={() => void signOut()}><LogOut size={14} /> Log out</button></div>
         {error && <p className="portal-form-message error" role="alert">{error}</p>}{notice && <p className="portal-form-message success" role="status">{notice}</p>}
         {portal === "academy" ? <>
           {applications.length > 0 && <div className="portal-application-list"><h2>Your applications</h2>{applications.map((app) => <article className="portal-application-item" key={app.id}><div><strong>{app.organization_name}</strong><span className="portal-application-status">{statusLabel(app.status)}</span></div><p>Reference: <code>{app.application_reference}</code></p>{app.review_notes && <p className="portal-review-note">Administrator message: {app.review_notes}</p>}</article>)}</div>}
