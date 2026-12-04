@@ -146,7 +146,7 @@ export type AdminCompetition = {
 };
 
 export type AdminEdition = { id: string; slug?: string; name: string; season_label: string | null; status?: string; start_date?: string | null; end_date?: string | null; primary_venue?: string | null };
-export type AdminTeam = { id: string; academy_id: string; name: string; manager_name: string | null; is_active: boolean; created_at: string };
+export type AdminTeam = { id: string; academy_id: string; academy_name?: string | null; name: string; manager_name: string | null; is_active: boolean; created_at: string };
 export type AdminTeamEntry = { id: string; team_id: string; edition_id: string; category_id: string; status: string; submitted_at: string | null; review_notes: string | null };
 export type AdminPlayer = { id: string; team_id: string; given_name: string; family_name: string; field_name?: string | null; jersey_number?: number | null; date_of_birth?: string; verification_status: string; created_at?: string; team_name?: string; academy_name?: string; category_name?: string; document_id?: string | null; document_path?: string | null; document_status?: string | null; document_notes?: string | null; document_created_at?: string | null; extracted_given_name?: string | null; extracted_family_name?: string | null; extracted_date_of_birth?: string | null; extraction_confidence?: number | null; authenticity_status?: string | null; passport_photo_path?: string | null };
 export type AdminPayment = { id: string; academy_id: string; academy_name?: string | null; status: string; amount_due: number; amount_paid: number; currency: string; receipt_reference: string | null; updated_at: string };
@@ -658,6 +658,23 @@ function AdminWorkspace({
   const [announcementForm, setAnnouncementForm] = useState({ editionId: "", slug: "", title: "", body: "" });
   const [selectedVerificationTeamId, setSelectedVerificationTeamId] = useState<string | null>(null);
   const verificationTeams = useMemo(() => [...new Map(players.map(player => [player.team_id, { id: player.team_id, name: player.team_name || `Team ${player.team_id.slice(0, 8)}`, academy: player.academy_name || "Academy pending" }])).values()].sort((left, right) => left.name.localeCompare(right.name)), [players]);
+  const teamsByAcademy = useMemo(() => {
+    const groups = new Map<string, { id: string; name: string; teams: Array<{ team: AdminTeam; entries: AdminTeamEntry[] }>; categoryCount: number }>();
+    teams.forEach(team => {
+      const academyName = team.academy_name?.trim() || `Academy ${team.academy_id.slice(0, 8)}`;
+      let group = groups.get(team.academy_id);
+      if (!group) {
+        group = { id: team.academy_id, name: academyName, teams: [], categoryCount: 0 };
+        groups.set(team.academy_id, group);
+      }
+      const entries = teamEntries.filter(entry => entry.team_id === team.id);
+      group.teams.push({ team, entries });
+      group.categoryCount += entries.length;
+    });
+    return [...groups.values()]
+      .map(group => ({ ...group, teams: group.teams.sort((left, right) => left.team.name.localeCompare(right.team.name)) }))
+      .sort((left, right) => left.name.localeCompare(right.name));
+  }, [teams, teamEntries]);
   const selectedVerificationPlayers = selectedVerificationTeamId ? players.filter(player => player.team_id === selectedVerificationTeamId) : [];
   const selectedScheduleCompetition = competitions.find(competition => competition.id === scheduleForm.categoryId);
   const selectedScheduleEdition = editions.find(edition => edition.id === selectedScheduleCompetition?.edition_id);
@@ -824,12 +841,42 @@ function AdminWorkspace({
         </article>
       ) : isTeams ? (
         <article className="super-admin-panel admin-module-panel">
-          <SectionHeading eyebrow="TEAM OPERATIONS" title="Academies, teams and category entries" action={<span className="admin-count-pill">{teams.length} teams</span>} />
-          <p className="admin-module-description">An academy owns teams. Each team can enter multiple configured competition categories; category entries are shown underneath the team instead of treating every category as a separate team.</p>
-          {teams.length === 0 ? <EmptyState title="No registered teams" body="Approved academies will appear here once they create team records." icon={Users} /> : <div className="admin-fixture-list">{teams.map(team => {
-            const entries = teamEntries.filter(entry => entry.team_id === team.id);
-            return <div className="admin-fixture-row" key={team.id}><span className="admin-fixture-icon"><Users size={17} /></span><div><strong>{team.name}</strong><small>Academy {team.academy_id.slice(0, 8)} · {entries.length} registered categor{entries.length === 1 ? "y" : "ies"}</small>{entries.length > 0 && <div className="admin-entry-tags">{entries.map(entry => <span className="status-chip" key={entry.id}>{competitions.find(item => item.id === entry.category_id)?.name || `Category ${entry.category_id.slice(0, 8)}`} · {statusLabel(entry.status)}</span>)}</div>}</div><span className={`status-chip status-${team.is_active ? "active" : "suspended"}`}>{team.is_active ? "Active" : "Inactive"}</span></div>;
-          })}</div>}
+          <SectionHeading eyebrow="TEAM OPERATIONS" title="Registered teams by academy" action={<span className="admin-count-pill">{teams.length} teams</span>} />
+          <p className="admin-module-description">Academies are sorted by name, with every team and its tournament category entries grouped underneath. Counts make it easy to compare academy registrations at a glance.</p>
+          <div className="admin-team-summary" aria-label="Registration totals">
+            <span><strong>{teamsByAcademy.length}</strong> academies</span>
+            <span><strong>{teams.length}</strong> teams</span>
+            <span><strong>{teamsByAcademy.reduce((total, academy) => total + academy.categoryCount, 0)}</strong> category entries</span>
+          </div>
+          {teams.length === 0 ? <EmptyState title="No registered teams" body="Approved academies will appear here once they create team records." icon={Users} /> : <div className="admin-academy-groups">
+            {teamsByAcademy.map(academy => (
+              <section className="admin-academy-group" key={academy.id} aria-label={`${academy.name} registrations`}>
+                <header className="admin-academy-heading">
+                  <span className="admin-academy-icon"><Building2 size={18} /></span>
+                  <div className="admin-academy-title"><strong>{academy.name}</strong><small>Academy ID {academy.id.slice(0, 8)}</small></div>
+                  <div className="admin-academy-counts"><span>{academy.teams.length} {academy.teams.length === 1 ? "team" : "teams"}</span><span>{academy.categoryCount} {academy.categoryCount === 1 ? "category entry" : "category entries"}</span></div>
+                </header>
+                <div className="admin-academy-team-list">
+                  {academy.teams.map(({ team, entries }) => (
+                    <div className="admin-academy-team" key={team.id}>
+                      <div className="admin-academy-team-heading">
+                        <span className="admin-fixture-icon"><Users size={16} /></span>
+                        <div><strong>{team.name}</strong><small>{entries.length} registered {entries.length === 1 ? "category" : "categories"}{team.manager_name ? ` · Manager: ${team.manager_name}` : ""}</small></div>
+                        <span className={`status-chip status-${team.is_active ? "active" : "suspended"}`}>{team.is_active ? "Active" : "Inactive"}</span>
+                      </div>
+                      {entries.length > 0 ? <div className="admin-entry-tags">{[...entries].sort((left, right) => (competitions.find(item => item.id === left.category_id)?.name || "").localeCompare(competitions.find(item => item.id === right.category_id)?.name || "")).map(entry => {
+                        const competition = competitions.find(item => item.id === entry.category_id);
+                        const edition = editions.find(item => item.id === entry.edition_id);
+                        const entryLabel = competition?.name || `Category ${entry.category_id.slice(0, 8)}`;
+                        const editionLabel = edition?.name || competition?.season_label;
+                        return <span className="status-chip" key={entry.id}>{entryLabel}{editionLabel ? ` · ${editionLabel}` : ""} · {statusLabel(entry.status)}</span>;
+                      })}</div> : <small className="admin-no-entries">No category entries registered yet</small>}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>}
         </article>
       ) : isPlayers ? (
         <article className="super-admin-panel admin-module-panel">
