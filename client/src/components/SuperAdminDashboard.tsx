@@ -7,10 +7,12 @@ import {
   CheckCircle2,
   ChevronRight,
   ClipboardCheck,
+  Download,
   FileText,
   LayoutDashboard,
   LogOut,
   Menu,
+  Printer,
   RefreshCw,
   Search,
   Settings,
@@ -657,22 +659,24 @@ function AdminWorkspace({
   const [scheduleForm, setScheduleForm] = useState({ categoryId: "", startDate: "", startTime: "", intervalMinutes: "120", durationMinutes: "90", venue: "" });
   const [announcementForm, setAnnouncementForm] = useState({ editionId: "", slug: "", title: "", body: "" });
   const [selectedVerificationTeamId, setSelectedVerificationTeamId] = useState<string | null>(null);
+  const [expandedAcademyIds, setExpandedAcademyIds] = useState<Set<string>>(() => new Set());
   const verificationTeams = useMemo(() => [...new Map(players.map(player => [player.team_id, { id: player.team_id, name: player.team_name || `Team ${player.team_id.slice(0, 8)}`, academy: player.academy_name || "Academy pending" }])).values()].sort((left, right) => left.name.localeCompare(right.name)), [players]);
   const teamsByAcademy = useMemo(() => {
-    const groups = new Map<string, { id: string; name: string; teams: Array<{ team: AdminTeam; entries: AdminTeamEntry[] }>; categoryCount: number }>();
+    const groups = new Map<string, { id: string; name: string; teams: Array<{ team: AdminTeam; entries: AdminTeamEntry[] }>; categoryKeys: Set<string>; entryCount: number }>();
     teams.forEach(team => {
       const academyName = team.academy_name?.trim() || `Academy ${team.academy_id.slice(0, 8)}`;
       let group = groups.get(team.academy_id);
       if (!group) {
-        group = { id: team.academy_id, name: academyName, teams: [], categoryCount: 0 };
+        group = { id: team.academy_id, name: academyName, teams: [], categoryKeys: new Set(), entryCount: 0 };
         groups.set(team.academy_id, group);
       }
       const entries = teamEntries.filter(entry => entry.team_id === team.id);
       group.teams.push({ team, entries });
-      group.categoryCount += entries.length;
+      group.entryCount += entries.length;
+      entries.forEach(entry => group.categoryKeys.add(`${entry.edition_id}:${entry.category_id}`));
     });
     return [...groups.values()]
-      .map(group => ({ ...group, teams: group.teams.sort((left, right) => left.team.name.localeCompare(right.team.name)) }))
+      .map(({ categoryKeys, ...group }) => ({ ...group, categoryCount: categoryKeys.size, teams: group.teams.sort((left, right) => left.team.name.localeCompare(right.team.name)) }))
       .sort((left, right) => left.name.localeCompare(right.name));
   }, [teams, teamEntries]);
   const selectedVerificationPlayers = selectedVerificationTeamId ? players.filter(player => player.team_id === selectedVerificationTeamId) : [];
@@ -703,10 +707,55 @@ function AdminWorkspace({
     return [...table.values()].sort((left, right) => right.points - left.points || (right.goals_for - right.goals_against) - (left.goals_for - left.goals_against) || right.goals_for - left.goals_for);
   }, [results]);
   function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number>>) {
-    const escape = (value: string | number) => `"${String(value).replaceAll('"', '""')}"`;
-    const csv = [headers, ...rows].map(row => row.map(escape).join(",")).join("\n");
+    const escape = (value: string | number) => {
+      const rawValue = String(value);
+      const safeValue = typeof value === "string" && /^[\t\r ]*[=+@-]/.test(rawValue) ? `'${rawValue}` : rawValue;
+      return `"${safeValue.replaceAll('"', '""')}"`;
+    };
+    const csv = `\uFEFF${[headers, ...rows].map(row => row.map(escape).join(",")).join("\r\n")}`;
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a"); link.href = url; link.download = filename; link.click(); URL.revokeObjectURL(url);
+    const link = document.createElement("a"); link.href = url; link.download = filename; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function academyTeamExportRows(): Array<Array<string | number>> {
+    return teamsByAcademy.flatMap(academy => academy.teams.flatMap(({ team, entries }) => {
+      const teamDetails = [academy.name, academy.id, team.name, team.id, team.manager_name || "", team.is_active ? "Active" : "Inactive"];
+      if (entries.length === 0) return [[...teamDetails, "", "", "No category entries"]];
+      return [...entries].sort((left, right) => (competitions.find(item => item.id === left.category_id)?.name || "").localeCompare(competitions.find(item => item.id === right.category_id)?.name || "")).map(entry => {
+        const competition = competitions.find(item => item.id === entry.category_id);
+        const edition = editions.find(item => item.id === entry.edition_id);
+        return [...teamDetails, competition?.name || `Category ${entry.category_id.slice(0, 8)}`, edition?.name || competition?.season_label || "", statusLabel(entry.status)];
+      });
+    }));
+  }
+  function exportAcademyTeamsPdf() {
+    const reportWindow = window.open("", "_blank");
+    if (!reportWindow) {
+      window.alert("Allow pop-ups for this site to print or save the academy team report as a PDF.");
+      return;
+    }
+    const escapeHtml = (value: string | number) => String(value).replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
+    const categoryTotal = teamsByAcademy.reduce((total, academy) => total + academy.categoryCount, 0);
+    const academySections = teamsByAcademy.map(academy => {
+      const rows = academy.teams.flatMap(({ team, entries }) => {
+        const teamCells = `<td>${escapeHtml(team.name)}</td><td>${escapeHtml(team.manager_name || "—")}</td><td>${team.is_active ? "Active" : "Inactive"}</td>`;
+        if (entries.length === 0) return [`<tr>${teamCells}<td colspan="3" class="empty-category">No category entries</td></tr>`];
+        return [...entries].sort((left, right) => (competitions.find(item => item.id === left.category_id)?.name || "").localeCompare(competitions.find(item => item.id === right.category_id)?.name || "")).map(entry => {
+          const competition = competitions.find(item => item.id === entry.category_id);
+          const edition = editions.find(item => item.id === entry.edition_id);
+          return `<tr>${teamCells}<td>${escapeHtml(competition?.name || `Category ${entry.category_id.slice(0, 8)}`)}</td><td>${escapeHtml(edition?.name || competition?.season_label || "—")}</td><td>${escapeHtml(statusLabel(entry.status))}</td></tr>`;
+        });
+      }).join("");
+      return `<section class="academy"><div class="academy-heading"><div><h2>${escapeHtml(academy.name)}</h2><p>Academy ID: ${escapeHtml(academy.id)}</p></div><strong>${academy.teams.length} ${academy.teams.length === 1 ? "team" : "teams"} · ${academy.categoryCount} ${academy.categoryCount === 1 ? "registered category" : "registered categories"}</strong></div><table><thead><tr><th>Team</th><th>Manager</th><th>Team status</th><th>Category</th><th>Tournament edition</th><th>Entry status</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+    }).join("");
+    const generatedAt = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date());
+    reportWindow.document.open();
+    reportWindow.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Kilele Challenge Cup — Academy Team Report</title><style>
+      @page{size:auto;margin:16mm}*{box-sizing:border-box}body{margin:0;color:#172b42;font-family:Arial,Helvetica,sans-serif;font-size:10px}header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding:0 0 14px;border-bottom:2px solid #176ab7}h1{margin:0 0 5px;font-size:23px}header p{margin:0;color:#62758a;font-size:10px}.summary{display:flex;gap:8px;margin:14px 0 18px}.summary span{padding:8px 10px;border:1px solid #dce5ef;border-radius:5px;background:#f7fafd}.summary strong{color:#193451;font-size:13px}.academy{margin:0 0 18px;break-inside:avoid}.academy-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 10px;border:1px solid #dce5ef;border-bottom:0;background:#f3f7fb}.academy-heading h2{margin:0;font-size:14px}.academy-heading p{margin:4px 0 0;color:#78899a;font-size:8px}.academy-heading>strong{white-space:nowrap;font-size:9px}table{width:100%;border-collapse:collapse;table-layout:auto}th,td{padding:6px 7px;border:1px solid #e1e7ed;text-align:left;vertical-align:top}th{background:#eaf1f7;color:#314c67;font-size:8px;text-transform:uppercase;letter-spacing:.04em}td{font-size:9px}.empty-category{color:#75869a;font-style:italic}footer{margin-top:18px;padding-top:8px;border-top:1px solid #dce5ef;color:#718196;font-size:8px}@media print{.academy{break-inside:auto}tr{break-inside:avoid}thead{display:table-header-group}}
+      </style></head><body><header><div><h1>Academy Team Registration Report</h1><p>Kilele Challenge Cup · Generated ${escapeHtml(generatedAt)}</p></div><p>${teams.length} teams · ${categoryTotal} registered categories</p></header><div class="summary"><span><strong>${teamsByAcademy.length}</strong> academies</span><span><strong>${teams.length}</strong> teams</span><span><strong>${categoryTotal}</strong> registered categories</span></div>${academySections}<footer>Registration statuses are shown as recorded in the administration portal at the time this report was generated.</footer></body></html>`);
+    reportWindow.document.close();
+    reportWindow.opener = null;
+    reportWindow.focus();
+    reportWindow.setTimeout(() => reportWindow.print(), 350);
   }
   if (section === "dashboard") return null;
   const definition = moduleDefinitions[section];
@@ -841,22 +890,30 @@ function AdminWorkspace({
         </article>
       ) : isTeams ? (
         <article className="super-admin-panel admin-module-panel">
-          <SectionHeading eyebrow="TEAM OPERATIONS" title="Registered teams by academy" action={<span className="admin-count-pill">{teams.length} teams</span>} />
-          <p className="admin-module-description">Academies are sorted by name, with every team and its tournament category entries grouped underneath. Counts make it easy to compare academy registrations at a glance.</p>
+          <SectionHeading eyebrow="TEAM OPERATIONS" title="Registered teams by academy" action={<div className="admin-team-export-actions"><button type="button" className="admin-export-button" disabled={teams.length === 0} onClick={() => downloadCsv(`kilele-academy-team-registrations-${new Date().toISOString().slice(0, 10)}.csv`, ["Academy", "Academy ID", "Team", "Team ID", "Manager", "Team status", "Category", "Tournament edition", "Entry status"], academyTeamExportRows())}><Download size={14} /> Export CSV</button><button type="button" className="admin-export-button" disabled={teams.length === 0} onClick={exportAcademyTeamsPdf}><Printer size={14} /> Print / Save PDF</button><span className="admin-count-pill">{teams.length} teams</span></div>} />
+      <p className="admin-module-description">Academies are sorted by name. Each academy row shows its registered-category count; select an academy to open its teams and category entries.</p>
           <div className="admin-team-summary" aria-label="Registration totals">
             <span><strong>{teamsByAcademy.length}</strong> academies</span>
             <span><strong>{teams.length}</strong> teams</span>
-            <span><strong>{teamsByAcademy.reduce((total, academy) => total + academy.categoryCount, 0)}</strong> category entries</span>
+            <span><strong>{teamsByAcademy.reduce((total, academy) => total + academy.categoryCount, 0)}</strong> registered categories</span>
           </div>
           {teams.length === 0 ? <EmptyState title="No registered teams" body="Approved academies will appear here once they create team records." icon={Users} /> : <div className="admin-academy-groups">
-            {teamsByAcademy.map(academy => (
-              <section className="admin-academy-group" key={academy.id} aria-label={`${academy.name} registrations`}>
-                <header className="admin-academy-heading">
+            {teamsByAcademy.map(academy => {
+              const expanded = expandedAcademyIds.has(academy.id);
+              const detailsId = `academy-registration-${academy.id}`;
+              return <section className="admin-academy-group" key={academy.id} aria-label={`${academy.name} registrations`}>
+                <button type="button" className="admin-academy-heading" aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpandedAcademyIds(current => {
+                  const next = new Set(current);
+                  if (next.has(academy.id)) next.delete(academy.id);
+                  else next.add(academy.id);
+                  return next;
+                })}>
                   <span className="admin-academy-icon"><Building2 size={18} /></span>
-                  <div className="admin-academy-title"><strong>{academy.name}</strong><small>Academy ID {academy.id.slice(0, 8)}</small></div>
-                  <div className="admin-academy-counts"><span>{academy.teams.length} {academy.teams.length === 1 ? "team" : "teams"}</span><span>{academy.categoryCount} {academy.categoryCount === 1 ? "category entry" : "category entries"}</span></div>
-                </header>
-                <div className="admin-academy-team-list">
+                  <span className="admin-academy-title"><strong>{academy.name}</strong><small>Academy ID {academy.id}</small></span>
+                  <span className="admin-academy-counts"><span>{academy.teams.length} {academy.teams.length === 1 ? "team" : "teams"}</span><span>{academy.categoryCount} {academy.categoryCount === 1 ? "registered category" : "registered categories"}</span></span>
+                  <ChevronRight className={`admin-academy-toggle-icon${expanded ? " expanded" : ""}`} size={17} />
+                </button>
+                {expanded && <div className="admin-academy-team-list" id={detailsId}>
                   {academy.teams.map(({ team, entries }) => (
                     <div className="admin-academy-team" key={team.id}>
                       <div className="admin-academy-team-heading">
@@ -873,9 +930,9 @@ function AdminWorkspace({
                       })}</div> : <small className="admin-no-entries">No category entries registered yet</small>}
                     </div>
                   ))}
-                </div>
-              </section>
-            ))}
+                </div>}
+              </section>;
+            })}
           </div>}
         </article>
       ) : isPlayers ? (
