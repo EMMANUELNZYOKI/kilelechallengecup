@@ -380,6 +380,28 @@ export default function PortalAuthPage() {
     finally { setBusy(false); }
   }
 
+  async function officialLifecycle(official: AdminOfficial, action: "activate" | "deactivate" | "delete") {
+    const name = official.full_name || official.display_name || official.email;
+    if (!window.confirm(`Confirm ${action} for ${name}?${action === "delete" ? " This removes the official's appointments, role, profile, and portal account." : ""}`)) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      if (action === "delete") {
+        const { data, error: deleteError } = await supabase.functions.invoke("delete-match-official", { body: { user_id: official.official_user_id } });
+        if (deleteError) throw deleteError;
+        setNotice(data?.message ?? "Match Official deleted and portal access removed.");
+      } else {
+        const { error: statusError } = await supabase.rpc("set_match_official_status", {
+          requested_user_id: official.official_user_id,
+          requested_is_active: action === "activate",
+        });
+        if (statusError) throw statusError;
+        setNotice(`${name} is now ${action === "activate" ? "active" : "inactive"}.`);
+      }
+      if (session) await loadAccess(session);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : `The Match Official could not be ${action}d.`); }
+    finally { setBusy(false); }
+  }
+
   async function createAnnouncement(input: { editionId: string; slug: string; title: string; body: string }) {
     setBusy(true); setError(""); setNotice("");
     const { error: createError } = await supabase.rpc("create_announcement", {
@@ -553,6 +575,7 @@ export default function PortalAuthPage() {
     onReview={(application, status) => void review(application, status)}
     onAcademyLifecycle={(application, action) => void academyLifecycle(application, action)}
     onProvisionOfficial={provisionOfficial}
+    onOfficialLifecycle={officialLifecycle}
     onReviewResult={reviewResult}
     onCreateAnnouncement={createAnnouncement}
     onSetAnnouncementPublication={setAnnouncementPublication}

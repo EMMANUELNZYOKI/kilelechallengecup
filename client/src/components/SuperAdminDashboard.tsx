@@ -15,6 +15,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Trash2,
   Trophy,
   UserRound,
   WalletCards,
@@ -109,6 +110,11 @@ export type AdminOfficial = {
   display_name: string | null;
   assignment_count: number;
   last_assigned_at: string | null;
+  is_active: boolean;
+  full_name: string;
+  phone: string | null;
+  official_role: string;
+  license_number: string | null;
 };
 
 export type AdminResult = {
@@ -186,6 +192,7 @@ export type SuperAdminDashboardProps = {
   onReview: (application: AdminApplication, status: ReviewStatus) => void;
   onAcademyLifecycle: (application: AdminApplication, action: "activate" | "deactivate" | "delete") => void;
   onProvisionOfficial: (email: string, temporaryPassword: string) => Promise<void>;
+  onOfficialLifecycle: (official: AdminOfficial, action: "activate" | "deactivate" | "delete") => Promise<void>;
   onReviewResult: (fixtureId: string, status: "approved" | "rejected") => Promise<void>;
   onCreateAnnouncement: (input: { editionId: string; slug: string; title: string; body: string }) => Promise<void>;
   onSetAnnouncementPublication: (announcementId: string, action: "publish" | "unpublish" | "archive") => Promise<void>;
@@ -603,6 +610,7 @@ function AdminWorkspace({
   onReview,
   onAcademyLifecycle,
   onProvisionOfficial,
+  onOfficialLifecycle,
   onReviewResult,
   onCreateAnnouncement,
   onSetAnnouncementPublication,
@@ -928,7 +936,7 @@ function AdminWorkspace({
             <div className="portal-form-row"><label>Email address<input type="email" required value={officialEmail} onChange={event => setOfficialEmail(event.target.value)} /></label><PasswordInput label="Temporary password" required minLength={12} value={temporaryPassword} onChange={event => setTemporaryPassword(event.target.value)} hint="Minimum 12 characters; share it securely with the official." /></div>
             <button className="admin-module-button" disabled={busy}>Create active official account</button>
           </form>
-          {officials.length === 0 ? <EmptyState title="No Match Official accounts" body="Create the first active official above. Fixture appointments are optional and reporting access is global." icon={ShieldCheck} /> : <div className="admin-fixture-list">{officials.map(official => <div className="admin-fixture-row" key={official.official_user_id}><span className="admin-fixture-icon"><ShieldCheck size={17} /></span><div><strong>{official.display_name || official.email}</strong><small>{official.email} · {official.assignment_count} legacy appointment(s)</small></div><span className="status-chip">Active</span></div>)}</div>}
+          {officials.length === 0 ? <EmptyState title="No Match Official accounts" body="Create the first active official above. Fixture appointments are optional and reporting access is global." icon={ShieldCheck} /> : <div className="admin-fixture-list">{officials.map(official => <div className="admin-fixture-row" key={official.official_user_id}><span className="admin-fixture-icon"><ShieldCheck size={17} /></span><div><strong>{official.full_name || official.display_name || official.email}</strong><small>{official.email} · {official.official_role.replaceAll("_", " ")} · {official.assignment_count} appointment(s)</small></div><span className={`status-chip status-${official.is_active ? "active" : "inactive"}`}>{official.is_active ? "Active" : "Inactive"}</span><div className="admin-row-actions"><button type="button" disabled={busy} onClick={() => void onOfficialLifecycle(official, official.is_active ? "deactivate" : "activate")}>{official.is_active ? "Deactivate" : "Activate"}</button><button type="button" className="danger-action" disabled={busy} onClick={() => void onOfficialLifecycle(official, "delete")}> <Trash2 size={13} /> Delete</button></div></div>)}</div>}
         </article>
       ) : isMatchManagement ? (
         <article className="super-admin-panel admin-module-panel">
@@ -1362,6 +1370,7 @@ export default function SuperAdminDashboard({
   onReview,
   onAcademyLifecycle,
   onProvisionOfficial,
+  onOfficialLifecycle,
   onReviewResult,
   onCreateAnnouncement,
   onSetAnnouncementPublication,
@@ -1565,6 +1574,7 @@ export default function SuperAdminDashboard({
             onReview={onReview}
             onAcademyLifecycle={onAcademyLifecycle}
             onProvisionOfficial={onProvisionOfficial}
+            onOfficialLifecycle={onOfficialLifecycle}
             onReviewResult={onReviewResult}
             onCreateAnnouncement={onCreateAnnouncement}
             onSetAnnouncementPublication={onSetAnnouncementPublication}
