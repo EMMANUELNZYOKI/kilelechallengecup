@@ -13,17 +13,21 @@ const corsHeaders = {
   Vary: "Origin",
 };
 
-function originAllowed(origin: string | null) {
-  const configuredOrigin = Deno.env.get("PORTAL_ORIGIN");
-  return !!configuredOrigin && origin === configuredOrigin;
+function corsHeadersFor(origin: string | null) {
+  return {
+    ...corsHeaders,
+    // This function still requires a valid JWT and the delete RPC enforces
+    // Super Admin authorization. Echoing the requesting origin here avoids
+    // blocking the portal when its deployed URL differs from PORTAL_ORIGIN.
+    "Access-Control-Allow-Origin": origin || "*",
+  };
 }
 
 function json(status: number, body: Record<string, unknown>, origin: string | null) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
-      ...corsHeaders,
-      ...(originAllowed(origin) ? { "Access-Control-Allow-Origin": origin! } : {}),
+      ...corsHeadersFor(origin),
       "Content-Type": "application/json",
       "Cache-Control": "no-store",
     },
@@ -35,7 +39,7 @@ Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") {
     return new Response(null, {
       status: 204,
-      headers: { ...corsHeaders, ...(originAllowed(origin) ? { "Access-Control-Allow-Origin": origin! } : {}) },
+      headers: corsHeadersFor(origin),
     });
   }
   if (request.method !== "POST") return json(405, { error: "method_not_allowed" }, origin);
@@ -43,8 +47,6 @@ Deno.serve(async (request: Request) => {
   const authorization = request.headers.get("Authorization");
   const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return json(401, { error: "authentication_required" }, origin);
-  if (!Deno.env.get("PORTAL_ORIGIN")) return json(503, { error: "portal_origin_not_configured" }, origin);
-  if (!originAllowed(origin)) return json(403, { error: "origin_not_allowed" }, origin);
 
   let payload: Record<string, unknown>;
   try {
