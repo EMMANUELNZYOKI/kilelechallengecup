@@ -662,6 +662,9 @@ function AdminWorkspace({
   const [selectedVerificationTeamId, setSelectedVerificationTeamId] = useState<string | null>(null);
   const [expandedPlayerAcademyIds, setExpandedPlayerAcademyIds] = useState<Set<string>>(() => new Set());
   const [expandedAcademyIds, setExpandedAcademyIds] = useState<Set<string>>(() => new Set());
+  const [previewAcademyId, setPreviewAcademyId] = useState<string | null>(null);
+  const [pdfGeneratingAcademyId, setPdfGeneratingAcademyId] = useState<string | null>(null);
+  const [pdfExportNotice, setPdfExportNotice] = useState<{ academyId: string; kind: "success" | "error"; message: string } | null>(null);
   const registeredPlayerCount = stats.players || players.length;
   const registeredCategoryCount = stats.registeredCategories || teamEntries.length;
   const verificationTeams = useMemo(() => [...new Map(players.map(player => [player.team_id, { id: player.team_id, name: player.team_name || `Team ${player.team_id.slice(0, 8)}`, academy: player.academy_name || "Academy pending" }])).values()].sort((left, right) => left.name.localeCompare(right.name)), [players]);
@@ -697,6 +700,8 @@ function AdminWorkspace({
       })).sort((left, right) => left.name.localeCompare(right.name) || (left.editionName || "").localeCompare(right.editionName || "")),
     })).sort((left, right) => left.name.localeCompare(right.name));
   }, [players]);
+  const competitionById = useMemo(() => new Map(competitions.map(competition => [competition.id, competition])), [competitions]);
+  const editionById = useMemo(() => new Map(editions.map(edition => [edition.id, edition])), [editions]);
   const categoriesByAcademy = useMemo(() => {
     const teamById = new Map(teams.map(team => [team.id, team]));
     const groups = new Map<string, { id: string; name: string; categories: Map<string, AdminTeamEntry> }>();
@@ -715,14 +720,28 @@ function AdminWorkspace({
       id: academy.id,
       name: academy.name,
       categories: [...academy.categories.values()].sort((left, right) => {
-        const leftName = competitions.find(item => item.id === left.category_id)?.name || "";
-        const rightName = competitions.find(item => item.id === right.category_id)?.name || "";
-        const leftEdition = editions.find(item => item.id === left.edition_id)?.name || "";
-        const rightEdition = editions.find(item => item.id === right.edition_id)?.name || "";
+        const leftName = competitionById.get(left.category_id)?.name || "";
+        const rightName = competitionById.get(right.category_id)?.name || "";
+        const leftEdition = editionById.get(left.edition_id)?.name || "";
+        const rightEdition = editionById.get(right.edition_id)?.name || "";
         return leftName.localeCompare(rightName) || leftEdition.localeCompare(rightEdition);
       }),
     })).sort((left, right) => left.name.localeCompare(right.name));
-  }, [teams, teamEntries, competitions, editions]);
+  }, [teams, teamEntries, competitionById, editionById]);
+  const previewAcademy = previewAcademyId ? categoriesByAcademy.find(academy => academy.id === previewAcademyId) ?? null : null;
+  useEffect(() => {
+    if (!previewAcademyId) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPreviewAcademyId(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [previewAcademyId]);
   const selectedVerificationPlayers = selectedVerificationTeamId ? players.filter(player => player.team_id === selectedVerificationTeamId) : [];
   const selectedScheduleCompetition = competitions.find(competition => competition.id === scheduleForm.categoryId);
   const selectedScheduleEdition = editions.find(edition => edition.id === selectedScheduleCompetition?.edition_id);
@@ -776,10 +795,13 @@ function AdminWorkspace({
   }
   function academyCategoryExportRows(academy: (typeof categoriesByAcademy)[number]): Array<Array<string | number>> {
     return academy.categories.map(entry => {
-      const competition = competitions.find(item => item.id === entry.category_id);
-      const edition = editions.find(item => item.id === entry.edition_id);
+      const competition = competitionById.get(entry.category_id);
+      const edition = editionById.get(entry.edition_id);
       return [academy.name, academy.id, academy.categories.length, competition?.name || `Category ${entry.category_id.slice(0, 8)}`, edition?.name || competition?.season_label || "", statusLabel(entry.status)];
     });
+  }
+  function academyExportSlug(name: string) {
+    return name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "academy";
   }
   function exportAcademyCategoriesCsv(academy: (typeof categoriesByAcademy)[number]) {
     const rows = academyCategoryExportRows(academy);
@@ -787,37 +809,105 @@ function AdminWorkspace({
       window.alert(`${academy.name} has no registered category details to export.`);
       return;
     }
-    const academySlug = academy.name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "academy";
-    downloadCsv(`kilele-${academySlug}-category-registrations-${new Date().toISOString().slice(0, 10)}.csv`, ["Academy", "Academy ID", "Registered category count", "Category", "Tournament edition", "Registration status"], rows);
+    downloadCsv(`kilele-${academyExportSlug(academy.name)}-category-registrations-${new Date().toISOString().slice(0, 10)}.csv`, ["Academy", "Academy ID", "Registered category count", "Category", "Tournament edition", "Registration status"], rows);
   }
-  function exportAcademyCategoriesPdf(academy: (typeof categoriesByAcademy)[number]) {
-    if (academy.categories.length === 0) {
-      window.alert(`${academy.name} has no registered categories to print.`);
-      return;
+  function openAcademyCategoryPreview(academy: (typeof categoriesByAcademy)[number]) {
+    setPdfExportNotice(null);
+    setPreviewAcademyId(academy.id);
+    // Warm the lazily-loaded PDF modules while the preview is being read.
+    void Promise.all([import("jspdf"), import("jspdf-autotable")]).catch(error => console.error("PDF modules could not be preloaded", error));
+  }
+  async function downloadAcademyCategoriesPdf(academy: (typeof categoriesByAcademy)[number]) {
+    if (academy.categories.length === 0 || pdfGeneratingAcademyId) return;
+    setPdfGeneratingAcademyId(academy.id);
+    setPdfExportNotice(null);
+    try {
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const academyNameLines = pdf.splitTextToSize(academy.name, pageWidth - 28) as string[];
+      const nameY = 22;
+      const academyMetaY = nameY + academyNameLines.length * 7 + 2;
+      const headerHeight = Math.max(43, academyMetaY + 8);
+      pdf.setProperties({ title: `${academy.name} - Registered Categories`, subject: "Academy category registrations", author: "Kilele Challenge Cup" });
+      pdf.setFillColor(13, 39, 68);
+      pdf.rect(0, 0, pageWidth, headerHeight, "F");
+      pdf.setFillColor(242, 140, 40);
+      pdf.rect(0, headerHeight - 1.4, pageWidth, 1.4, "F");
+      pdf.setTextColor(255, 190, 54);
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(8);
+      pdf.text("KILELE CHALLENGE CUP", 14, 11);
+      pdf.setTextColor(255, 255, 255);
+      pdf.setFontSize(17);
+      pdf.text(academyNameLines, 14, nameY, { lineHeightFactor: 1.1 });
+      pdf.setTextColor(225, 235, 244);
+      pdf.setFontSize(8.5);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(`ACADEMY CATEGORY REPORT  |  Academy ID: ${academy.id}`, 14, academyMetaY);
+
+      const summaryY = headerHeight + 8;
+      pdf.setFillColor(244, 248, 252);
+      pdf.setDrawColor(218, 228, 238);
+      pdf.roundedRect(14, summaryY, pageWidth - 28, 18, 2, 2, "FD");
+      pdf.setTextColor(95, 114, 135);
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(7.5);
+      pdf.text("REGISTERED CATEGORIES", 19, summaryY + 6);
+      pdf.setTextColor(25, 52, 81);
+      pdf.setFontSize(15);
+      pdf.text(String(academy.categories.length), 19, summaryY + 14);
+      pdf.setTextColor(95, 114, 135);
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(8);
+      const generatedAt = new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short" }).format(new Date());
+      pdf.text(`Generated ${generatedAt}`, pageWidth - 19, summaryY + 10, { align: "right" });
+
+      const body = academy.categories.map(entry => {
+        const competition = competitionById.get(entry.category_id);
+        const edition = editionById.get(entry.edition_id);
+        return [competition?.name || `Category ${entry.category_id.slice(0, 8)}`, edition?.name || competition?.season_label || "—", statusLabel(entry.status)];
+      });
+      autoTable(pdf, {
+        startY: summaryY + 25,
+        head: [["Category", "Tournament edition", "Registration status"]],
+        body,
+        theme: "grid",
+        margin: { left: 14, right: 14, top: 18, bottom: 18 },
+        styles: { font: "helvetica", fontSize: 9, cellPadding: 3.2, lineColor: [218, 228, 238], lineWidth: 0.2, textColor: [41, 62, 84], overflow: "linebreak", valign: "middle" },
+        headStyles: { fillColor: [13, 39, 68], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 8.5 },
+        alternateRowStyles: { fillColor: [246, 249, 252] },
+        columnStyles: { 0: { cellWidth: 68 }, 1: { cellWidth: 72 }, 2: { cellWidth: "auto" } },
+        showHead: "everyPage",
+        rowPageBreak: "avoid",
+        didDrawPage: data => {
+          const pageNumber = data.pageNumber;
+          if (pageNumber > 1) {
+            pdf.setFillColor(13, 39, 68);
+            pdf.rect(0, 0, pageWidth, 13, "F");
+            pdf.setTextColor(255, 255, 255);
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(7.5);
+            pdf.text(`KILELE CHALLENGE CUP  |  ${academy.name} - CATEGORY REPORT`, 14, 8.5);
+          }
+          pdf.setDrawColor(218, 228, 238);
+          pdf.line(14, pageHeight - 13, pageWidth - 14, pageHeight - 13);
+          pdf.setTextColor(105, 123, 142);
+          pdf.setFont("helvetica", "normal");
+          pdf.setFontSize(7.5);
+          pdf.text("Kilele Challenge Cup | Academy category registration report", 14, pageHeight - 7);
+          pdf.text(`Page ${pageNumber}`, pageWidth - 14, pageHeight - 7, { align: "right" });
+        },
+      });
+      pdf.save(`kilele-${academyExportSlug(academy.name)}-category-report-${new Date().toISOString().slice(0, 10)}.pdf`);
+      setPdfExportNotice({ academyId: academy.id, kind: "success", message: "The PDF download was requested. Check your device’s Downloads or Files." });
+    } catch (error) {
+      console.error("Academy category PDF generation failed", error);
+      setPdfExportNotice({ academyId: academy.id, kind: "error", message: "The PDF could not be generated. Please try again; if it continues, refresh the portal and retry." });
+    } finally {
+      setPdfGeneratingAcademyId(null);
     }
-    const reportWindow = window.open("", "_blank");
-    if (!reportWindow) {
-      window.alert("Your browser blocked the academy report preview. Allow pop-ups for this site, then click Print / Save PDF again.");
-      return;
-    }
-    const escapeHtml = (value: string | number) => String(value).replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
-    const rows = academy.categories.map(entry => {
-      const competition = competitions.find(item => item.id === entry.category_id);
-      const edition = editions.find(item => item.id === entry.edition_id);
-      return `<tr><td>${escapeHtml(competition?.name || `Category ${entry.category_id.slice(0, 8)}`)}</td><td>${escapeHtml(edition?.name || competition?.season_label || "—")}</td><td>${escapeHtml(statusLabel(entry.status))}</td></tr>`;
-    }).join("");
-    const generatedAt = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date());
-    const academyName = escapeHtml(academy.name);
-    const academyId = escapeHtml(academy.id);
-    const categoryCount = academy.categories.length;
-    reportWindow.document.open();
-    reportWindow.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${academyName} — Registered Categories | Kilele Challenge Cup</title><style>
-      *{box-sizing:border-box}body{margin:0;padding:24px;background:#eef3f8;color:#172b42;font-family:Arial,Helvetica,sans-serif}.preview-toolbar{position:sticky;top:0;z-index:2;display:flex;justify-content:center;gap:10px;margin:-24px -24px 24px;padding:13px;background:#102b4d;box-shadow:0 4px 14px #102b4d22}.preview-toolbar button{min-height:40px;padding:0 16px;border:1px solid #ffffff55;border-radius:6px;color:#fff;background:#ffffff18;font-size:13px;font-weight:700;cursor:pointer}.preview-toolbar button.primary{border-color:#ffbd32;color:#102b4d;background:#ffbd32}.preview-hint{max-width:880px;margin:0 auto 12px;color:#617185;font-size:13px;line-height:1.5}.report{max-width:880px;min-height:500px;margin:0 auto;padding:42px 48px;background:#fff;box-shadow:0 10px 36px #102b4d18}.report-header{padding-bottom:20px;border-bottom:3px solid #176ab7}.brand{margin:0 0 10px;color:#176ab7;font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}.report h1{margin:0;color:#102b4d;font-size:30px;letter-spacing:-.04em;line-height:1.1}.report-meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:12px;color:#687b8f;font-size:12px}.summary{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 24px}.summary-card{min-width:170px;padding:13px 16px;border:1px solid #dce5ef;border-radius:8px;background:#f7fafd}.summary-card small{display:block;margin-bottom:5px;color:#718196;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}.summary-card strong{color:#193451;font-size:18px}.report h2{margin:24px 0 10px;color:#193451;font-size:15px}table{width:100%;border-collapse:collapse}th,td{padding:11px 12px;border:1px solid #dce5ef;text-align:left;vertical-align:top}th{color:#314c67;background:#eaf1f7;font-size:10px;text-transform:uppercase;letter-spacing:.05em}td{font-size:12px}tbody tr:nth-child(even){background:#f8fafc}.report-footer{margin-top:22px;padding-top:12px;border-top:1px solid #dce5ef;color:#718196;font-size:10px;line-height:1.5}@media(max-width:640px){body{padding:12px}.preview-toolbar{margin:-12px -12px 14px;padding:10px;flex-wrap:wrap}.preview-toolbar button{flex:1;padding:0 8px;font-size:11px}.report{min-height:0;padding:24px 18px}.report h1{font-size:24px}.summary-card{flex:1;min-width:135px}th,td{padding:8px 7px;font-size:10px}}@page{size:auto;margin:16mm}@media print{body{padding:0;background:#fff}.preview-toolbar,.preview-hint{display:none!important}.report{max-width:none;min-height:0;margin:0;padding:0;box-shadow:none}.report h1{font-size:25px}thead{display:table-header-group}tr{break-inside:avoid}th{background:#eaf1f7!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.summary-card,tbody tr:nth-child(even){-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-      </style></head><body><nav class="preview-toolbar" aria-label="Report actions"><button class="primary" id="print-report" type="button">Print / Save PDF</button><button id="close-preview" type="button">Close preview</button></nav><p class="preview-hint">Review this academy-only report below. Choose <strong>Print / Save PDF</strong> to open your browser's print options, then select a printer or <strong>Save as PDF</strong>.</p><main class="report"><header class="report-header"><p class="brand">Kilele Challenge Cup · Category Management</p><h1>${academyName} — Registered Categories</h1><div class="report-meta"><span>Academy ID: ${academyId}</span><span>Generated: ${escapeHtml(generatedAt)}</span></div></header><div class="summary"><div class="summary-card"><small>Registered categories</small><strong>${categoryCount}</strong></div><div class="summary-card"><small>Academy</small><strong>${academyName}</strong></div></div><h2>Category registrations</h2><table><thead><tr><th>Category</th><th>Tournament edition</th><th>Registration status</th></tr></thead><tbody>${rows}</tbody></table><footer class="report-footer">This report contains only the registered categories for ${academyName}. Category and registration details are shown as recorded in the administration portal at the time this report was generated.</footer></main></body></html>`);
-    reportWindow.document.close();
-    reportWindow.document.getElementById("print-report")?.addEventListener("click", () => reportWindow.print());
-    reportWindow.document.getElementById("close-preview")?.addEventListener("click", () => reportWindow.close());
-    reportWindow.focus();
   }
   function exportAcademyPlayersPdf(academy: (typeof playerAcademies)[number]) {
     const reportWindow = window.open("", "_blank");
@@ -989,7 +1079,7 @@ function AdminWorkspace({
                   </button>
                   <div className="admin-academy-actions" aria-label={`${academy.name} export actions`}>
                     <button type="button" className="admin-export-button" onClick={() => exportAcademyCategoriesCsv(academy)}><Download size={14} /> Export CSV</button>
-                    <button type="button" className="admin-export-button" onClick={() => exportAcademyCategoriesPdf(academy)}><Printer size={14} /> Print / Save PDF</button>
+                    <button type="button" className="admin-export-button" onClick={() => openAcademyCategoryPreview(academy)}><FileText size={14} /> Preview PDF</button>
                   </div>
                 </div>
                 {expanded && <div className="admin-academy-category-list" id={detailsId}>{academy.categories.length > 0 ? <div className="admin-entry-tags">{academy.categories.map(entry => {
@@ -1001,6 +1091,31 @@ function AdminWorkspace({
                 })}</div> : <small className="admin-no-entries">No category entries registered yet</small>}</div>}
               </section>;
             })}
+          </div>}
+          {previewAcademy && <div className="admin-academy-report-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setPreviewAcademyId(null); }}>
+            <section className="admin-academy-report-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-academy-report-title">
+              <header className="admin-academy-report-dialog-header">
+                <div><span className="admin-academy-report-kicker">KILELE CHALLENGE CUP · CATEGORY MANAGEMENT</span><h2 id="admin-academy-report-title">{previewAcademy.name} — Registered Categories</h2><p>Academy ID {previewAcademy.id}</p></div>
+                <button type="button" className="admin-academy-report-close" aria-label="Close report preview" onClick={() => setPreviewAcademyId(null)}><X size={18} /></button>
+              </header>
+              <div className="admin-academy-report-content">
+                <div className="admin-academy-report-preview">
+                  <div className="admin-academy-report-brand"><span className="admin-academy-report-brand-mark">K</span><div><strong>KILELE CHALLENGE CUP</strong><small>ACADEMY CATEGORY REGISTRATION REPORT</small></div></div>
+                  <div className="admin-academy-report-preview-title"><div><span>ACADEMY REPORT</span><h3>{previewAcademy.name}</h3><small>Academy ID: {previewAcademy.id}</small></div><div className="admin-academy-report-count"><strong>{previewAcademy.categories.length}</strong><span>registered {previewAcademy.categories.length === 1 ? "category" : "categories"}</span></div></div>
+                  <p className="admin-academy-report-generated">Generated {new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short" }).format(new Date())}</p>
+                  <div className="admin-academy-report-table-wrap"><table className="admin-academy-report-table"><thead><tr><th>Category</th><th>Tournament edition</th><th>Registration status</th></tr></thead><tbody>{previewAcademy.categories.map(entry => {
+                    const competition = competitionById.get(entry.category_id);
+                    const edition = editionById.get(entry.edition_id);
+                    return <tr key={`${entry.edition_id}:${entry.category_id}`}><td>{competition?.name || `Category ${entry.category_id.slice(0, 8)}`}</td><td>{edition?.name || competition?.season_label || "—"}</td><td>{statusLabel(entry.status)}</td></tr>;
+                  })}</tbody></table></div>
+                  <p className="admin-academy-report-footer">This report contains only the registered categories for {previewAcademy.name}.</p>
+                </div>
+              </div>
+              <footer className="admin-academy-report-actions">
+                <span>{pdfExportNotice?.academyId === previewAcademy.id ? <span className={`admin-academy-report-notice ${pdfExportNotice.kind}`} role={pdfExportNotice.kind === "error" ? "alert" : "status"}>{pdfExportNotice.message}</span> : "Review the report, then download a PDF or print it."}</span>
+                <div><button type="button" className="admin-module-button secondary" onClick={() => setPreviewAcademyId(null)}>Close</button><button type="button" className="admin-module-button secondary" onClick={() => window.print()}><Printer size={14} /> Print</button><button type="button" className="admin-module-button" disabled={pdfGeneratingAcademyId !== null} onClick={() => void downloadAcademyCategoriesPdf(previewAcademy)}><Download size={14} /> {pdfGeneratingAcademyId === previewAcademy.id ? "Preparing PDF…" : "Download PDF"}</button></div>
+              </footer>
+            </section>
           </div>}
         </article>
       ) : isPlayers ? (
