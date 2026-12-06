@@ -205,7 +205,7 @@ export type SuperAdminDashboardProps = {
   onSetCompetitionPublication: (categoryId: string, action: "publish" | "unpublish" | "archive" | "activate" | "suspend") => Promise<void>;
   onGenerateFixtures: (input: { categoryId: string; startAt: string; intervalMinutes: string; durationMinutes: string; venue: string }) => Promise<void>;
   onSignOut: () => void;
-  onRefresh: () => void;
+  onRefresh: () => void | Promise<void>;
 };
 
 type NavItem = {
@@ -628,6 +628,16 @@ function AdminWorkspace({
   section: AdminSection;
   onSectionChange: (section: AdminSection) => void;
 }) {
+  const [refreshing, setRefreshing] = useState(false);
+  async function refreshAdminData() {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await onRefresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }
   const pendingApplications = applications.filter(
     application => !["approved", "rejected"].includes(application.status)
   );
@@ -666,7 +676,7 @@ function AdminWorkspace({
   const [pdfGeneratingAcademyId, setPdfGeneratingAcademyId] = useState<string | null>(null);
   const [pdfExportNotice, setPdfExportNotice] = useState<{ academyId: string; kind: "success" | "error"; message: string } | null>(null);
   const registeredPlayerCount = stats.players || players.length;
-  const registeredCategoryCount = stats.registeredCategories || teamEntries.length;
+  const registeredCategoryCount = stats.registeredCategories ?? teamEntries.length;
   const verificationTeams = useMemo(() => [...new Map(players.map(player => [player.team_id, { id: player.team_id, name: player.team_name || `Team ${player.team_id.slice(0, 8)}`, academy: player.academy_name || "Academy pending" }])).values()].sort((left, right) => left.name.localeCompare(right.name)), [players]);
   const playerAcademies = useMemo(() => {
     const groups = new Map<string, { id: string; name: string; players: Map<string, AdminPlayer>; categories: Map<string, { id: string; name: string; editionName: string | null; players: Array<{ player: AdminPlayer; registrationStatus: string | null }> }> }>();
@@ -953,10 +963,11 @@ function AdminWorkspace({
           <button
             type="button"
             className="admin-module-button secondary"
-            onClick={onRefresh}
-            disabled={busy}
+            onClick={() => void refreshAdminData()}
+            disabled={busy || refreshing}
+            aria-live="polite"
           >
-            <RefreshCw size={14} /> Refresh data
+            <RefreshCw size={14} /> {refreshing ? "Refreshing…" : "Refresh data"}
           </button>
           <button
             type="button"
@@ -1364,10 +1375,11 @@ function AdminWorkspace({
             <button
               type="button"
               className="admin-module-button"
-              onClick={onRefresh}
-              disabled={busy}
+              onClick={() => void refreshAdminData()}
+              disabled={busy || refreshing}
+              aria-live="polite"
             >
-              <RefreshCw size={14} /> Refresh this module
+              <RefreshCw size={14} /> {refreshing ? "Refreshing…" : "Refresh this module"}
             </button>
             <button
               type="button"
@@ -1736,7 +1748,7 @@ export default function SuperAdminDashboard({
   const [search, setSearch] = useState("");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const registeredPlayerCount = stats.players || players.length;
-  const registeredCategoryCount = stats.registeredCategories || teamEntries.length;
+  const registeredCategoryCount = stats.registeredCategories ?? teamEntries.length;
   useEffect(() => {
     window.sessionStorage.setItem(activeAdminSectionStorageKey, activeSection);
   }, [activeSection]);

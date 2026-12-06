@@ -102,19 +102,23 @@ export default function PortalAuthPage() {
   });
 
   async function loadAccess(current: Session | null) {
+    const preserveExistingAdminData = portal === "administration"
+      && Boolean(current && session?.user.id === current.user.id);
     setSession(current);
-    setRoles([]);
-    setApplications([]);
-    setFixtures([]);
-    setOfficials([]);
-    setResults([]);
-    setCompetitions([]);
-    setEditions([]);
-    setTeams([]); setTeamEntries([]); setPlayers([]); setPayments([]); setAdminRoles([]); setAnnouncements([]);
-    setAcademyTeams([]);
-    setAvailableCompetitions([]);
-    setAdminStats({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, registeredCategories: 0, fixtures: 0, teamSubmissions: 0, players: 0, pendingPlayerVerification: 0, competitions: 0, officials: 0, approvedResults: 0, announcements: 0, roles: 0, notifications: 0, financeRecords: 0, editions: 0 });
-    setActivities([]);
+    if (!preserveExistingAdminData) {
+      setRoles([]);
+      setApplications([]);
+      setFixtures([]);
+      setOfficials([]);
+      setResults([]);
+      setCompetitions([]);
+      setEditions([]);
+      setTeams([]); setTeamEntries([]); setPlayers([]); setPayments([]); setAdminRoles([]); setAnnouncements([]);
+      setAcademyTeams([]);
+      setAvailableCompetitions([]);
+      setAdminStats({ applications: 0, approvedAcademies: 0, pendingApplications: 0, rejectedApplications: 0, academies: 0, registeredCategories: 0, fixtures: 0, teamSubmissions: 0, players: 0, pendingPlayerVerification: 0, competitions: 0, officials: 0, approvedResults: 0, announcements: 0, roles: 0, notifications: 0, financeRecords: 0, editions: 0 });
+      setActivities([]);
+    }
     if (!current) { setLoading(false); return; }
     if (portal === "administration") window.sessionStorage.setItem(adminSessionHintKey, "true");
     setLoading(true);
@@ -139,17 +143,17 @@ export default function PortalAuthPage() {
         setAvailableCompetitions((categoryData ?? []) as CompetitionOption[]);
       }
     } else if (portal === "administration" && rolesIncludeAdmin(roleData, portal)) {
-      const query = await supabase.from("academy_applications")
+      const applicationQueryPromise = Promise.resolve(supabase.from("academy_applications")
         .select("id,application_reference,organization_name,county,town,primary_contact_name,primary_contact_email,primary_contact_phone,status,review_notes,created_at,academy:academies!academies_source_application_id_fkey(id,is_active)", { count: "exact" })
-        .order("created_at", { ascending: false }).limit(100);
-      if (query.error) setError(query.error.message);
-      setApplications(((query.data ?? []) as Array<Record<string, unknown>>).map(row => { const academy = row.academy as { id?: string; is_active?: boolean } | null; return { ...row, academy_id: academy?.id ?? null, academy_is_active: academy?.is_active ?? null } as ApplicationRow; }));
-      const [approved, pending, rejected, academies, registeredCategoryCount, fixtures, teamSubmissions, notificationData, auditData, playerCount, pendingPlayerCount, competitionCount, officialCount, approvedResultCount, announcementCount, roleCount, financeCount, editionCount] = await Promise.all([
+        .order("created_at", { ascending: false }).limit(100));
+      const priorityCountsPromise = Promise.all([
+        supabase.from("academies").select("id", { count: "exact", head: true }).eq("approval_status", "approved"),
+        supabase.from("team_category_entries").select("id", { count: "exact", head: true }),
+      ]);
+      const remainingCountsPromise = Promise.all([
         supabase.from("academy_applications").select("id", { count: "exact", head: true }).eq("status", "approved"),
         supabase.from("academy_applications").select("id", { count: "exact", head: true }).in("status", ["pending", "under_review", "more_information_required"]),
         supabase.from("academy_applications").select("id", { count: "exact", head: true }).eq("status", "rejected"),
-        supabase.from("academies").select("id", { count: "exact", head: true }).eq("approval_status", "approved"),
-        supabase.from("team_category_entries").select("id", { count: "exact", head: true }),
         supabase.from("fixtures").select("id", { count: "exact", head: true }),
         supabase.from("team_category_entries").select("id", { count: "exact", head: true }).eq("status", "pending_review"),
         supabase.from("notifications").select("id,kind,title,body,created_at").order("created_at", { ascending: false }).limit(8),
@@ -164,23 +168,67 @@ export default function PortalAuthPage() {
         supabase.from("academy_payment_summary").select("id", { count: "exact", head: true }),
         supabase.from("tournament_editions").select("id", { count: "exact", head: true }),
       ]);
-      setAdminStats({ applications: query.count ?? 0, approvedAcademies: approved.count ?? 0, pendingApplications: pending.count ?? 0, rejectedApplications: rejected.count ?? 0, academies: academies.count ?? 0, registeredCategories: registeredCategoryCount.count ?? 0, fixtures: fixtures.count ?? 0, teamSubmissions: teamSubmissions.count ?? 0, players: playerCount.count ?? 0, pendingPlayerVerification: pendingPlayerCount.count ?? 0, competitions: competitionCount.count ?? 0, officials: officialCount.count ?? 0, approvedResults: approvedResultCount.count ?? 0, announcements: announcementCount.count ?? 0, roles: roleCount.count ?? 0, notifications: notificationData.data?.length ?? 0, financeRecords: financeCount.count ?? 0, editions: editionCount.count ?? 0 });
-      const notifications: AdminActivity[] = (notificationData.data ?? []).map((item) => ({ id: item.id, title: item.title, body: item.body, created_at: item.created_at, kind: "notification" }));
-      const audits: AdminActivity[] = (auditData.data ?? []).map((item) => ({ id: String(item.id), title: item.action.replaceAll("_", " ").replace(/\b\w/g, (letter: string) => letter.toUpperCase()), body: `${item.resource_table.replaceAll("_", " ")} was updated`, created_at: item.occurred_at, kind: "audit" }));
-      setActivities([...notifications, ...audits].sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime()).slice(0, 12));
-      const [{ data: editionData, error: editionError }, { data: teamData, error: teamError }, { data: entryData, error: entryError }, { data: paymentData, error: paymentError }, { data: roleAssignmentData, error: roleError }, { data: announcementData, error: announcementError }, { data: academyData, error: academyListError }] = await Promise.all([
-        supabase.from("tournament_editions").select("id,slug,name,season_label,status,start_date,end_date,primary_venue").order("created_at", { ascending: false }).limit(100),
+      const coreRecordsPromise = Promise.all([
         loadAllRows<AdminTeam>((from, to) => supabase.from("teams").select("id,academy_id,name,manager_name,is_active,created_at").order("name").order("id").range(from, to)),
         loadAllRows<AdminTeamEntry>((from, to) => supabase.from("team_category_entries").select("id,team_id,edition_id,category_id,status,submitted_at,review_notes").order("created_at", { ascending: false }).order("id").range(from, to)),
+        loadAllRows<{ id: string; name: string }>((from, to) => supabase.from("academies").select("id,name").order("name").order("id").range(from, to)),
+      ]);
+      const moduleListsPromise = Promise.all([
+        supabase.from("tournament_editions").select("id,slug,name,season_label,status,start_date,end_date,primary_venue").order("created_at", { ascending: false }).limit(100),
         supabase.from("academy_payment_summary").select("id,academy_id,status,amount_due,amount_paid,currency,receipt_reference,updated_at,academy:academies!academy_payment_summary_academy_id_fkey(name)").order("updated_at", { ascending: false }).limit(500),
         supabase.from("user_role_assignments").select("id,user_id,role,edition_id,academy_id,team_id,created_at").order("created_at", { ascending: false }).limit(500),
         supabase.from("announcements").select("id,edition_id,slug,title,body,status,published_at,created_at").order("created_at", { ascending: false }).limit(200),
-        loadAllRows<{ id: string; name: string }>((from, to) => supabase.from("academies").select("id,name").order("name").order("id").range(from, to)),
+      ]);
+
+      const [academyCount, registeredCategoryCount] = await priorityCountsPromise;
+      if (academyCount.error) setError(academyCount.error.message);
+      if (registeredCategoryCount.error) setError(registeredCategoryCount.error.message);
+      setAdminStats(current => ({
+        ...current,
+        academies: academyCount.error ? current.academies : academyCount.count ?? 0,
+        registeredCategories: registeredCategoryCount.error ? current.registeredCategories : registeredCategoryCount.count ?? 0,
+      }));
+
+      const [query, [approved, pending, rejected, fixtures, teamSubmissions, notificationData, auditData, playerCount, pendingPlayerCount, competitionCount, officialCount, approvedResultCount, announcementCount, roleCount, financeCount, editionCount]] = await Promise.all([
+        applicationQueryPromise,
+        remainingCountsPromise,
+      ]);
+      if (query.error) setError(query.error.message);
+      if (!query.error) setApplications(((query.data ?? []) as Array<Record<string, unknown>>).map(row => { const academy = row.academy as { id?: string; is_active?: boolean } | null; return { ...row, academy_id: academy?.id ?? null, academy_is_active: academy?.is_active ?? null } as ApplicationRow; }));
+      setAdminStats(current => ({
+        ...current,
+        applications: query.error ? current.applications : query.count ?? 0,
+        approvedAcademies: approved.error ? current.approvedAcademies : approved.count ?? 0,
+        pendingApplications: pending.error ? current.pendingApplications : pending.count ?? 0,
+        rejectedApplications: rejected.error ? current.rejectedApplications : rejected.count ?? 0,
+        fixtures: fixtures.error ? current.fixtures : fixtures.count ?? 0,
+        teamSubmissions: teamSubmissions.error ? current.teamSubmissions : teamSubmissions.count ?? 0,
+        players: playerCount.error ? current.players : playerCount.count ?? 0,
+        pendingPlayerVerification: pendingPlayerCount.error ? current.pendingPlayerVerification : pendingPlayerCount.count ?? 0,
+        competitions: competitionCount.error ? current.competitions : competitionCount.count ?? 0,
+        officials: officialCount.error ? current.officials : officialCount.count ?? 0,
+        approvedResults: approvedResultCount.error ? current.approvedResults : approvedResultCount.count ?? 0,
+        announcements: announcementCount.error ? current.announcements : announcementCount.count ?? 0,
+        roles: roleCount.error ? current.roles : roleCount.count ?? 0,
+        notifications: notificationData.error ? current.notifications : notificationData.data?.length ?? 0,
+        financeRecords: financeCount.error ? current.financeRecords : financeCount.count ?? 0,
+        editions: editionCount.error ? current.editions : editionCount.count ?? 0,
+      }));
+      const notifications: AdminActivity[] = (notificationData.data ?? []).map((item) => ({ id: item.id, title: item.title, body: item.body, created_at: item.created_at, kind: "notification" }));
+      const audits: AdminActivity[] = (auditData.data ?? []).map((item) => ({ id: String(item.id), title: item.action.replaceAll("_", " ").replace(/\b\w/g, (letter: string) => letter.toUpperCase()), body: `${item.resource_table.replaceAll("_", " ")} was updated`, created_at: item.occurred_at, kind: "audit" }));
+      setActivities([...notifications, ...audits].sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime()).slice(0, 12));
+      const [[{ data: teamData, error: teamError }, { data: entryData, error: entryError }, { data: academyData, error: academyListError }], [{ data: editionData, error: editionError }, { data: paymentData, error: paymentError }, { data: roleAssignmentData, error: roleError }, { data: announcementData, error: announcementError }]] = await Promise.all([
+        coreRecordsPromise,
+        moduleListsPromise,
       ]);
       const administrationQueryError = teamError || entryError || paymentError?.message || roleError?.message || announcementError?.message || academyListError;
       if (administrationQueryError) setError(administrationQueryError);
       const academyNames = new Map(((academyData ?? []) as Array<{ id: string; name: string }>).map(academy => [academy.id, academy.name]));
-      setTeams((teamData ?? []).map(team => ({ ...team, academy_name: academyNames.get(team.academy_id) ?? null }))); setTeamEntries(entryData ?? []); setPayments(((paymentData ?? []) as Array<Record<string, unknown>>).map(row => ({ id: String(row.id), academy_id: String(row.academy_id), academy_name: (row.academy as { name?: string } | null)?.name ?? null, status: String(row.status), amount_due: Number(row.amount_due ?? 0), amount_paid: Number(row.amount_paid ?? 0), currency: String(row.currency ?? "KES"), receipt_reference: row.receipt_reference ? String(row.receipt_reference) : null, updated_at: String(row.updated_at) })) as AdminPayment[]); setAdminRoles((roleAssignmentData ?? []) as AdminRole[]); setAnnouncements((announcementData ?? []) as AdminAnnouncement[]);
+      setTeams((teamData ?? []).map(team => ({ ...team, academy_name: academyNames.get(team.academy_id) ?? null })));
+      setTeamEntries(entryData ?? []);
+      setPayments(((paymentData ?? []) as Array<Record<string, unknown>>).map(row => ({ id: String(row.id), academy_id: String(row.academy_id), academy_name: (row.academy as { name?: string } | null)?.name ?? null, status: String(row.status), amount_due: Number(row.amount_due ?? 0), amount_paid: Number(row.amount_paid ?? 0), currency: String(row.currency ?? "KES"), receipt_reference: row.receipt_reference ? String(row.receipt_reference) : null, updated_at: String(row.updated_at) })) as AdminPayment[]);
+      setAdminRoles((roleAssignmentData ?? []) as AdminRole[]);
+      setAnnouncements((announcementData ?? []) as AdminAnnouncement[]);
       if (editionError) setError(editionError.message);
       setEditions(((editionData ?? []) as Array<Record<string, unknown>>).map(row => ({
         id: String(row.id), slug: row.slug ? String(row.slug) : undefined, name: String(row.name), season_label: row.season_label ? String(row.season_label) : null,
@@ -616,7 +664,7 @@ export default function PortalAuthPage() {
     onSetCompetitionPublication={setCompetitionPublication}
     onGenerateFixtures={generateFixtures}
     onSignOut={() => void signOut()}
-    onRefresh={() => { if (session) void loadAccess(session); }}
+    onRefresh={() => session ? loadAccess(session) : Promise.resolve()}
   />;
 
   return <div className="portal-shell"><header className={`site-header${isFullScreenAdmin ? " admin-dashboard-chrome" : ""}`}><Link href="/portals" className="back-link"><ArrowLeft size={15} /> All portals</Link><span className="portal-auth-brand"><img src="/kilele.jpeg" alt="Kilele Challenge Cup crest" />Kilele Challenge Cup</span></header>
@@ -655,7 +703,7 @@ export default function PortalAuthPage() {
           </form>}
         </> : hasPortalRole ? <>
           <div className="portal-role-summary"><CheckCircle2 size={18} /><span>Authorized role(s): {roles.map((row) => row.role.replaceAll("_", " ")).join(", ")}</span></div>
-          {canReview && <><div className="admin-metric-grid"><div className="admin-metric"><strong>{adminStats.applications}</strong><small>Total applications</small></div><div className="admin-metric success"><strong>{adminStats.approvedAcademies}</strong><small>Approved academies</small></div><div className="admin-metric warning"><strong>{adminStats.pendingApplications}</strong><small>Awaiting action</small></div><div className="admin-metric danger"><strong>{adminStats.rejectedApplications}</strong><small>Rejected applications</small></div><div className="admin-metric"><strong>{adminStats.registeredCategories || teamEntries.length}</strong><small>Registered categories</small></div><div className="admin-metric"><strong>{adminStats.officials}</strong><small>Active match officials</small></div></div><div className="portal-application-list"><h2>Pending Academy Approvals <span className="live-pill">LIVE</span></h2>{applications.filter((app) => app.status !== "approved" && app.status !== "rejected").length === 0 ? <p>No applications are awaiting review.</p> : applications.filter((app) => app.status !== "approved" && app.status !== "rejected").map((app) => <article className="portal-application-item" key={app.id}><div><strong>{app.organization_name}</strong><span className="portal-application-status">{statusLabel(app.status)}</span></div><p>Reference: <code>{app.application_reference}</code> · Submitted {new Date(app.created_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}</p>{app.review_notes && <p className="portal-review-note">Applicant message: {app.review_notes}</p>}{app.status !== "approved" && <div className="portal-review-actions"><button disabled={busy} onClick={() => void review(app, "under_review")}>Mark reviewing</button><button disabled={busy} onClick={() => void review(app, "more_information_required")}>Request information</button><button disabled={busy} onClick={() => void review(app, "rejected")}>Reject</button><button disabled={busy} onClick={() => void review(app, "approved")}>Approve academy</button></div>}</article>)}</div></>}
+          {canReview && <><div className="admin-metric-grid"><div className="admin-metric"><strong>{adminStats.applications}</strong><small>Total applications</small></div><div className="admin-metric success"><strong>{adminStats.approvedAcademies}</strong><small>Approved academies</small></div><div className="admin-metric warning"><strong>{adminStats.pendingApplications}</strong><small>Awaiting action</small></div><div className="admin-metric danger"><strong>{adminStats.rejectedApplications}</strong><small>Rejected applications</small></div><div className="admin-metric"><strong>{adminStats.registeredCategories ?? teamEntries.length}</strong><small>Registered categories</small></div><div className="admin-metric"><strong>{adminStats.officials}</strong><small>Active match officials</small></div></div><div className="portal-application-list"><h2>Pending Academy Approvals <span className="live-pill">LIVE</span></h2>{applications.filter((app) => app.status !== "approved" && app.status !== "rejected").length === 0 ? <p>No applications are awaiting review.</p> : applications.filter((app) => app.status !== "approved" && app.status !== "rejected").map((app) => <article className="portal-application-item" key={app.id}><div><strong>{app.organization_name}</strong><span className="portal-application-status">{statusLabel(app.status)}</span></div><p>Reference: <code>{app.application_reference}</code> · Submitted {new Date(app.created_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}</p>{app.review_notes && <p className="portal-review-note">Applicant message: {app.review_notes}</p>}{app.status !== "approved" && <div className="portal-review-actions"><button disabled={busy} onClick={() => void review(app, "under_review")}>Mark reviewing</button><button disabled={busy} onClick={() => void review(app, "more_information_required")}>Request information</button><button disabled={busy} onClick={() => void review(app, "rejected")}>Reject</button><button disabled={busy} onClick={() => void review(app, "approved")}>Approve academy</button></div>}</article>)}</div></>}
           {isAdmin && <section className="portal-invite-panel"><h2>Invite a Match Official</h2><p>The invitation email links to the Match Official Portal; database authorization is limited to the selected fixture.</p>{fixtures.length === 0 ? <p>No fixtures are currently available in your authorized scope.</p> : <form className="portal-form" onSubmit={inviteOfficial}><label>Official email<input type="email" required autoComplete="email" value={officialEmail} onChange={(event) => setOfficialEmail(event.target.value)} /></label><label>Assign to fixture<select required value={officialFixtureId} onChange={(event) => setOfficialFixtureId(event.target.value)}>{fixtures.map((fixture) => <option key={fixture.id} value={fixture.id}>{fixtureLabel(fixture)}</option>)}</select></label><button className="button button-dark" disabled={busy}>{busy ? "Sending invitation…" : "Invite and assign"}</button></form>}</section>}
           {portal === "administration" && !canReview && <p className="portal-auth-footnote">Tournament Administrator access is limited to the assigned edition. Academy application approvals and system-wide visibility belong to the Super Administrator.</p>}
         </> : <div className="portal-role-summary pending"><ShieldCheck size={18} /><span>No {portal === "administration" ? "administrator" : "Match Official"} role is assigned to this account yet. Contact the system owner; signing in does not grant access.</span></div>}
