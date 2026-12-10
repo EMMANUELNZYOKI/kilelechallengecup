@@ -50,7 +50,7 @@ function SiteFooter() {
     <footer className="site-footer">
       <Link href="/" className="brand-link"><BrandMark /></Link>
       <span>Football only · Kenya</span>
-      <nav aria-label="Footer navigation"><Link href="/portals">Portals</Link><Link href="/registration">Registration</Link><Link href="/resources">Resources</Link><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav>
+      <nav aria-label="Footer navigation"><Link href="/portals">Portals</Link><Link href="/registration">Registration</Link><Link href="/resources">Resources</Link><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link><a href="https://wa.me/254719479011" target="_blank" rel="noreferrer">WhatsApp</a></nav>
     </footer>
   );
 }

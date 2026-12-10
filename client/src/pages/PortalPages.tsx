@@ -93,6 +93,7 @@ function SiteFooter() {
         <Link href="/match-centre">Match centre</Link>
         <Link href="/announcements">Updates</Link>
         <Link href="/contact">Contact</Link>
+        <a href="https://wa.me/254719479011" target="_blank" rel="noreferrer">WhatsApp</a>
       </nav>
     </footer>
   );

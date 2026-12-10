@@ -174,7 +174,8 @@ button:not(:disabled), a[href] { cursor: pointer; }
 .contact-callout h3 { margin: 8px 0 5px; font-size: 18px; letter-spacing: -.035em; }
 .contact-callout p { margin: 0; color: rgba(255,255,255,.76); font-size: 11px; line-height: 1.6; }
 .contact-callout .mini-label { color: #f5b85a; }
-.contact-callout .button-dark { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; color: #173f36; background: #fffefa; }
+.contact-callout-actions { display: flex; flex-wrap: wrap; gap: 8px; flex: 0 0 auto; }
+.contact-callout .button-dark { display: inline-flex; align-items: center; gap: 7px; color: #173f36; background: #fffefa; }
 .contact-callout .button-dark:hover { background: #f5b85a; }
 .registration-panel { overflow: hidden; border: 1px solid #d9e3dc; border-radius: 9px; background: #fffefa; box-shadow: 0 12px 28px rgba(23,63,54,.06); }
 .registration-panel-copy { display: flex; gap: 17px; padding: 26px 27px 24px; background: #edf5f0; }
@@ -316,6 +317,7 @@ button:not(:disabled), a[href] { cursor: pointer; }
   .contact-card-grid { grid-template-columns: 1fr; }
   .contact-card { min-height: 0; }
   .contact-callout { align-items: flex-start; flex-direction: column; }
+  .contact-callout-actions { width: 100%; }
   .registration-panel-copy { padding: 21px 18px; }
   .registration-panel-copy h2 { font-size: 24px; }
   .registration-steps { grid-template-columns: 1fr; gap: 17px; padding: 20px 18px; }

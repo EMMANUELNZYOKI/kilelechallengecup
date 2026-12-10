@@ -517,13 +517,13 @@ const moduleDefinitions: Record<
     eyebrow: "PLATFORM CONFIGURATION",
     title: "System Settings",
     description:
-      "Review platform health and configuration entry points without exposing protected credentials.",
+      "Review platform health and configuration entry points.",
     icon: Settings,
     metricLabel: "Configuration areas",
     metric: () => 0,
     emptyTitle: "No settings changes pending",
     emptyBody:
-      "System settings are ready for configured tournament values. Secrets and privileged configuration stay server-side.",
+      "System settings are ready for configured tournament values.",
   },
 };
 
