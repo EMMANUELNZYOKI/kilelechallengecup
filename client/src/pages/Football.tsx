@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, CalendarDays, CheckCircle2, FileText, MapPin, Menu, ShieldCheck, Trophy, UsersRound, X } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 
 const sections = [
   ["overview", "Overview"],
@@ -45,7 +45,16 @@ function BrandMark() {
 
 function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [location] = useLocation();
+  const [hash, setHash] = useState(() => window.location.hash);
   const closeMenu = () => setMenuOpen(false);
+  const isActive = (path: string) => location === path;
+  const isCategoriesActive = location === "/categories" || (location === "/football" && hash === "#categories");
+  useEffect(() => {
+    const onHashChange = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   return <header className={`site-header${menuOpen ? " menu-open" : ""}`}>
     <Link href="/" className="brand-link"><BrandMark /></Link>
@@ -53,7 +62,7 @@ function SiteHeader() {
       {menuOpen ? <X size={20} /> : <Menu size={20} />}
     </button>
     <nav id="primary-site-nav" className={`site-nav${menuOpen ? " is-open" : ""}`} aria-label="Football navigation">
-      <Link href="/football#overview" onClick={closeMenu}>Football</Link><Link href="/football#categories" onClick={closeMenu}>Categories</Link><Link href="/academies" onClick={closeMenu}>Academies</Link><Link href="/fixtures" onClick={closeMenu}>Fixtures</Link><Link href="/results" onClick={closeMenu}>Results</Link><Link href="/about" onClick={closeMenu}>About</Link><Link href="/portals" onClick={closeMenu}>Portal access</Link>
+      <Link href="/football#overview" className={isActive("/football") && !isCategoriesActive ? "is-active" : undefined} aria-current={isActive("/football") && !isCategoriesActive ? "page" : undefined} onClick={closeMenu}>Football</Link><Link href="/football#categories" className={isCategoriesActive ? "is-active" : undefined} aria-current={isCategoriesActive ? "page" : undefined} onClick={closeMenu}>Categories</Link><Link href="/academies" className={isActive("/academies") ? "is-active" : undefined} aria-current={isActive("/academies") ? "page" : undefined} onClick={closeMenu}>Academies</Link><Link href="/fixtures" className={isActive("/fixtures") ? "is-active" : undefined} aria-current={isActive("/fixtures") ? "page" : undefined} onClick={closeMenu}>Fixtures</Link><Link href="/results" className={isActive("/results") ? "is-active" : undefined} aria-current={isActive("/results") ? "page" : undefined} onClick={closeMenu}>Results</Link><Link href="/about" className={isActive("/about") ? "is-active" : undefined} aria-current={isActive("/about") ? "page" : undefined} onClick={closeMenu}>About</Link><Link href="/portals" className={isActive("/portals") ? "is-active" : undefined} aria-current={isActive("/portals") ? "page" : undefined} onClick={closeMenu}>Portal access</Link>
     </nav>
     <div className="header-actions"><Link href="/portals" className="button button-dark button-small" onClick={closeMenu}>Portal access <ArrowRight size={15} /></Link></div>
   </header>;
@@ -64,6 +73,12 @@ function SiteFooter() {
 }
 
 export default function Football() {
+  const [hash, setHash] = useState(() => window.location.hash);
+  useEffect(() => {
+    const onHashChange = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
   return <div className="portal-shell">
       <SiteHeader />
       <main>
@@ -82,7 +97,7 @@ export default function Football() {
           </div>
         </section>
 
-      <nav className="football-section-nav" aria-label="Football page sections">{sections.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}</nav>
+      <nav className="football-section-nav" aria-label="Football page sections">{sections.map(([id, label]) => <a key={id} className={hash === `#${id}` ? "is-active" : undefined} aria-current={hash === `#${id}` ? "location" : undefined} href={`#${id}`}>{label}</a>)}</nav>
 
       <section className="football-section football-overview-section" id="overview">
         <div className="football-section-heading"><p className="eyebrow dark-eyebrow">OVERVIEW</p><h2>Football first. Fairness through every round.</h2><p>Kilele Challenge Cup is being planned as a football-only academy competition. This page describes the intended experience without showing invented tournament records.</p></div>

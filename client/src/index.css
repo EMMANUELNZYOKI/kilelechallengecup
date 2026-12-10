@@ -72,7 +72,9 @@ button:not(:disabled), a[href] { cursor: pointer; }
 .site-header { min-height: 78px; padding: 0 clamp(20px, 6vw, 88px); display: flex; align-items: center; justify-content: space-between; gap: 28px; background: #fff; border-bottom: 1px solid #eceeeb; }
 .site-nav { display: flex; align-items: center; justify-content: center; gap: clamp(16px, 2.6vw, 34px); margin-left: auto; }
 .site-nav a, .site-footer nav a { color: #535c56; font-size: 12px; font-weight: 500; transition: color .16s ease; }
-.site-nav a:hover, .site-footer nav a:hover { color: #171C19; }
+.site-nav a:hover, .site-nav a.is-active, .site-footer nav a:hover { color: #171C19; }
+.site-nav a.is-active { position: relative; font-weight: 700; }
+.site-nav a.is-active::after { content: ""; position: absolute; right: 0; bottom: -9px; left: 0; height: 2px; background: #F28C28; }
 .header-actions { display: flex; align-items: center; gap: 12px; }
 .site-menu-toggle { display: none; width: 40px; height: 40px; align-items: center; justify-content: center; border: 1px solid #dfe4df; border-radius: 5px; color: #173b2e; background: #fff; cursor: pointer; }
 .button { min-height: 46px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid transparent; border-radius: 4px; font-size: 12px; font-weight: 650; transition: background .16s ease, color .16s ease, border-color .16s ease; }
@@ -223,7 +225,9 @@ button:not(:disabled), a[href] { cursor: pointer; }
 .football-hero-price small { font-size: 10px; letter-spacing: 0; text-transform: none; }
 .football-section-nav { position: sticky; top: 0; z-index: 5; min-height: 54px; padding: 0 clamp(18px, 8vw, 118px); display: flex; align-items: center; gap: clamp(18px, 3vw, 38px); overflow-x: auto; white-space: nowrap; background: rgba(255,255,255,.97); border-bottom: 1px solid #e6e9e5; }
 .football-section-nav a { color: #566159; font-size: 11px; font-weight: 550; }
-.football-section-nav a:hover { color: #171C19; }
+.football-section-nav a:hover, .football-section-nav a.is-active { color: #171C19; }
+.football-section-nav a.is-active { position: relative; font-weight: 750; }
+.football-section-nav a.is-active::after { content: ""; position: absolute; right: 0; bottom: -7px; left: 0; height: 2px; background: #F28C28; }
 .football-section { padding: 72px clamp(22px, 9vw, 132px); border-bottom: 1px solid #eceeeb; scroll-margin-top: 62px; }
 .football-section-heading { max-width: 780px; margin: 0 0 28px; }
 .football-section-heading h2 { margin: 10px 0 12px; color: #171d19; font-size: clamp(30px, 4vw, 46px); letter-spacing: -.055em; line-height: 1.07; }

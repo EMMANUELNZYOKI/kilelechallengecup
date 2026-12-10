@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { ArrowRight, CalendarDays, MapPin, Menu, ShieldCheck, X } from "lucide-react";
 import { getPublishedEditions, type PublicEdition } from "@/lib/public-data";
 
@@ -19,7 +19,9 @@ function BrandMark() {
 
 function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [location] = useLocation();
   const closeMenu = () => setMenuOpen(false);
+  const isActive = (path: string) => location === path;
 
   return (
     <header className={`site-header${menuOpen ? " menu-open" : ""}`}>
@@ -28,13 +30,13 @@ function SiteHeader() {
         {menuOpen ? <X size={20} /> : <Menu size={20} />}
       </button>
       <nav id="primary-site-nav" className={`site-nav${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
-        <Link href="/football#overview" onClick={closeMenu}>Football</Link>
-        <Link href="/football#categories" onClick={closeMenu}>Categories</Link>
-        <Link href="/academies" onClick={closeMenu}>Academies</Link>
-        <Link href="/fixtures" onClick={closeMenu}>Fixtures</Link>
-        <Link href="/results" onClick={closeMenu}>Results</Link>
-        <Link href="/about" onClick={closeMenu}>About</Link>
-        <Link href="/portals" onClick={closeMenu}>Portal access</Link>
+        <Link href="/football#overview" className={isActive("/football") ? "is-active" : undefined} aria-current={isActive("/football") ? "page" : undefined} onClick={closeMenu}>Football</Link>
+        <Link href="/football#categories" className={isActive("/categories") ? "is-active" : undefined} aria-current={isActive("/categories") ? "page" : undefined} onClick={closeMenu}>Categories</Link>
+        <Link href="/academies" className={isActive("/academies") ? "is-active" : undefined} aria-current={isActive("/academies") ? "page" : undefined} onClick={closeMenu}>Academies</Link>
+        <Link href="/fixtures" className={isActive("/fixtures") ? "is-active" : undefined} aria-current={isActive("/fixtures") ? "page" : undefined} onClick={closeMenu}>Fixtures</Link>
+        <Link href="/results" className={isActive("/results") ? "is-active" : undefined} aria-current={isActive("/results") ? "page" : undefined} onClick={closeMenu}>Results</Link>
+        <Link href="/about" className={isActive("/about") ? "is-active" : undefined} aria-current={isActive("/about") ? "page" : undefined} onClick={closeMenu}>About</Link>
+        <Link href="/portals" className={isActive("/portals") ? "is-active" : undefined} aria-current={isActive("/portals") ? "page" : undefined} onClick={closeMenu}>Portal access</Link>
       </nav>
       <div className="header-actions"><Link href="/portals" className="button button-dark button-small" onClick={closeMenu}>Portal access <ArrowRight size={15} /></Link></div>
     </header>
