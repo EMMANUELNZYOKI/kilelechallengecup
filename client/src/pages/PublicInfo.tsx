@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowLeft, ArrowRight, Bell, CalendarDays, CheckCircle2, ClipboardList, FileCheck2, Flag, LockKeyhole, MapPin, Menu, ShieldCheck, Trophy, UsersRound, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, CalendarDays, CheckCircle2, ClipboardList, FileCheck2, Flag, LockKeyhole, Mail, MapPin, Menu, MessageCircle, Phone, ShieldCheck, Trophy, UsersRound, X } from "lucide-react";
 import { codeResourceComingSoon, codeResources, type CodeResource, type CodeResourceCategory } from "@/lib/code-resources";
 import { getPublicContent, getPublicMatchCentre, getPublicStandings, type PublicContentKind, type PublicMatch, type PublicRecord, type PublicStanding } from "@/lib/public-data";
 
@@ -102,11 +102,11 @@ const pages: Record<string, InfoPage> = {
   },
   "/contact": {
     eyebrow: "CONTACT",
-    title: "Verified tournament contacts will be listed here.",
-    description: "Only contact details confirmed by Kilele Challenge Cup organizers will be published.",
-    emptyTitle: "Contact details not published",
-    emptyText: "No official phone number, email address or office location has been provided for publication.",
-    points: ["Verified organizer contacts", "No invented support details", "Private matters handled through authorized channels"],
+    title: "Reach the Kilele Challenge Cup team directly.",
+    description: "Use the official phone, WhatsApp and email contacts below for registration questions, tournament information and organizer support.",
+    emptyTitle: "Contact the organizers",
+    emptyText: "Choose a direct contact option below to call, message or email the Kilele Challenge Cup team.",
+    points: ["Official organizer contacts", "Call or message on WhatsApp", "Email for detailed enquiries"],
     icon: MapPin,
   },
   "/resources": {
@@ -192,6 +192,22 @@ function PublicResourcesView({ resources }: { resources: CodeResource[] }) {
   </section>;
 }
 
+function ContactView() {
+  const phone = "+254719479011";
+  const whatsapp = "254719479011";
+  const email = "kilelechallengecup@gmail.com";
+
+  return <section className="contact-panel" aria-label="Kilele Challenge Cup contact options">
+    <div className="contact-panel-heading"><span className="mini-label">KILELE CHALLENGE CUP</span><h2>Contact the tournament team</h2><p>For registration support, tournament information and general enquiries, use the official contacts below.</p></div>
+    <div className="contact-card-grid">
+      <a className="contact-card" href={`tel:${phone}`}><span className="contact-card-icon"><Phone size={19} /></span><span className="contact-card-copy"><span className="mini-label">DIRECT LINE</span><strong>{phone}</strong><small>Speak to the organizers directly.</small></span><span className="contact-card-action">Call now <ArrowRight size={15} /></span></a>
+      <a className="contact-card" href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer"><span className="contact-card-icon"><MessageCircle size={19} /></span><span className="contact-card-copy"><span className="mini-label">WHATSAPP SUPPORT</span><strong>Message Kilele</strong><small>Send a quick question on WhatsApp.</small></span><span className="contact-card-action">Open WhatsApp <ArrowRight size={15} /></span></a>
+      <a className="contact-card" href={`mailto:${email}`}><span className="contact-card-icon"><Mail size={19} /></span><span className="contact-card-copy"><span className="mini-label">MAIN EMAIL</span><strong>{email}</strong><small>Send a detailed written enquiry.</small></span><span className="contact-card-action">Send email <ArrowRight size={15} /></span></a>
+    </div>
+    <div className="contact-callout"><div><span className="mini-label">NEED HELP NOW?</span><h3>Call the Kilele team on {phone}</h3><p>The same official number is available for direct calls and WhatsApp messages.</p></div><a className="button button-dark button-small" href={`tel:${phone}`}><Phone size={15} /> Call now</a></div>
+  </section>;
+}
+
 function PublicStandingsView({ rows, matches }: { rows: PublicStanding[]; matches: PublicMatch[] }) {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedDate, setSelectedDate] = useState("");
@@ -259,5 +275,6 @@ export default function PublicInfo() {
 
   const isStandings = page.dataKind === "standings";
   const isResources = page.dataKind === "resources";
-  return <div className="portal-shell public-info-shell"><SiteHeader /><main className={`public-info-main${isStandings ? " standings-page" : isResources ? " resources-page" : ""}`}><Link href="/" className="back-link"><ArrowLeft size={15} /> Back to home</Link><div className="public-info-heading">{isStandings ? <><p className="eyebrow dark-eyebrow">MATCH CENTRE · STANDINGS</p><h1>Competition tables</h1><p>Follow published league tables, matchday fixtures and approved results for each Kilele Challenge Cup category.</p></> : <><p className="eyebrow dark-eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p>{page.description}</p></>}</div>{!page.dataKind && emptyPanel}{isStandings && contentState.status === "loading" && <div className="public-data-message" role="status">Loading published match centre…</div>}{isStandings && contentState.status === "error" && <div className="public-data-message public-data-error" role="alert"><strong>Public standings could not be loaded.</strong><span>No unapproved content is shown. Please try again later.</span></div>}{isStandings && contentState.status === "success" && <PublicStandingsView key={location} rows={standingsRows} matches={publicMatches} />}{isResources && <PublicResourcesView resources={codeResources} />}{!isStandings && !isResources && page.dataKind && contentState.status === "loading" && <div className="public-data-message" role="status">Loading published public records…</div>}{!isStandings && !isResources && page.dataKind && contentState.status === "error" && <div className="public-data-message public-data-error" role="alert"><strong>Public records could not be loaded.</strong><span>No unapproved content is shown. Please try again later.</span></div>}{!isStandings && !isResources && page.dataKind && contentState.status === "success" && contentState.records.length === 0 && emptyPanel}{!isStandings && !isResources && page.dataKind && contentState.status === "success" && contentState.records.length > 0 && <RecordList records={contentState.records} />}<section className="info-principles"><p className="eyebrow dark-eyebrow">PLATFORM PRINCIPLES</p><div className="principle-grid">{page.points.map((point, index) => <div className="principle-card" key={point}><span>0{index + 1}</span><p>{point}</p></div>)}</div></section><p className="public-status-note"><ShieldCheck size={17} />Academy applications are available in the Academy Portal. Player data, certificates, photos and payments are not collected on these public information pages.</p></main><footer className="site-footer"><Link href="/" className="brand-link"><BrandMark /></Link><span>Football only · Kenya</span><nav aria-label="Footer navigation"><Link href="/registration">Registration</Link><Link href="/resources">Resources</Link><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav></footer></div>;
+  const isContact = location === "/contact";
+  return <div className="portal-shell public-info-shell"><SiteHeader /><main className={`public-info-main${isStandings ? " standings-page" : isResources ? " resources-page" : isContact ? " contact-page" : ""}`}><Link href="/" className="back-link"><ArrowLeft size={15} /> Back to home</Link><div className="public-info-heading">{isStandings ? <><p className="eyebrow dark-eyebrow">MATCH CENTRE · STANDINGS</p><h1>Competition tables</h1><p>Follow published league tables, matchday fixtures and approved results for each Kilele Challenge Cup category.</p></> : <><p className="eyebrow dark-eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p>{page.description}</p></>}</div>{isContact ? <ContactView /> : !page.dataKind && emptyPanel}{isStandings && contentState.status === "loading" && <div className="public-data-message" role="status">Loading published match centre…</div>}{isStandings && contentState.status === "error" && <div className="public-data-message public-data-error" role="alert"><strong>Public standings could not be loaded.</strong><span>No unapproved content is shown. Please try again later.</span></div>}{isStandings && contentState.status === "success" && <PublicStandingsView key={location} rows={standingsRows} matches={publicMatches} />}{isResources && <PublicResourcesView resources={codeResources} />}{!isStandings && !isResources && page.dataKind && contentState.status === "loading" && <div className="public-data-message" role="status">Loading published public records…</div>}{!isStandings && !isResources && page.dataKind && contentState.status === "error" && <div className="public-data-message public-data-error" role="alert"><strong>Public records could not be loaded.</strong><span>No unapproved content is shown. Please try again later.</span></div>}{!isStandings && !isResources && page.dataKind && contentState.status === "success" && contentState.records.length === 0 && emptyPanel}{!isStandings && !isResources && page.dataKind && contentState.status === "success" && contentState.records.length > 0 && <RecordList records={contentState.records} />}<section className="info-principles"><p className="eyebrow dark-eyebrow">PLATFORM PRINCIPLES</p><div className="principle-grid">{page.points.map((point, index) => <div className="principle-card" key={point}><span>0{index + 1}</span><p>{point}</p></div>)}</div></section><p className="public-status-note"><ShieldCheck size={17} />Academy applications are available in the Academy Portal. Player data, certificates, photos and payments are not collected on these public information pages.</p></main><footer className="site-footer"><Link href="/" className="brand-link"><BrandMark /></Link><span>Football only · Kenya</span><nav aria-label="Footer navigation"><Link href="/registration">Registration</Link><Link href="/resources">Resources</Link><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav></footer></div>;
 }

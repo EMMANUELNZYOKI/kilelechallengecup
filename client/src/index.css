@@ -161,6 +161,24 @@ button:not(:disabled), a[href] { cursor: pointer; }
 .public-info-shell .empty-state-panel, .public-info-shell .public-record-card { border-color: #e3e4dc; border-radius: 8px; background: #fffefa; }
 .public-info-shell .principle-card { min-height: 100px; padding: 16px; border: 1px solid #e3e4dc; border-radius: 8px; background: #fffefa; }
 .public-info-shell .public-status-note { padding: 13px 15px; border: 1px solid #e3e4dc; border-radius: 7px; background: #f4f3eb; line-height: 1.6; }
+.contact-panel { display: grid; gap: 20px; }
+.contact-panel-heading { padding: 22px 24px; border: 1px solid #e3e4dc; border-radius: 8px; background: #f4f3eb; }
+.contact-panel-heading h2 { margin: 8px 0 7px; color: #173f36; font-size: 23px; letter-spacing: -.045em; }
+.contact-panel-heading p { max-width: 650px; margin: 0; color: #69766d; font-size: 12px; line-height: 1.7; }
+.contact-card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.contact-card { min-height: 190px; display: flex; flex-direction: column; align-items: flex-start; padding: 21px; border: 1px solid #e3e4dc; border-radius: 8px; background: #fffefa; transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease; }
+.contact-card:hover { border-color: #bfcfc3; box-shadow: 0 10px 24px rgba(23,63,54,.08); transform: translateY(-2px); }
+.contact-card-icon { width: 39px; height: 39px; display: grid; place-items: center; margin-bottom: 19px; border-radius: 50%; color: #fff; background: #17483d; }
+.contact-card-copy { display: flex; flex-direction: column; gap: 6px; }
+.contact-card-copy strong { color: #173f36; font-size: 16px; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.contact-card-copy small { color: #69766d; font-size: 11px; line-height: 1.55; }
+.contact-card-action { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 20px; color: #17483d; font-size: 11px; font-weight: 750; }
+.contact-callout { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 20px 22px; border-radius: 8px; color: #fff; background: #17483d; }
+.contact-callout h3 { margin: 8px 0 5px; font-size: 18px; letter-spacing: -.035em; }
+.contact-callout p { margin: 0; color: rgba(255,255,255,.76); font-size: 11px; line-height: 1.6; }
+.contact-callout .mini-label { color: #f5b85a; }
+.contact-callout .button-dark { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; color: #173f36; background: #fffefa; }
+.contact-callout .button-dark:hover { background: #f5b85a; }
 .resources-page .public-info-heading { max-width: 900px; padding-bottom: 27px; }
 .public-resource-centre { display: grid; gap: 17px; }
 .public-resource-category { overflow: hidden; border: 1px solid #e3e4dc; border-radius: 9px; background: #fffefa; }
@@ -284,6 +302,9 @@ button:not(:disabled), a[href] { cursor: pointer; }
   .empty-state-panel { padding: 17px; gap: 12px; }
   .empty-state-icon { width: 36px; height: 36px; }
   .principle-grid { grid-template-columns: 1fr; gap: 8px; }
+  .contact-card-grid { grid-template-columns: 1fr; }
+  .contact-card { min-height: 0; }
+  .contact-callout { align-items: flex-start; flex-direction: column; }
 }
 
 
