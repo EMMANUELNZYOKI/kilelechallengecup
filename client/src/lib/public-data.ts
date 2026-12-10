@@ -85,7 +85,7 @@ type ScoreRow = {
   approved_at: string | null;
 };
 
-type StandingRow = {
+export type PublicStanding = {
   edition_id: string;
   edition_name: string;
   season_label: string | null;
@@ -147,6 +147,18 @@ export async function getPublishedEditions(): Promise<PublicEdition[]> {
     .limit(12);
   throwIfError(error);
   return (data ?? []) as PublicEdition[];
+}
+
+export async function getPublicStandings(): Promise<PublicStanding[]> {
+  const { data, error } = await supabase
+    .from("public_tournament_standings")
+    .select("edition_id,edition_name,season_label,category_id,category_name,age_band,academy_id,academy_name,played,wins,draws,losses,goals_for,goals_against,goal_difference,points")
+    .order("points", { ascending: false })
+    .order("goal_difference", { ascending: false })
+    .order("goals_for", { ascending: false })
+    .limit(500);
+  throwIfError(error);
+  return (data ?? []) as PublicStanding[];
 }
 
 async function getFixtureRows(): Promise<FixtureRow[]> {
@@ -248,12 +260,7 @@ export async function getPublicContent(kind: PublicContentKind): Promise<PublicR
   }
 
   if (kind === "standings") {
-    const { data, error } = await supabase
-      .from("public_tournament_standings")
-      .select("edition_id,edition_name,season_label,category_id,category_name,age_band,academy_id,academy_name,played,wins,draws,losses,goals_for,goals_against,goal_difference,points")
-      .order("points", { ascending: false }).order("goal_difference", { ascending: false }).order("goals_for", { ascending: false }).limit(500);
-    throwIfError(error);
-    return ((data ?? []) as StandingRow[]).map((row) => ({
+    return (await getPublicStandings()).map((row) => ({
       id: `${row.category_id}:${row.academy_id}`,
       title: row.academy_name,
       subtitle: [row.edition_name, row.season_label, row.category_name, row.age_band].filter(Boolean).join(" · "),

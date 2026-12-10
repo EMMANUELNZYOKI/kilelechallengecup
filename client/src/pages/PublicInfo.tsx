@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowLeft, ArrowRight, Bell, CalendarDays, CheckCircle2, ClipboardList, FileCheck2, Flag, LockKeyhole, MapPin, Menu, ShieldCheck, Trophy, UsersRound, X } from "lucide-react";
-import { getPublicContent, type PublicContentKind, type PublicRecord } from "@/lib/public-data";
+import { getPublicContent, getPublicStandings, type PublicContentKind, type PublicRecord, type PublicStanding } from "@/lib/public-data";
 
 type InfoPage = {
   eyebrow: string;
@@ -178,21 +178,54 @@ function RecordList({ records }: { records: PublicRecord[] }) {
   return <div className="public-record-list">{records.map((record) => <article className="public-record-card" key={record.id}><div className="public-record-copy">{record.subtitle && <span className="mini-label">{record.subtitle}</span>}<h2>{record.title}</h2>{record.body && <p className="public-record-body">{record.body}</p>}{record.details.length > 0 && <div className="public-record-details">{record.details.map((detail) => <span key={detail}>{detail}</span>)}</div>}</div></article>)}</div>;
 }
 
+function PublicStandingsView({ rows }: { rows: PublicStanding[] }) {
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const categories = [...new Map(rows.map((row) => [row.category_id, row.category_name])).entries()];
+  const visibleRows = selectedCategory === "all" ? rows : rows.filter((row) => row.category_id === selectedCategory);
+  const groups = [...new Map(visibleRows.map((row) => [`${row.edition_id}:${row.category_id}`, [] as PublicStanding[]])).entries()];
+  visibleRows.forEach((row) => groups.find(([key]) => key === `${row.edition_id}:${row.category_id}`)?.[1].push(row));
+
+  return <section className="public-standings-shell" aria-label="Published standings">
+    <div className="public-standings-toolbar">
+      <div><span className="mini-label">AGE GROUPS</span><h2>League standings</h2></div>
+      <span className="public-standings-note">Approved results only · 3 points for a win · 1 point for a draw</span>
+    </div>
+    <div className="public-standings-filters" role="tablist" aria-label="Standings categories">
+      <button type="button" className={selectedCategory === "all" ? "is-selected" : undefined} aria-selected={selectedCategory === "all"} role="tab" onClick={() => setSelectedCategory("all")}>All categories</button>
+      {categories.map(([id, name]) => <button type="button" key={id} className={selectedCategory === id ? "is-selected" : undefined} aria-selected={selectedCategory === id} role="tab" onClick={() => setSelectedCategory(id)}>{name}</button>)}
+    </div>
+    {groups.length === 0 ? <div className="empty-state-panel"><span className="empty-state-icon"><ClipboardList size={22} /></span><div className="empty-state-copy"><span className="mini-label">PUBLISHED STANDINGS</span><h2>No approved results available</h2><p>Standings will appear here when completed match results are approved and published by the organizers.</p></div></div> : <div className="public-standings-groups">{groups.map(([key, group]) => {
+      const first = group[0];
+      return <article className="public-standings-group" key={key}>
+        <div className="public-standings-group-heading"><div><span className="mini-label">{first.age_band || "COMPETITION"}</span><h3>{first.category_name}</h3></div><span>{[first.edition_name, first.season_label].filter(Boolean).join(" · ")}</span></div>
+        <div className="public-standings-table-wrap"><table className="public-standings-table"><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody>{group.map((row, index) => <tr key={`${row.category_id}:${row.academy_id}`}><td>{index + 1}</td><th scope="row">{row.academy_name}</th><td>{row.played}</td><td>{row.wins}</td><td>{row.draws}</td><td>{row.losses}</td><td>{row.goal_difference}</td><td><strong>{row.points}</strong></td></tr>)}</tbody></table></div>
+      </article>;
+    })}</div>}
+  </section>;
+}
+
 export default function PublicInfo() {
   const [location] = useLocation();
   const page = pages[location] ?? pages["/about"];
   const Icon = page.icon;
   const [contentState, setContentState] = useState<ContentState>({ status: "idle" });
+  const [standingsRows, setStandingsRows] = useState<PublicStanding[]>([]);
 
   useEffect(() => {
-    if (!page.dataKind) { setContentState({ status: "idle" }); return; }
+    if (!page.dataKind) { setContentState({ status: "idle" }); setStandingsRows([]); return; }
     let active = true;
     setContentState({ status: "loading" });
-    getPublicContent(page.dataKind).then((records) => { if (active) setContentState({ status: "success", records }); }).catch(() => { if (active) setContentState({ status: "error" }); });
+    if (page.dataKind === "standings") {
+      setStandingsRows([]);
+      getPublicStandings().then((rows) => { if (active) { setStandingsRows(rows); setContentState({ status: "success", records: [] }); } }).catch(() => { if (active) setContentState({ status: "error" }); });
+    } else {
+      getPublicContent(page.dataKind).then((records) => { if (active) setContentState({ status: "success", records }); }).catch(() => { if (active) setContentState({ status: "error" }); });
+    }
     return () => { active = false; };
   }, [page.dataKind]);
 
   const emptyPanel = <section className="empty-state-panel"><span className="empty-state-icon"><Icon size={22} /></span><div className="empty-state-copy"><span className="mini-label">KILELE CHALLENGE CUP</span><h2>{page.emptyTitle}</h2><p>{page.emptyText}</p></div></section>;
 
-  return <div className="portal-shell public-info-shell"><SiteHeader /><main className="public-info-main"><Link href="/" className="back-link"><ArrowLeft size={15} /> Back to home</Link><div className="public-info-heading"><p className="eyebrow dark-eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p>{page.description}</p></div>{!page.dataKind && emptyPanel}{page.dataKind && contentState.status === "loading" && <div className="public-data-message" role="status">Loading published public records…</div>}{page.dataKind && contentState.status === "error" && <div className="public-data-message public-data-error" role="alert"><strong>Public records could not be loaded.</strong><span>No unapproved content is shown. Please try again later.</span></div>}{page.dataKind && contentState.status === "success" && contentState.records.length === 0 && emptyPanel}{page.dataKind && contentState.status === "success" && contentState.records.length > 0 && <RecordList records={contentState.records} />}<section className="info-principles"><p className="eyebrow dark-eyebrow">PLATFORM PRINCIPLES</p><div className="principle-grid">{page.points.map((point, index) => <div className="principle-card" key={point}><span>0{index + 1}</span><p>{point}</p></div>)}</div></section><p className="public-status-note"><ShieldCheck size={17} />Academy applications are available in the Academy Portal. Player data, certificates, photos and payments are not collected on these public information pages.</p></main><footer className="site-footer"><Link href="/" className="brand-link"><BrandMark /></Link><span>Football only · Kenya</span><nav aria-label="Footer navigation"><Link href="/registration">Registration</Link><Link href="/resources">Resources</Link><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav></footer></div>;
+  const isStandings = page.dataKind === "standings";
+  return <div className="portal-shell public-info-shell"><SiteHeader /><main className={`public-info-main${isStandings ? " standings-page" : ""}`}><Link href="/" className="back-link"><ArrowLeft size={15} /> Back to home</Link><div className="public-info-heading">{isStandings ? <><p className="eyebrow dark-eyebrow">MATCH CENTRE · STANDINGS</p><h1>Competition tables</h1><p>Follow the published league tables for each Kilele Challenge Cup category. Only approved completed results affect these rankings.</p></> : <><p className="eyebrow dark-eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p>{page.description}</p></>}</div>{!page.dataKind && emptyPanel}{isStandings && contentState.status === "loading" && <div className="public-data-message" role="status">Loading published standings…</div>}{isStandings && contentState.status === "error" && <div className="public-data-message public-data-error" role="alert"><strong>Public standings could not be loaded.</strong><span>No unapproved content is shown. Please try again later.</span></div>}{isStandings && contentState.status === "success" && <PublicStandingsView key={location} rows={standingsRows} />}{!isStandings && page.dataKind && contentState.status === "loading" && <div className="public-data-message" role="status">Loading published public records…</div>}{!isStandings && page.dataKind && contentState.status === "error" && <div className="public-data-message public-data-error" role="alert"><strong>Public records could not be loaded.</strong><span>No unapproved content is shown. Please try again later.</span></div>}{!isStandings && page.dataKind && contentState.status === "success" && contentState.records.length === 0 && emptyPanel}{!isStandings && page.dataKind && contentState.status === "success" && contentState.records.length > 0 && <RecordList records={contentState.records} />}<section className="info-principles"><p className="eyebrow dark-eyebrow">PLATFORM PRINCIPLES</p><div className="principle-grid">{page.points.map((point, index) => <div className="principle-card" key={point}><span>0{index + 1}</span><p>{point}</p></div>)}</div></section><p className="public-status-note"><ShieldCheck size={17} />Academy applications are available in the Academy Portal. Player data, certificates, photos and payments are not collected on these public information pages.</p></main><footer className="site-footer"><Link href="/" className="brand-link"><BrandMark /></Link><span>Football only · Kenya</span><nav aria-label="Footer navigation"><Link href="/registration">Registration</Link><Link href="/resources">Resources</Link><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav></footer></div>;
 }
