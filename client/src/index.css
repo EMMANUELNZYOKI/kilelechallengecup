@@ -179,6 +179,9 @@ button:not(:disabled), a[href] { cursor: pointer; }
 .public-resource-actions a { padding: 8px 10px; border: 1px solid #d7ded7; border-radius: 5px; color: #173f36; font-size: 11px; font-weight: 700; }
 .public-resource-actions a:hover { border-color: #173f36; background: #f4f3eb; }
 .public-resource-actions span { color: #69766d; font-size: 11px; }
+.public-resource-coming-soon { background: #fcfcf8; }
+.public-resource-coming-soon h3 { color: #526158; }
+.public-resource-coming-soon .public-resource-actions span { padding: 8px 10px; border: 1px solid #e0e4dd; border-radius: 5px; color: #7a847d; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
 .public-resource-empty { display: flex; align-items: center; gap: 10px; padding: 20px 21px; color: #69766d; font-size: 12px; }
 .public-resource-help { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 21px; border: 1px solid #e3e4dc; border-radius: 9px; background: #f4f3eb; }
 .public-resource-help h2 { margin: 7px 0 0; color: #173f36; font-size: 21px; letter-spacing: -.04em; }
