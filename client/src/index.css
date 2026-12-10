@@ -179,6 +179,20 @@ button:not(:disabled), a[href] { cursor: pointer; }
 .contact-callout .mini-label { color: #f5b85a; }
 .contact-callout .button-dark { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; color: #173f36; background: #fffefa; }
 .contact-callout .button-dark:hover { background: #f5b85a; }
+.registration-panel { overflow: hidden; border: 1px solid #d9e3dc; border-radius: 9px; background: #fffefa; box-shadow: 0 12px 28px rgba(23,63,54,.06); }
+.registration-panel-copy { display: flex; gap: 17px; padding: 26px 27px 24px; background: #edf5f0; }
+.registration-panel-icon { width: 45px; height: 45px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #17483d; }
+.registration-panel-copy h2 { margin: 8px 0 8px; color: #173f36; font-size: 27px; letter-spacing: -.055em; }
+.registration-panel-copy > div > p:not(.registration-signin) { max-width: 600px; margin: 0 0 18px; color: #53665b; font-size: 12px; line-height: 1.7; }
+.registration-primary { display: inline-flex; align-items: center; gap: 8px; border-radius: 5px; }
+.registration-signin { margin: 12px 0 0; color: #65766b; font-size: 11px; }
+.registration-signin a { color: #17483d; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
+.registration-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 22px 27px; border-top: 1px solid #d9e3dc; }
+.registration-steps > div { padding: 0 21px; border-left: 1px solid #e3ebe5; }
+.registration-steps > div:first-child { padding-left: 0; border-left: 0; }
+.registration-steps span { color: #d7892f; font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+.registration-steps strong { display: block; margin-top: 8px; color: #294638; font-size: 12px; }
+.registration-steps p { margin: 6px 0 0; color: #6a786f; font-size: 11px; line-height: 1.55; }
 .resources-page .public-info-heading { max-width: 900px; padding-bottom: 27px; }
 .public-resource-centre { display: grid; gap: 17px; }
 .public-resource-category { overflow: hidden; border: 1px solid #e3e4dc; border-radius: 9px; background: #fffefa; }
@@ -305,6 +319,11 @@ button:not(:disabled), a[href] { cursor: pointer; }
   .contact-card-grid { grid-template-columns: 1fr; }
   .contact-card { min-height: 0; }
   .contact-callout { align-items: flex-start; flex-direction: column; }
+  .registration-panel-copy { padding: 21px 18px; }
+  .registration-panel-copy h2 { font-size: 24px; }
+  .registration-steps { grid-template-columns: 1fr; gap: 17px; padding: 20px 18px; }
+  .registration-steps > div, .registration-steps > div:first-child { padding: 0 0 17px; border: 0; border-bottom: 1px solid #e3ebe5; }
+  .registration-steps > div:last-child { padding-bottom: 0; border-bottom: 0; }
 }
 
 
