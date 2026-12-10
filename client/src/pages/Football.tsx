@@ -1,4 +1,5 @@
-import { ArrowRight, CalendarDays, CheckCircle2, FileText, MapPin, ShieldCheck, Trophy, UsersRound } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, CalendarDays, CheckCircle2, FileText, MapPin, Menu, ShieldCheck, Trophy, UsersRound, X } from "lucide-react";
 import { Link } from "wouter";
 
 const sections = [
@@ -43,7 +44,19 @@ function BrandMark() {
 }
 
 function SiteHeader() {
-  return <header className="site-header"><Link href="/" className="brand-link"><BrandMark /></Link><nav className="site-nav" aria-label="Football navigation"><Link href="/football#overview">Football</Link><Link href="/football#categories">Categories</Link><Link href="/fixtures">Fixtures</Link><Link href="/results">Results</Link><Link href="/about">About</Link><Link href="/portals">Portals</Link></nav><div className="header-actions"><Link href="/portals" className="button button-dark button-small">Portal access <ArrowRight size={15} /></Link></div></header>;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = () => setMenuOpen(false);
+
+  return <header className={`site-header${menuOpen ? " menu-open" : ""}`}>
+    <Link href="/" className="brand-link"><BrandMark /></Link>
+    <button className="site-menu-toggle" type="button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="primary-site-nav" onClick={() => setMenuOpen(open => !open)}>
+      {menuOpen ? <X size={20} /> : <Menu size={20} />}
+    </button>
+    <nav id="primary-site-nav" className={`site-nav${menuOpen ? " is-open" : ""}`} aria-label="Football navigation">
+      <Link href="/football#overview" onClick={closeMenu}>Football</Link><Link href="/football#categories" onClick={closeMenu}>Categories</Link><Link href="/academies" onClick={closeMenu}>Academies</Link><Link href="/fixtures" onClick={closeMenu}>Fixtures</Link><Link href="/results" onClick={closeMenu}>Results</Link><Link href="/about" onClick={closeMenu}>About</Link><Link href="/portals" onClick={closeMenu}>Portal access</Link>
+    </nav>
+    <div className="header-actions"><Link href="/portals" className="button button-dark button-small" onClick={closeMenu}>Portal access <ArrowRight size={15} /></Link></div>
+  </header>;
 }
 
 function SiteFooter() {
@@ -52,18 +65,22 @@ function SiteFooter() {
 
 export default function Football() {
   return <div className="portal-shell">
-    <SiteHeader />
-    <main>
-      <section className="football-hero" id="football-intro">
-        <div className="football-hero-copy">
-          <p className="hero-kicker">KILELE CHALLENGE CUP · FOOTBALL</p>
-          <h1>One football tournament.<br />Every stage, clearly set out.</h1>
-          <p className="football-hero-description">A tournament information hub for Kenyan academies, planned around category entry, age eligibility, matchday checks, competition pathways and awards.</p>
-          <div className="football-hero-actions"><Link href="/registration?sport=football" className="button button-light">See the registration flow <ArrowRight size={16} /></Link><a href="#categories" className="football-anchor-link">Explore categories</a></div>
-          <p className="football-safety-note"><ShieldCheck size={17} />Registration is not open. No accounts, player records, document uploads or payments are active.</p>
-        </div>
-        <div className="football-hero-price"><span>ENTRY FEE</span><strong>KES 15,000</strong><small>per category entered</small></div>
-      </section>
+      <SiteHeader />
+      <main>
+        <section className="football-hero" id="football-intro">
+          <div className="football-hero-copy">
+            <p className="hero-kicker">KILELE CHALLENGE CUP · FOOTBALL</p>
+            <h1>One football tournament.<br />Every stage, clearly set out.</h1>
+            <p className="football-hero-description">A tournament information hub for Kenyan academies, planned around category entry, age eligibility, matchday checks, competition pathways and awards.</p>
+            <div className="football-hero-actions"><Link href="/registration?sport=football" className="button button-light">See the registration flow <ArrowRight size={16} /></Link><a href="#categories" className="football-anchor-link">Explore categories</a></div>
+            <p className="football-safety-note"><ShieldCheck size={17} />Registration is not open. No accounts, player records, document uploads or payments are active.</p>
+          </div>
+          <div className="football-hero-media">
+            <img src="/images/kilele-pitch-aerial.jpg" alt="Football match at a stadium in the evening" />
+            <span className="football-hero-status"><span className="status-dot" />REGISTRATION NOT OPEN</span>
+            <div className="football-hero-price"><span>ENTRY FEE</span><strong>KES 15,000</strong><small>per category entered</small></div>
+          </div>
+        </section>
 
       <nav className="football-section-nav" aria-label="Football page sections">{sections.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}</nav>
 

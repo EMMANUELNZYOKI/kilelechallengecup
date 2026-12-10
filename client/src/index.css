@@ -641,3 +641,187 @@ button:not(:disabled), a[href] { cursor: pointer; }
 /* Category Management and six-card administration overview */
 .admin-academy-category-list{padding:10px 15px 12px}.admin-academy-category-list .admin-entry-tags{display:flex;flex-wrap:wrap;gap:6px}.admin-academy-category-list .status-chip{line-height:1.4;white-space:normal}.super-admin-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:1080px){.super-admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.super-admin-stat-grid{grid-template-columns:1fr}}
 @media(max-width:900px){.super-admin-topbar{gap:8px;padding:0 14px}.super-admin-search{min-width:0}.super-admin-top-actions{gap:6px}.super-admin-season,.super-admin-live{display:none}.super-admin-user div,.super-admin-user>svg{display:none}.admin-module-header{padding:21px 18px;align-items:flex-start;flex-direction:column;gap:12px}.admin-module-header-actions{justify-content:flex-start}.admin-module-metric-row{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Public tournament pages: warm, editorial layout inspired by the supplied reference. */
+.portal-shell { background: #f4eee4; }
+.site-header {
+  position: relative;
+  z-index: 8;
+  width: min(1380px, calc(100% - 40px));
+  min-height: 84px;
+  margin: 16px auto 13px;
+  padding: 10px clamp(18px, 4vw, 52px);
+  border: 1px solid #e6dac7;
+  border-radius: 18px;
+  background: #fffdf8;
+  box-shadow: 0 10px 28px rgba(45, 55, 43, .045);
+}
+.brand-symbol { width: 48px; height: 48px; padding: 4px; border: 1px solid #eee2d1; border-radius: 12px; background: #fff; }
+.brand-wordmark strong { color: #173e35; }
+.brand-wordmark small { color: #718176; }
+.site-nav { gap: clamp(14px, 2.2vw, 30px); }
+.site-nav a, .site-footer nav a { color: #315449; font-size: 11px; font-weight: 650; }
+.site-nav a:hover, .site-footer nav a:hover { color: #d97817; }
+.site-header .button-dark { border-radius: 999px; color: #fff; background: #17483d; }
+.site-header .button-dark:hover { background: #0f382f; }
+.site-menu-toggle { display: none; }
+.site-footer {
+  width: min(1380px, calc(100% - 40px));
+  margin: 16px auto 20px;
+  border: 1px solid #e6dac7;
+  border-radius: 16px;
+  background: #fffdf8;
+}
+
+.hero-section {
+  width: min(1380px, calc(100% - 40px));
+  min-height: 530px;
+  margin: 14px auto 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(360px, .96fr);
+  overflow: hidden;
+  border: 1px solid #e7dac3;
+  border-radius: 22px;
+  color: #163f36;
+  background: #f8efdf;
+  box-shadow: 0 16px 42px rgba(49, 48, 36, .06);
+}
+.hero-copy { max-width: none; align-self: center; padding: clamp(34px, 5vw, 72px); }
+.hero-copy h1 { max-width: 690px; color: #123f36; font-size: clamp(48px, 6.2vw, 82px); text-transform: uppercase; }
+.hero-description { color: #4e6359; }
+.hero-note { color: #536a5e; }
+.hero-text-link { color: #184c40; border-color: rgba(24, 76, 64, .45); }
+.hero-text-link:hover { border-color: #184c40; }
+.home-hero-visual { min-height: 530px; position: relative; overflow: hidden; background: #163f36; }
+.home-hero-visual > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 56% center; }
+.home-hero-visual::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12, 35, 30, .08) 20%, rgba(12, 35, 30, .78) 100%); }
+.home-hero-visual-content { position: absolute; z-index: 1; right: 22px; bottom: 22px; left: 22px; padding: 22px; border: 1px solid rgba(255, 255, 255, .26); border-radius: 15px; color: #fff; background: rgba(17, 45, 38, .76); backdrop-filter: blur(9px); }
+.hero-visual-kicker { display: block; color: #f9bc6c; font-size: 9px; font-weight: 750; letter-spacing: .15em; }
+.home-hero-visual-content > strong { display: block; margin-top: 8px; font-size: clamp(19px, 2vw, 27px); letter-spacing: -.035em; }
+.hero-visual-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+.hero-visual-facts article { padding: 12px 14px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 10px; background: rgba(255, 255, 255, .1); }
+.hero-visual-facts span, .hero-visual-facts b, .hero-visual-facts small { display: block; }
+.hero-visual-facts span { color: rgba(255, 255, 255, .72); font-size: 8px; font-weight: 700; letter-spacing: .12em; }
+.hero-visual-facts b { margin-top: 5px; font-size: 13px; }
+.hero-visual-facts small { margin-top: 2px; color: rgba(255, 255, 255, .75); font-size: 10px; }
+.hero-bottomline { grid-column: 1 / -1; margin: 0 30px 19px; padding-top: 13px; border-color: #d8cbb7; color: #5b6b60; }
+.intro-strip {
+  width: min(1380px, calc(100% - 40px));
+  margin: 12px auto 0;
+  border: 1px solid #e6dac7;
+  border-radius: 14px;
+  color: #456055;
+  background: #fffdf8;
+  box-shadow: 0 8px 22px rgba(45, 55, 43, .035);
+}
+.section-heading h2 { color: #173f36; }
+.tournament-card, .public-event-state { border-color: #e5dac8; border-radius: 15px; background: #fffdf8; box-shadow: 0 8px 22px rgba(45, 55, 43, .035); }
+.photo-band { width: min(1380px, calc(100% - 40px)); margin: 10px auto 18px; border-radius: 22px; }
+
+.football-hero {
+  width: min(1380px, calc(100% - 40px));
+  min-height: 530px;
+  margin: 14px auto 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(360px, .96fr);
+  align-items: stretch;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid #e7dac3;
+  border-radius: 22px;
+  color: #163f36;
+  background: #f8efdf;
+  box-shadow: 0 16px 42px rgba(49, 48, 36, .06);
+}
+.football-hero-copy { max-width: none; align-self: center; padding: clamp(34px, 5vw, 70px); }
+.football-hero h1 { color: #123f36; font-size: clamp(43px, 5.4vw, 70px); text-transform: uppercase; }
+.football-hero-description { color: #4e6359; }
+.football-hero-actions .button-light { border-radius: 999px; color: #fff; background: #17483d; }
+.football-hero-actions .button-light:hover { border-color: #17483d; background: #0f382f; }
+.football-anchor-link { color: #184c40; border-color: rgba(24, 76, 64, .45); }
+.football-safety-note { color: #536a5e; }
+.football-hero-media { min-height: 530px; position: relative; overflow: hidden; background: #173f36; }
+.football-hero-media > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 54% center; }
+.football-hero-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12, 35, 30, .2), rgba(12, 35, 30, .68)); }
+.football-hero-status { position: absolute; z-index: 1; top: 22px; left: 22px; padding: 10px 13px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgba(255, 255, 255, .32); border-radius: 999px; color: #fff; background: rgba(14, 43, 36, .72); font-size: 9px; font-weight: 750; letter-spacing: .1em; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: #f3a23b; box-shadow: 0 0 0 4px rgba(243, 162, 59, .18); }
+.football-hero-price { position: absolute; z-index: 1; right: 22px; bottom: 22px; left: 22px; width: auto; padding: 18px 20px; border: 1px solid rgba(255, 255, 255, .5); border-top: 0; border-radius: 14px; color: #173f36; background: rgba(255, 253, 248, .96); box-shadow: 0 12px 32px rgba(0, 0, 0, .14); }
+.football-hero-price span, .football-hero-price small { color: #67796f; }
+.football-hero-price strong { color: #173f36; }
+.football-section-nav {
+  width: min(1380px, calc(100% - 40px));
+  min-height: 56px;
+  margin: 12px auto 0;
+  padding: 0 clamp(18px, 4vw, 52px);
+  gap: clamp(18px, 3vw, 38px);
+  border: 1px solid #e6dac7;
+  border-radius: 14px;
+  background: rgba(255, 253, 248, .98);
+  box-shadow: 0 8px 22px rgba(45, 55, 43, .035);
+}
+.football-section-nav a { color: #315449; font-weight: 650; }
+.football-section-nav a:hover { color: #d97817; }
+.football-section { border-color: #e6dac7; }
+.football-section-heading h2 { color: #173f36; }
+.football-facts { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; border: 0; }
+.football-facts article { min-width: 0; min-height: 120px; border: 1px solid #e6dac7; border-radius: 13px; background: #fffdf8; box-shadow: 0 7px 18px rgba(45, 55, 43, .035); }
+.football-facts article:last-child { border-right: 1px solid #e6dac7; }
+.football-facts svg, .football-fact-icon { color: #d97817; }
+.football-facts strong { color: #173f36; }
+.football-categories-section, .football-requirements-section, .football-documents-section { border-radius: 18px; background: #efe7d9; }
+.category-fee-card, .competition-paths, .entry-flow-card, .requirements-grid article, .awards-grid article, .documents-panel { border-color: #e2d7c5; border-radius: 14px; box-shadow: 0 7px 18px rgba(45, 55, 43, .035); }
+.category-fee-card { overflow: hidden; }
+.competition-paths { border: 1px solid #e2d7c5; }
+.football-bottom-cta { width: min(1380px, calc(100% - 40px)); margin: 14px auto; padding: 40px clamp(22px, 5vw, 64px); border: 1px solid #e6dac7; border-radius: 18px; background: #fffdf8; }
+.football-bottom-cta h2 { color: #173f36; }
+.football-bottom-cta .button-dark { border-radius: 999px; color: #fff; background: #17483d; }
+
+@media (max-width: 900px) {
+  .site-header { width: calc(100% - 32px); padding-right: 22px; padding-left: 22px; }
+  .hero-section, .football-hero { grid-template-columns: minmax(0, 1fr) minmax(300px, .82fr); }
+  .hero-copy, .football-hero-copy { padding: 34px; }
+  .home-hero-visual, .football-hero-media { min-height: 480px; }
+  .football-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .site-header { width: calc(100% - 24px); min-height: 70px; margin: 12px auto; padding: 9px 13px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .brand-symbol { width: 44px; height: 44px; }
+  .site-menu-toggle { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid #e5dac8; border-radius: 50%; color: #17483d; background: #fff; }
+  .site-nav { position: absolute; top: calc(100% + 7px); right: 0; left: 0; z-index: 15; width: 100%; margin: 0; padding: 8px; display: none; flex-direction: column; align-items: stretch; gap: 0; overflow: visible; border: 1px solid #e5dac8; border-radius: 14px; background: #fffdf8; box-shadow: 0 14px 32px rgba(24, 48, 39, .13); }
+  .site-nav.is-open { display: flex; }
+  .site-nav a { padding: 12px 13px; border-bottom: 1px solid #eee7db; white-space: normal; }
+  .site-nav a:last-child { border-bottom: 0; }
+  .header-actions { display: none; }
+  .hero-section, .football-hero { width: calc(100% - 24px); min-height: auto; margin-top: 12px; grid-template-columns: 1fr; border-radius: 18px; }
+  .hero-copy, .football-hero-copy { padding: 32px 23px 27px; }
+  .hero-copy h1 { font-size: clamp(42px, 12vw, 62px); }
+  .hero-description { font-size: 14px; }
+  .hero-actions { align-items: flex-start; gap: 16px; }
+  .home-hero-visual { min-height: 330px; }
+  .home-hero-visual-content { right: 13px; bottom: 13px; left: 13px; padding: 16px; }
+  .hero-visual-facts { gap: 7px; margin-top: 14px; }
+  .hero-visual-facts article { padding: 10px; }
+  .hero-bottomline { margin: 0 18px 17px; flex-direction: column; gap: 7px; font-size: 8px; }
+  .intro-strip { width: calc(100% - 24px); min-height: auto; padding: 13px 17px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 0; overflow: visible; white-space: normal; line-height: 1.35; }
+  .intro-strip span { min-width: 0; }
+  .intro-strip span + span { padding-left: 0; border-left: 0; }
+  .intro-strip span:nth-child(even) { padding-left: 12px; border-left: 1px solid #dfe3df; }
+  .intro-strip span:nth-child(n + 3) { margin-top: 9px; padding-top: 9px; border-top: 1px solid #eee7db; }
+  .section { padding: 48px 22px; }
+  .photo-band { width: calc(100% - 24px); border-radius: 18px; }
+  .site-footer { width: calc(100% - 24px); margin: 12px auto; }
+  .football-hero h1 { font-size: clamp(38px, 10vw, 54px); }
+  .football-hero-media { min-height: 350px; }
+  .football-hero-status { top: 14px; left: 14px; }
+  .football-hero-price { right: 14px; bottom: 14px; left: 14px; }
+  .football-section-nav { width: calc(100% - 24px); top: 5px; min-height: 50px; padding: 0 16px; gap: 20px; }
+  .football-section { width: calc(100% - 24px); padding: 43px 17px; }
+  .football-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .football-facts article { min-height: 105px; padding: 14px; border: 1px solid #e6dac7; }
+  .football-facts article:nth-child(2n) { border-right: 1px solid #e6dac7; }
+  .football-categories-section, .football-requirements-section, .football-documents-section { border-radius: 14px; }
+  .football-bottom-cta { width: calc(100% - 24px); padding: 28px 21px; }
+}

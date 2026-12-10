@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { ArrowRight, CalendarDays, MapPin, ShieldCheck } from "lucide-react";
+import { ArrowRight, CalendarDays, MapPin, Menu, ShieldCheck, X } from "lucide-react";
 import { getPublishedEditions, type PublicEdition } from "@/lib/public-data";
 
 type EditionState =
@@ -18,18 +18,25 @@ function BrandMark() {
 }
 
 function SiteHeader() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = () => setMenuOpen(false);
+
   return (
-    <header className="site-header">
+    <header className={`site-header${menuOpen ? " menu-open" : ""}`}>
       <Link href="/" className="brand-link"><BrandMark /></Link>
-      <nav className="site-nav" aria-label="Main navigation">
-        <Link href="/football#overview">Football</Link>
-        <Link href="/football#categories">Categories</Link>
-        <Link href="/academies">Academies</Link>
-        <Link href="/fixtures">Fixtures</Link>
-        <Link href="/results">Results</Link>
-        <Link href="/portals">Portals</Link>
+      <button className="site-menu-toggle" type="button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="primary-site-nav" onClick={() => setMenuOpen(open => !open)}>
+        {menuOpen ? <X size={20} /> : <Menu size={20} />}
+      </button>
+      <nav id="primary-site-nav" className={`site-nav${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
+        <Link href="/football#overview" onClick={closeMenu}>Football</Link>
+        <Link href="/football#categories" onClick={closeMenu}>Categories</Link>
+        <Link href="/academies" onClick={closeMenu}>Academies</Link>
+        <Link href="/fixtures" onClick={closeMenu}>Fixtures</Link>
+        <Link href="/results" onClick={closeMenu}>Results</Link>
+        <Link href="/about" onClick={closeMenu}>About</Link>
+        <Link href="/portals" onClick={closeMenu}>Portal access</Link>
       </nav>
-      <div className="header-actions"><Link href="/portals" className="button button-dark button-small">Portal access <ArrowRight size={15} /></Link></div>
+      <div className="header-actions"><Link href="/portals" className="button button-dark button-small" onClick={closeMenu}>Portal access <ArrowRight size={15} /></Link></div>
     </header>
   );
 }
@@ -84,6 +91,17 @@ export default function Home() {
               <Link href="/football#categories" className="hero-text-link">KES 15,000 per category</Link>
             </div>
             <p className="hero-note"><ShieldCheck size={17} />Account access and team registration will open when the full system is ready.</p>
+          </div>
+          <div className="home-hero-visual">
+            <img src="/images/kilele-pitch-sideline.jpg" alt="Football players on a pitch under floodlights" />
+            <div className="home-hero-visual-content">
+              <span className="hero-visual-kicker">KILELE CHALLENGE CUP</span>
+              <strong>Kenya's football academies</strong>
+              <div className="hero-visual-facts">
+                <article><span>REGISTRATION</span><b>Not open</b></article>
+                <article><span>ENTRY FEE</span><b>KES 15,000</b><small>per category</small></article>
+              </div>
+            </div>
           </div>
           <div className="hero-bottomline"><span>OFFICIAL TOURNAMENT INFORMATION</span><span>PUBLIC INFORMATION ONLY · NO ACCOUNT OR PLAYER SUBMISSIONS</span></div>
         </section>
