@@ -68,6 +68,10 @@ type AcademyRow = {
 
 type FixtureRow = {
   id: string;
+  edition_id: string;
+  category_id: string;
+  home_academy_id: string;
+  away_academy_id: string;
   kickoff_at: string | null;
   venue: string | null;
   match_status: string;
@@ -82,6 +86,27 @@ type ScoreRow = {
   home_score: number;
   away_score: number;
   report_status: "live" | "approved";
+  approved_at: string | null;
+};
+
+export type PublicMatch = {
+  id: string;
+  edition_id: string;
+  category_id: string;
+  kickoff_at: string | null;
+  venue: string | null;
+  match_status: string;
+  edition_name: string | null;
+  season_label: string | null;
+  category_name: string | null;
+  age_band: string | null;
+  home_academy_id: string;
+  away_academy_id: string;
+  home_name: string;
+  away_name: string;
+  home_score: number | null;
+  away_score: number | null;
+  report_status: "live" | "approved" | null;
   approved_at: string | null;
 };
 
@@ -165,12 +190,48 @@ async function getFixtureRows(): Promise<FixtureRow[]> {
   const { data, error } = await supabase
     .from("fixtures")
     .select(
-        "id,kickoff_at,venue,match_status,edition:tournament_editions!fixtures_edition_id_fkey(name,season_label),category:tournament_categories!fixtures_category_id_fkey(name,age_band),home:academies!fixtures_home_academy_id_fkey(name),away:academies!fixtures_away_academy_id_fkey(name)",
+        "id,edition_id,category_id,home_academy_id,away_academy_id,kickoff_at,venue,match_status,edition:tournament_editions!fixtures_edition_id_fkey(name,season_label),category:tournament_categories!fixtures_category_id_fkey(name,age_band),home:academies!fixtures_home_academy_id_fkey(name),away:academies!fixtures_away_academy_id_fkey(name)",
     )
     .order("kickoff_at", { ascending: true, nullsFirst: false })
     .limit(100);
   throwIfError(error);
   return (data ?? []) as unknown as FixtureRow[];
+}
+
+export async function getPublicMatchCentre(): Promise<PublicMatch[]> {
+  const [fixtures, scoreQuery] = await Promise.all([
+    getFixtureRows(),
+    supabase.from("public_match_scores").select("fixture_id,home_score,away_score,report_status,approved_at").order("approved_at", { ascending: false, nullsFirst: false }).limit(500),
+  ]);
+  throwIfError(scoreQuery.error);
+  const scores = new Map((scoreQuery.data ?? []).map((row) => [row.fixture_id, row as ScoreRow]));
+  return fixtures.map((fixture) => {
+    const edition = one(fixture.edition);
+    const category = one(fixture.category);
+    const home = one(fixture.home);
+    const away = one(fixture.away);
+    const score = scores.get(fixture.id);
+    return {
+      id: fixture.id,
+      edition_id: fixture.edition_id,
+      category_id: fixture.category_id,
+      kickoff_at: fixture.kickoff_at,
+      venue: fixture.venue,
+      match_status: fixture.match_status,
+      edition_name: edition?.name ?? null,
+      season_label: edition?.season_label ?? null,
+      category_name: category?.name ?? null,
+      age_band: category?.age_band ?? null,
+      home_academy_id: fixture.home_academy_id,
+      away_academy_id: fixture.away_academy_id,
+      home_name: home?.name ?? "Home team",
+      away_name: away?.name ?? "Away team",
+      home_score: score?.home_score ?? null,
+      away_score: score?.away_score ?? null,
+      report_status: score?.report_status ?? null,
+      approved_at: score?.approved_at ?? null,
+    };
+  });
 }
 
 function fixtureRecord(row: FixtureRow): PublicRecord {
