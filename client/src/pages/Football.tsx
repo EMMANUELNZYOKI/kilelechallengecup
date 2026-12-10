@@ -135,8 +135,8 @@ export default function Football() {
       </section>
 
       <section className="football-section football-documents-section" id="documents">
-        <div className="football-section-heading"><p className="eyebrow dark-eyebrow">DOCUMENTS & RULES</p><h2>Read the rules before entry opens.</h2><p>Official files will be linked here when the organizers approve them. There are no downloadable Kilele rule documents published yet.</p></div>
-        <div className="documents-panel"><FileText size={22} /><div><h3>Official football documents are not published</h3><p>The planned document set covers age categories and cutoffs, category entry and fees, competition format, conduct, matchday verification, disputes, player welfare and awards.</p><Link href="/resources" className="card-link">Open the football resource library <ArrowRight size={15} /></Link></div></div>
+        <div className="football-section-heading"><p className="eyebrow dark-eyebrow">DOCUMENTS & RULES</p><h2>Read the rules before entry opens.</h2><p>Approved files are linked here from the code-managed Resource Centre. There are no downloadable Kilele rule documents published yet.</p></div>
+        <div className="documents-panel"><FileText size={22} /><div><h3>Official football documents will be added here</h3><p>The approved document set covers age categories and cutoffs, category entry and fees, competition format, conduct, matchday verification, disputes, player welfare and awards. PDFs are added to the project repository and published through the Resource Centre.</p><Link href="/resources" className="card-link">Open the football resource library <ArrowRight size={15} /></Link></div></div>
       </section>
 
       <section className="football-section football-faq-section" id="faqs">
