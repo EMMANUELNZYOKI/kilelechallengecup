@@ -35,9 +35,19 @@ export interface PublicRecord {
   body?: string;
 }
 
+export type PublicResource = {
+  id: string;
+  title: string;
+  description: string | null;
+  file_url: string | null;
+  published_at: string;
+  category: "Tournament Documents" | "Match Documents" | "Team Documents" | "Travel Documents";
+};
+
 export type PublicContentKind =
   | "categories"
   | "academies"
+  | "resources"
   | "fixtures"
   | "results"
   | "standings"
@@ -137,6 +147,22 @@ type AnnouncementRow = {
   edition: Relation<{ name: string }>;
 };
 
+type ResourceRow = {
+  id: string;
+  title: string;
+  description: string | null;
+  file_url: string | null;
+  published_at: string;
+};
+
+function resourceCategory(title: string, description: string | null): PublicResource["category"] {
+  const text = `${title} ${description ?? ""}`.toLowerCase();
+  if (/fixture|match|result|standings|programme|schedule|round/.test(text)) return "Match Documents";
+  if (/team|player|participation|registration|squad|consent/.test(text)) return "Team Documents";
+  if (/travel|accommodation|hotel|transport|arrival/.test(text)) return "Travel Documents";
+  return "Tournament Documents";
+}
+
 function one<T>(relation: Relation<T>): T | null {
   return Array.isArray(relation) ? relation[0] ?? null : relation;
 }
@@ -184,6 +210,19 @@ export async function getPublicStandings(): Promise<PublicStanding[]> {
     .limit(500);
   throwIfError(error);
   return (data ?? []) as PublicStanding[];
+}
+
+export async function getPublicResources(): Promise<PublicResource[]> {
+  const { data, error } = await supabase
+    .from("published_resources")
+    .select("id,title,description,file_url,published_at")
+    .order("published_at", { ascending: false })
+    .limit(100);
+  throwIfError(error);
+  return ((data ?? []) as ResourceRow[]).map((row) => ({
+    ...row,
+    category: resourceCategory(row.title, row.description),
+  }));
 }
 
 async function getFixtureRows(): Promise<FixtureRow[]> {

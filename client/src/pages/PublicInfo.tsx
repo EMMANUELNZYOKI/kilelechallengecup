@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowLeft, ArrowRight, Bell, CalendarDays, CheckCircle2, ClipboardList, FileCheck2, Flag, LockKeyhole, MapPin, Menu, ShieldCheck, Trophy, UsersRound, X } from "lucide-react";
-import { getPublicContent, getPublicMatchCentre, getPublicStandings, type PublicContentKind, type PublicMatch, type PublicRecord, type PublicStanding } from "@/lib/public-data";
+import { getPublicContent, getPublicMatchCentre, getPublicResources, getPublicStandings, type PublicContentKind, type PublicMatch, type PublicRecord, type PublicResource, type PublicStanding } from "@/lib/public-data";
 
 type InfoPage = {
   eyebrow: string;
@@ -109,13 +109,14 @@ const pages: Record<string, InfoPage> = {
     icon: MapPin,
   },
   "/resources": {
-    eyebrow: "FOOTBALL RESOURCES",
-    title: "Official tournament documents, in one place.",
-    description: "Approved Kilele football rules and resources will appear here when organizers publish them.",
-    emptyTitle: "No official football resources published",
-    emptyText: "There are no approved Kilele football documents available to download yet. Check back after the organizers publish the official rules and materials.",
-    points: ["Football tournament materials only", "No official files are available yet", "Approved documents will be listed here", "Download links will appear after publication"],
+    eyebrow: "RESOURCE CENTRE",
+    title: "Official information, organised and easy to use.",
+    description: "Find approved tournament rules, team documents, match resources and travel guidance in one place. Published files can be opened or downloaded directly.",
+    emptyTitle: "No official resources published",
+    emptyText: "Approved Kilele documents will appear here when organizers publish them.",
+    points: ["Tournament documents", "Match-day resources", "Team and player forms", "Travel guidance"],
     icon: FileCheck2,
+    dataKind: "resources",
   },
   "/registration": {
     eyebrow: "FOOTBALL CATEGORY REGISTRATION",
@@ -178,6 +179,17 @@ function RecordList({ records }: { records: PublicRecord[] }) {
   return <div className="public-record-list">{records.map((record) => <article className="public-record-card" key={record.id}><div className="public-record-copy">{record.subtitle && <span className="mini-label">{record.subtitle}</span>}<h2>{record.title}</h2>{record.body && <p className="public-record-body">{record.body}</p>}{record.details.length > 0 && <div className="public-record-details">{record.details.map((detail) => <span key={detail}>{detail}</span>)}</div>}</div></article>)}</div>;
 }
 
+function PublicResourcesView({ resources }: { resources: PublicResource[] }) {
+  const categories: PublicResource["category"][] = ["Tournament Documents", "Match Documents", "Team Documents", "Travel Documents"];
+  return <section className="public-resource-centre" aria-label="Published resource centre">
+    {categories.map((category) => {
+      const items = resources.filter((resource) => resource.category === category);
+      return <section className="public-resource-category" key={category}><div className="public-resource-category-heading"><span className="mini-label">RESOURCE CATEGORY</span><h2>{category}</h2><span>{items.length} published {items.length === 1 ? "document" : "documents"}</span></div>{items.length === 0 ? <div className="public-resource-empty"><FileCheck2 size={18} /><span>No approved documents in this category yet.</span></div> : <div className="public-resource-table"><div className="public-resource-table-head"><span>Document name</span><span>Description</span><span>PDF / Download</span></div>{items.map((resource) => <article className="public-resource-row" key={resource.id}><div><h3>{resource.title}</h3><small>Published {new Intl.DateTimeFormat("en-KE", { dateStyle: "medium" }).format(new Date(resource.published_at))}</small></div><p>{resource.description || "Official Kilele Challenge Cup resource."}</p><div className="public-resource-actions">{resource.file_url ? <><a href={resource.file_url} target="_blank" rel="noreferrer">View PDF</a><a href={resource.file_url} target="_blank" rel="noreferrer" download>Download</a></> : <span>Published notice</span>}</div></article>)}</div>}</section>;
+    })}
+    <div className="public-resource-help"><div><span className="mini-label">STILL LOOKING?</span><h2>Ask Kilele for the correct document.</h2></div><Link href="/contact" className="button button-dark button-small">Contact organisers <ArrowRight size={15} /></Link></div>
+  </section>;
+}
+
 function PublicStandingsView({ rows, matches }: { rows: PublicStanding[]; matches: PublicMatch[] }) {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedDate, setSelectedDate] = useState("");
@@ -225,14 +237,17 @@ export default function PublicInfo() {
   const [contentState, setContentState] = useState<ContentState>({ status: "idle" });
   const [standingsRows, setStandingsRows] = useState<PublicStanding[]>([]);
   const [publicMatches, setPublicMatches] = useState<PublicMatch[]>([]);
+  const [resourceRows, setResourceRows] = useState<PublicResource[]>([]);
 
   useEffect(() => {
-    if (!page.dataKind) { setContentState({ status: "idle" }); setStandingsRows([]); setPublicMatches([]); return; }
+    if (!page.dataKind) { setContentState({ status: "idle" }); setStandingsRows([]); setPublicMatches([]); setResourceRows([]); return; }
     let active = true;
     setContentState({ status: "loading" });
     if (page.dataKind === "standings") {
       setStandingsRows([]);
       Promise.all([getPublicStandings(), getPublicMatchCentre()]).then(([rows, matches]) => { if (active) { setStandingsRows(rows); setPublicMatches(matches); setContentState({ status: "success", records: [] }); } }).catch(() => { if (active) setContentState({ status: "error" }); });
+    } else if (page.dataKind === "resources") {
+      getPublicResources().then((resources) => { if (active) { setResourceRows(resources); setContentState({ status: "success", records: [] }); } }).catch(() => { if (active) setContentState({ status: "error" }); });
     } else {
       getPublicContent(page.dataKind).then((records) => { if (active) setContentState({ status: "success", records }); }).catch(() => { if (active) setContentState({ status: "error" }); });
     }
@@ -242,5 +257,6 @@ export default function PublicInfo() {
   const emptyPanel = <section className="empty-state-panel"><span className="empty-state-icon"><Icon size={22} /></span><div className="empty-state-copy"><span className="mini-label">KILELE CHALLENGE CUP</span><h2>{page.emptyTitle}</h2><p>{page.emptyText}</p></div></section>;
 
   const isStandings = page.dataKind === "standings";
-  return <div className="portal-shell public-info-shell"><SiteHeader /><main className={`public-info-main${isStandings ? " standings-page" : ""}`}><Link href="/" className="back-link"><ArrowLeft size={15} /> Back to home</Link><div className="public-info-heading">{isStandings ? <><p className="eyebrow dark-eyebrow">MATCH CENTRE · STANDINGS</p><h1>Competition tables</h1><p>Follow published league tables, matchday fixtures and approved results for each Kilele Challenge Cup category.</p></> : <><p className="eyebrow dark-eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p>{page.description}</p></>}</div>{!page.dataKind && emptyPanel}{isStandings && contentState.status === "loading" && <div className="public-data-message" role="status">Loading published match centre…</div>}{isStandings && contentState.status === "error" && <div className="public-data-message public-data-error" role="alert"><strong>Public standings could not be loaded.</strong><span>No unapproved content is shown. Please try again later.</span></div>}{isStandings && contentState.status === "success" && <PublicStandingsView key={location} rows={standingsRows} matches={publicMatches} />}{!isStandings && page.dataKind && contentState.status === "loading" && <div className="public-data-message" role="status">Loading published public records…</div>}{!isStandings && page.dataKind && contentState.status === "error" && <div className="public-data-message public-data-error" role="alert"><strong>Public records could not be loaded.</strong><span>No unapproved content is shown. Please try again later.</span></div>}{!isStandings && page.dataKind && contentState.status === "success" && contentState.records.length === 0 && emptyPanel}{!isStandings && page.dataKind && contentState.status === "success" && contentState.records.length > 0 && <RecordList records={contentState.records} />}<section className="info-principles"><p className="eyebrow dark-eyebrow">PLATFORM PRINCIPLES</p><div className="principle-grid">{page.points.map((point, index) => <div className="principle-card" key={point}><span>0{index + 1}</span><p>{point}</p></div>)}</div></section><p className="public-status-note"><ShieldCheck size={17} />Academy applications are available in the Academy Portal. Player data, certificates, photos and payments are not collected on these public information pages.</p></main><footer className="site-footer"><Link href="/" className="brand-link"><BrandMark /></Link><span>Football only · Kenya</span><nav aria-label="Footer navigation"><Link href="/registration">Registration</Link><Link href="/resources">Resources</Link><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav></footer></div>;
+  const isResources = page.dataKind === "resources";
+  return <div className="portal-shell public-info-shell"><SiteHeader /><main className={`public-info-main${isStandings ? " standings-page" : isResources ? " resources-page" : ""}`}><Link href="/" className="back-link"><ArrowLeft size={15} /> Back to home</Link><div className="public-info-heading">{isStandings ? <><p className="eyebrow dark-eyebrow">MATCH CENTRE · STANDINGS</p><h1>Competition tables</h1><p>Follow published league tables, matchday fixtures and approved results for each Kilele Challenge Cup category.</p></> : <><p className="eyebrow dark-eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p>{page.description}</p></>}</div>{!page.dataKind && emptyPanel}{isStandings && contentState.status === "loading" && <div className="public-data-message" role="status">Loading published match centre…</div>}{isStandings && contentState.status === "error" && <div className="public-data-message public-data-error" role="alert"><strong>Public standings could not be loaded.</strong><span>No unapproved content is shown. Please try again later.</span></div>}{isStandings && contentState.status === "success" && <PublicStandingsView key={location} rows={standingsRows} matches={publicMatches} />}{isResources && contentState.status === "loading" && <div className="public-data-message" role="status">Loading published resources…</div>}{isResources && contentState.status === "error" && <div className="public-data-message public-data-error" role="alert"><strong>Public resources could not be loaded.</strong><span>No unapproved content is shown. Please try again later.</span></div>}{isResources && contentState.status === "success" && <PublicResourcesView resources={resourceRows} />}{!isStandings && !isResources && page.dataKind && contentState.status === "loading" && <div className="public-data-message" role="status">Loading published public records…</div>}{!isStandings && !isResources && page.dataKind && contentState.status === "error" && <div className="public-data-message public-data-error" role="alert"><strong>Public records could not be loaded.</strong><span>No unapproved content is shown. Please try again later.</span></div>}{!isStandings && !isResources && page.dataKind && contentState.status === "success" && contentState.records.length === 0 && emptyPanel}{!isStandings && !isResources && page.dataKind && contentState.status === "success" && contentState.records.length > 0 && <RecordList records={contentState.records} />}<section className="info-principles"><p className="eyebrow dark-eyebrow">PLATFORM PRINCIPLES</p><div className="principle-grid">{page.points.map((point, index) => <div className="principle-card" key={point}><span>0{index + 1}</span><p>{point}</p></div>)}</div></section><p className="public-status-note"><ShieldCheck size={17} />Academy applications are available in the Academy Portal. Player data, certificates, photos and payments are not collected on these public information pages.</p></main><footer className="site-footer"><Link href="/" className="brand-link"><BrandMark /></Link><span>Football only · Kenya</span><nav aria-label="Footer navigation"><Link href="/registration">Registration</Link><Link href="/resources">Resources</Link><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav></footer></div>;
 }

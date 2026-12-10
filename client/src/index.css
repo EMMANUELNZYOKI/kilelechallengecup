@@ -161,6 +161,27 @@ button:not(:disabled), a[href] { cursor: pointer; }
 .public-info-shell .empty-state-panel, .public-info-shell .public-record-card { border-color: #e3e4dc; border-radius: 8px; background: #fffefa; }
 .public-info-shell .principle-card { min-height: 100px; padding: 16px; border: 1px solid #e3e4dc; border-radius: 8px; background: #fffefa; }
 .public-info-shell .public-status-note { padding: 13px 15px; border: 1px solid #e3e4dc; border-radius: 7px; background: #f4f3eb; line-height: 1.6; }
+.resources-page .public-info-heading { max-width: 900px; padding-bottom: 27px; }
+.public-resource-centre { display: grid; gap: 17px; }
+.public-resource-category { overflow: hidden; border: 1px solid #e3e4dc; border-radius: 9px; background: #fffefa; }
+.public-resource-category-heading { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 5px 18px; padding: 19px 21px 15px; background: #f4f3eb; border-bottom: 1px solid #e3e4dc; }
+.public-resource-category-heading .mini-label { grid-column: 1 / -1; }
+.public-resource-category-heading h2 { margin: 0; color: #173f36; font-size: 21px; letter-spacing: -.045em; }
+.public-resource-category-heading > span:last-child { color: #69766d; font-size: 11px; }
+.public-resource-table-head, .public-resource-row { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.5fr) 190px; gap: 20px; align-items: center; padding: 13px 21px; }
+.public-resource-table-head { color: #758078; border-bottom: 1px solid #edf0ea; font-size: 10px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.public-resource-row { min-height: 93px; border-bottom: 1px solid #edf0ea; }
+.public-resource-row:last-child { border-bottom: 0; }
+.public-resource-row h3 { margin: 0; color: #263c31; font-size: 14px; line-height: 1.35; }
+.public-resource-row small { display: block; margin-top: 7px; color: #7a847d; font-size: 10px; }
+.public-resource-row p { margin: 0; color: #69766d; font-size: 12px; line-height: 1.55; }
+.public-resource-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.public-resource-actions a { padding: 8px 10px; border: 1px solid #d7ded7; border-radius: 5px; color: #173f36; font-size: 11px; font-weight: 700; }
+.public-resource-actions a:hover { border-color: #173f36; background: #f4f3eb; }
+.public-resource-actions span { color: #69766d; font-size: 11px; }
+.public-resource-empty { display: flex; align-items: center; gap: 10px; padding: 20px 21px; color: #69766d; font-size: 12px; }
+.public-resource-help { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 21px; border: 1px solid #e3e4dc; border-radius: 9px; background: #f4f3eb; }
+.public-resource-help h2 { margin: 7px 0 0; color: #173f36; font-size: 21px; letter-spacing: -.04em; }
 .standings-page .public-info-heading { max-width: 920px; padding-bottom: 25px; }
 .public-standings-shell { margin-top: 8px; }
 .public-standings-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 17px; }
@@ -222,6 +243,9 @@ button:not(:disabled), a[href] { cursor: pointer; }
   .public-fixture-card { grid-template-columns: 1fr; gap: 12px; }
   .fixture-status { text-align: left; }
   .public-stat-panels { grid-template-columns: 1fr; }
+  .public-resource-table-head { display: none; }
+  .public-resource-row { grid-template-columns: 1fr; gap: 10px; padding: 17px 18px; }
+  .public-resource-help { align-items: flex-start; flex-direction: column; }
 }
 @media (max-width: 560px) {
   .site-header { padding: 13px 16px; }
