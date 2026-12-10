@@ -39,6 +39,7 @@ function OfficialAccessPending({ session, error, onSignOut }: { session: Session
 }
 
 function getPortal(): Portal {
+  if (window.location.pathname === "/admin/login") return "administration";
   const value = new URLSearchParams(window.location.search).get("portal");
   return value === "administration" || value === "official" ? value : "academy";
 }

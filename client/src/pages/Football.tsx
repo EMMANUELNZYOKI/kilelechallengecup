@@ -60,7 +60,7 @@ function SiteHeader() {
 }
 
 function SiteFooter() {
-  return <footer className="site-footer"><Link href="/" className="brand-link"><BrandMark /></Link><span>Football only · Kenya</span><nav aria-label="Footer navigation"><Link href="/portals">Portals</Link><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav></footer>;
+  return <footer className="site-footer"><Link href="/" className="brand-link"><BrandMark /></Link><span>Football only · Kenya</span><nav aria-label="Footer navigation"><Link href="/portals">Portals</Link><Link href="/registration">Registration</Link><Link href="/resources">Resources</Link><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav></footer>;
 }
 
 export default function Football() {
@@ -121,7 +121,7 @@ export default function Football() {
 
       <section className="football-section football-documents-section" id="documents">
         <div className="football-section-heading"><p className="eyebrow dark-eyebrow">DOCUMENTS & RULES</p><h2>Read the rules before entry opens.</h2><p>Official files will be linked here when the organizers approve them. There are no downloadable Kilele rule documents published yet.</p></div>
-        <div className="documents-panel"><FileText size={22} /><div><h3>Official football documents are not published</h3><p>The planned document set covers age categories and cutoffs, team entry and fees, competition format, conduct, matchday verification, disputes, player welfare and awards.</p></div></div>
+        <div className="documents-panel"><FileText size={22} /><div><h3>Official football documents are not published</h3><p>The planned document set covers age categories and cutoffs, category entry and fees, competition format, conduct, matchday verification, disputes, player welfare and awards.</p><Link href="/resources" className="card-link">Open the football resource library <ArrowRight size={15} /></Link></div></div>
       </section>
 
       <section className="football-section football-faq-section" id="faqs">

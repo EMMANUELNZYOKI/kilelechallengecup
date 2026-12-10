@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowLeft, ArrowRight, Bell, CalendarDays, CheckCircle2, ClipboardList, FileCheck2, Flag, LockKeyhole, MapPin, ShieldCheck, Trophy, UsersRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, CalendarDays, CheckCircle2, ClipboardList, FileCheck2, Flag, LockKeyhole, MapPin, Menu, ShieldCheck, Trophy, UsersRound, X } from "lucide-react";
 import { getPublicContent, type PublicContentKind, type PublicRecord } from "@/lib/public-data";
 
 type InfoPage = {
@@ -108,12 +108,21 @@ const pages: Record<string, InfoPage> = {
     points: ["Verified organizer contacts", "No invented support details", "Private matters handled through authorized channels"],
     icon: MapPin,
   },
+  "/resources": {
+    eyebrow: "FOOTBALL RESOURCES",
+    title: "Official tournament documents, in one place.",
+    description: "Approved Kilele football rules and resources will appear here when organizers publish them.",
+    emptyTitle: "No official football resources published",
+    emptyText: "There are no approved Kilele football documents available to download yet. Check back after the organizers publish the official rules and materials.",
+    points: ["Football tournament materials only", "No official files are available yet", "Approved documents will be listed here", "Download links will appear after publication"],
+    icon: FileCheck2,
+  },
   "/registration": {
-    eyebrow: "FOOTBALL TEAM REGISTRATION",
+    eyebrow: "FOOTBALL CATEGORY REGISTRATION",
     title: "Start with an academy account and application.",
-    description: "Academy representatives can create an account and submit their organization for review. Tournament team/category entry, player records, birth certificates, photos, OCR and payments are not yet enabled. The planned entry fee is KES 15,000 per category; late entry is intended to cost more.",
+    description: "Academy representatives can create an account and submit their organization for review. Tournament category entry, player records, birth certificates, photos, OCR and payments are not yet enabled. The planned entry fee is KES 15,000 per category; late entry is intended to cost more.",
     emptyTitle: "Academy application opens in the Academy Portal",
-    emptyText: "Create an account, verify your email, then submit adult organization and contact details. Tournament entry is not complete until later player verification and payment workflows are implemented.",
+    emptyText: "Create an account, verify your email, then submit adult organization and contact details. Category registration is not complete until later player verification and payment workflows are implemented.",
     points: ["Academy applications require administrator approval", "KES 15,000/category is the planned entry fee", "Paystack and late-entry surcharge are not active"],
     icon: FileCheck2,
   },
@@ -142,7 +151,24 @@ function BrandMark() {
 }
 
 function SiteHeader() {
-  return <header className="site-header"><Link href="/" className="brand-link"><BrandMark /></Link><nav className="site-nav" aria-label="Public navigation"><Link href="/football#overview">Football</Link><Link href="/football#categories">Categories</Link><Link href="/academies">Academies</Link><Link href="/fixtures">Fixtures</Link><Link href="/results">Results</Link><Link href="/portals">Portals</Link></nav><div className="header-actions"><Link href="/portals" className="button button-dark button-small">Portal access <ArrowRight size={15} /></Link></div></header>;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = () => setMenuOpen(false);
+
+  return <header className={`site-header${menuOpen ? " menu-open" : ""}`}>
+    <Link href="/" className="brand-link"><BrandMark /></Link>
+    <button className="site-menu-toggle" type="button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="public-info-site-nav" onClick={() => setMenuOpen(open => !open)}>
+      {menuOpen ? <X size={20} /> : <Menu size={20} />}
+    </button>
+    <nav id="public-info-site-nav" className={`site-nav${menuOpen ? " is-open" : ""}`} aria-label="Public navigation">
+      <Link href="/football#overview" onClick={closeMenu}>Football</Link>
+      <Link href="/football#format" onClick={closeMenu}>Tournament format</Link>
+      <Link href="/registration" onClick={closeMenu}>Registration</Link>
+      <Link href="/resources" onClick={closeMenu}>Resources</Link>
+      <Link href="/contact" onClick={closeMenu}>Contact</Link>
+      <Link href="/portals" onClick={closeMenu}>Portal access</Link>
+    </nav>
+    <div className="header-actions"><Link href="/portals" className="button button-dark button-small" onClick={closeMenu}>Portal access <ArrowRight size={15} /></Link></div>
+  </header>;
 }
 
 function RecordList({ records }: { records: PublicRecord[] }) {
@@ -165,5 +191,5 @@ export default function PublicInfo() {
 
   const emptyPanel = <section className="empty-state-panel"><span className="empty-state-icon"><Icon size={22} /></span><div className="empty-state-copy"><span className="mini-label">KILELE CHALLENGE CUP</span><h2>{page.emptyTitle}</h2><p>{page.emptyText}</p></div></section>;
 
-  return <div className="portal-shell public-info-shell"><SiteHeader /><main className="public-info-main"><Link href="/" className="back-link"><ArrowLeft size={15} /> Back to home</Link><div className="public-info-heading"><p className="eyebrow dark-eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p>{page.description}</p></div>{!page.dataKind && emptyPanel}{page.dataKind && contentState.status === "loading" && <div className="public-data-message" role="status">Loading published public records…</div>}{page.dataKind && contentState.status === "error" && <div className="public-data-message public-data-error" role="alert"><strong>Public records could not be loaded.</strong><span>No unapproved content is shown. Please try again later.</span></div>}{page.dataKind && contentState.status === "success" && contentState.records.length === 0 && emptyPanel}{page.dataKind && contentState.status === "success" && contentState.records.length > 0 && <RecordList records={contentState.records} />}<section className="info-principles"><p className="eyebrow dark-eyebrow">PLATFORM PRINCIPLES</p><div className="principle-grid">{page.points.map((point, index) => <div className="principle-card" key={point}><span>0{index + 1}</span><p>{point}</p></div>)}</div></section><p className="public-status-note"><ShieldCheck size={17} />Academy applications are available in the Academy Portal. Player data, certificates, photos and payments are not collected on these public information pages.</p></main><footer className="site-footer"><Link href="/" className="brand-link"><BrandMark /></Link><span>Football only · Kenya</span><nav aria-label="Footer navigation"><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav></footer></div>;
+  return <div className="portal-shell public-info-shell"><SiteHeader /><main className="public-info-main"><Link href="/" className="back-link"><ArrowLeft size={15} /> Back to home</Link><div className="public-info-heading"><p className="eyebrow dark-eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p>{page.description}</p></div>{!page.dataKind && emptyPanel}{page.dataKind && contentState.status === "loading" && <div className="public-data-message" role="status">Loading published public records…</div>}{page.dataKind && contentState.status === "error" && <div className="public-data-message public-data-error" role="alert"><strong>Public records could not be loaded.</strong><span>No unapproved content is shown. Please try again later.</span></div>}{page.dataKind && contentState.status === "success" && contentState.records.length === 0 && emptyPanel}{page.dataKind && contentState.status === "success" && contentState.records.length > 0 && <RecordList records={contentState.records} />}<section className="info-principles"><p className="eyebrow dark-eyebrow">PLATFORM PRINCIPLES</p><div className="principle-grid">{page.points.map((point, index) => <div className="principle-card" key={point}><span>0{index + 1}</span><p>{point}</p></div>)}</div></section><p className="public-status-note"><ShieldCheck size={17} />Academy applications are available in the Academy Portal. Player data, certificates, photos and payments are not collected on these public information pages.</p></main><footer className="site-footer"><Link href="/" className="brand-link"><BrandMark /></Link><span>Football only · Kenya</span><nav aria-label="Footer navigation"><Link href="/registration">Registration</Link><Link href="/resources">Resources</Link><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link></nav></footer></div>;
 }

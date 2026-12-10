@@ -25,6 +25,7 @@ function Router() {
       <Route path="/academy-portal" component={AcademyPortalPage} />
       <Route path="/administration-portal" component={AdministrationPortalPage} />
       <Route path="/match-official-portal" component={MatchOfficialPortalPage} />
+      <Route path="/admin/login" component={PortalAuthPage} />
       <Route path="/registration" component={PublicInfo} />
       <Route path="/about" component={PublicInfo} />
       <Route path="/categories" component={PublicInfo} />
@@ -35,6 +36,7 @@ function Router() {
       <Route path="/match-centre" component={PublicInfo} />
       <Route path="/announcements" component={PublicInfo} />
       <Route path="/contact" component={PublicInfo} />
+      <Route path="/resources" component={PublicInfo} />
       <Route path="/login" component={PortalAuthPage} />
       <Route path="/register-academy" component={PortalAuthPage} />
       <Route path="/404" component={NotFound} />
