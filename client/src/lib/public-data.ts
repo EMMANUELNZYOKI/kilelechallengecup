@@ -75,8 +75,6 @@ type FixtureRow = {
   category: Relation<{ name: string; age_band: string | null }>;
   home: Relation<{ name: string }>;
   away: Relation<{ name: string }>;
-  home_team: Relation<{ name: string }>;
-  away_team: Relation<{ name: string }>;
 };
 
 type ScoreRow = {
@@ -155,7 +153,7 @@ async function getFixtureRows(): Promise<FixtureRow[]> {
   const { data, error } = await supabase
     .from("fixtures")
     .select(
-        "id,kickoff_at,venue,match_status,edition:tournament_editions!fixtures_edition_id_fkey(name,season_label),category:tournament_categories!fixtures_category_id_fkey(name,age_band),home:academies!fixtures_home_academy_id_fkey(name),away:academies!fixtures_away_academy_id_fkey(name),home_team:teams!fixtures_home_team_id_fkey(name),away_team:teams!fixtures_away_team_id_fkey(name)",
+        "id,kickoff_at,venue,match_status,edition:tournament_editions!fixtures_edition_id_fkey(name,season_label),category:tournament_categories!fixtures_category_id_fkey(name,age_band),home:academies!fixtures_home_academy_id_fkey(name),away:academies!fixtures_away_academy_id_fkey(name)",
     )
     .order("kickoff_at", { ascending: true, nullsFirst: false })
     .limit(100);
@@ -168,12 +166,10 @@ function fixtureRecord(row: FixtureRow): PublicRecord {
   const category = one(row.category);
   const home = one(row.home);
   const away = one(row.away);
-  const homeTeam = one(row.home_team);
-  const awayTeam = one(row.away_team);
   const kickoff = row.kickoff_at ? formatDate(row.kickoff_at) : null;
   return {
     id: row.id,
-    title: `${homeTeam?.name ?? home?.name ?? "Home team"} v ${awayTeam?.name ?? away?.name ?? "Away team"}`,
+    title: `${home?.name ?? "Home team"} v ${away?.name ?? "Away team"}`,
     subtitle: [edition?.name, category?.name, category?.age_band]
       .filter(Boolean)
       .join(" · "),
