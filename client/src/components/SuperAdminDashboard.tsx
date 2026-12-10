@@ -227,7 +227,7 @@ export type SuperAdminDashboardProps = {
   onSetEditionPublication: (editionId: string, action: "publish" | "unpublish" | "archive") => Promise<void>;
   onCreateCompetition: (input: { editionId: string; categorySlug: string; teamCapacity: string }) => Promise<void>;
   onSetCompetitionPublication: (categoryId: string, action: "publish" | "unpublish" | "archive" | "activate" | "suspend") => Promise<void>;
-  onGenerateFixtures: (input: { categoryId: string; startAt: string; intervalMinutes: string; durationMinutes: string; venue: string }) => Promise<void>;
+  onGenerateFixtures: (input: { categoryId: string; startAt: string; durationMinutes: string; venue: string }) => Promise<void>;
   onSignOut: () => void;
   onRefresh: () => void | Promise<void>;
 };
@@ -691,7 +691,7 @@ function AdminWorkspace({
   const [editionForm, setEditionForm] = useState({ slug: "", name: "", seasonLabel: "", summary: "", startDate: "", endDate: "", venue: "" });
   const [competitionForm, setCompetitionForm] = useState({ editionId: "", categorySlug: "", teamCapacity: "" });
   const [competitionView, setCompetitionView] = useState<"all" | "active">("all");
-  const [scheduleForm, setScheduleForm] = useState({ categoryId: "", startDate: "", startTime: "", intervalMinutes: "120", durationMinutes: "90", venue: "" });
+  const [scheduleForm, setScheduleForm] = useState({ categoryId: "", startDate: "", startTime: "", durationMinutes: "90", venue: "" });
   const [announcementForm, setAnnouncementForm] = useState({ editionId: "", slug: "", title: "", body: "" });
   const [selectedVerificationTeamId, setSelectedVerificationTeamId] = useState<string | null>(null);
   const [expandedPlayerAcademyIds, setExpandedPlayerAcademyIds] = useState<Set<string>>(() => new Set());
@@ -779,6 +779,7 @@ function AdminWorkspace({
   const selectedVerificationPlayers = selectedVerificationTeamId ? players.filter(player => player.team_id === selectedVerificationTeamId) : [];
   const selectedScheduleCompetition = competitions.find(competition => competition.id === scheduleForm.categoryId);
   const selectedScheduleEdition = editions.find(edition => edition.id === selectedScheduleCompetition?.edition_id);
+  const scheduleIntervalMinutes = scheduleForm.durationMinutes ? String(Number(scheduleForm.durationMinutes) + 10) : "";
   const schedulingCompetitions = useMemo(() => [...competitions].sort((left, right) =>
     competitionAgeValue(left) - competitionAgeValue(right)
       || left.name.localeCompare(right.name, undefined, { numeric: true, sensitivity: "base" })
@@ -1216,11 +1217,11 @@ function AdminWorkspace({
       ) : isFixtures ? (
         <article className="super-admin-panel admin-module-panel">
           <SectionHeading eyebrow="AUTOMATED SCHEDULING" title="Generate round-robin fixtures" />
-          <form className="portal-form admin-official-form" onSubmit={event => { event.preventDefault(); void onGenerateFixtures({ categoryId: scheduleForm.categoryId, startAt: scheduleForm.startDate && scheduleForm.startTime ? `${scheduleForm.startDate}T${scheduleForm.startTime}` : "", intervalMinutes: scheduleForm.intervalMinutes, durationMinutes: scheduleForm.durationMinutes, venue: scheduleForm.venue }); }}>
-            <p>Only approved teams in the selected competition are paired. The competition edition supplies the fixture date automatically, while you choose the first kickoff time. The database rejects overlapping team fixtures and venue double-booking before inserting anything.</p>
+          <form className="portal-form admin-official-form" onSubmit={event => { event.preventDefault(); void onGenerateFixtures({ categoryId: scheduleForm.categoryId, startAt: scheduleForm.startDate && scheduleForm.startTime ? `${scheduleForm.startDate}T${scheduleForm.startTime}` : "", durationMinutes: scheduleForm.durationMinutes, venue: scheduleForm.venue }); }}>
+            <p>Only approved teams in the selected competition are paired. The competition edition supplies the fixture date automatically. Choose the first kickoff time and match duration; the next kickoff is automatically spaced by the match duration plus a 10-minute break. The database rejects overlapping team fixtures and venue double-booking before inserting anything.</p>
             <div className="portal-form-row"><label>Competition<select required value={scheduleForm.categoryId} onChange={event => { const categoryId = event.target.value; const competition = competitions.find(item => item.id === categoryId); const edition = editions.find(item => item.id === competition?.edition_id); setScheduleForm({ ...scheduleForm, categoryId, startDate: edition?.start_date || "" }); }}><option value="">Select a competition</option>{schedulingCompetitions.map(competition => <option key={competition.id} value={competition.id}>{competition.name}</option>)}</select></label><label>Edition start date<input type="date" required readOnly value={scheduleForm.startDate || selectedScheduleEdition?.start_date || ""} /><small>{selectedScheduleEdition ? `From ${selectedScheduleEdition.name}${selectedScheduleEdition.end_date ? ` · runs through ${selectedScheduleEdition.end_date}` : ""}` : "Select a competition to load the tournament dates."}</small></label></div>
             <label>First kickoff time<input type="time" required value={scheduleForm.startTime} onChange={event => setScheduleForm({ ...scheduleForm, startTime: event.target.value })} /></label>
-            <div className="portal-form-row"><label>Interval (minutes)<input type="number" min="1" required value={scheduleForm.intervalMinutes} onChange={event => setScheduleForm({ ...scheduleForm, intervalMinutes: event.target.value })} /></label><label>Match duration (minutes)<input type="number" min="1" required value={scheduleForm.durationMinutes} onChange={event => setScheduleForm({ ...scheduleForm, durationMinutes: event.target.value })} /></label></div>
+            <div className="portal-form-row"><label>Match duration (minutes)<input type="number" min="1" required value={scheduleForm.durationMinutes} onChange={event => setScheduleForm({ ...scheduleForm, durationMinutes: event.target.value })} /></label><label>Kickoff interval (minutes)<input type="number" min="1" readOnly value={scheduleIntervalMinutes} /><small>Match duration plus a 10-minute break.</small></label></div>
             <label>Venue (optional)<input value={scheduleForm.venue} onChange={event => setScheduleForm({ ...scheduleForm, venue: event.target.value })} /></label>
             <button className="admin-module-button" disabled={busy}>Check conflicts and generate</button>
           </form>

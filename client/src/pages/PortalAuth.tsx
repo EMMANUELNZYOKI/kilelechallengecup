@@ -565,10 +565,10 @@ export default function PortalAuthPage() {
     setBusy(false);
   }
 
-  async function generateFixtures(input: { categoryId: string; startAt: string; intervalMinutes: string; durationMinutes: string; venue: string }) {
+  async function generateFixtures(input: { categoryId: string; startAt: string; durationMinutes: string; venue: string }) {
     setBusy(true); setError(""); setNotice("");
     const { data, error: generateError } = await supabase.rpc("generate_round_robin_fixtures", {
-      requested_category_id: input.categoryId, requested_start_at: new Date(input.startAt).toISOString(), requested_interval_minutes: Number(input.intervalMinutes), requested_duration_minutes: Number(input.durationMinutes), requested_venue: input.venue.trim() || null,
+      requested_category_id: input.categoryId, requested_start_at: new Date(input.startAt).toISOString(), requested_interval_minutes: Number(input.durationMinutes) + 10, requested_duration_minutes: Number(input.durationMinutes), requested_venue: input.venue.trim() || null,
     });
     if (generateError) setError(generateError.message); else { setNotice(`${Number(data ?? 0)} fixtures generated after conflict checks.`); if (session) await loadAccess(session); }
     setBusy(false);
