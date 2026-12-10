@@ -19,8 +19,14 @@ export type CodeResource = {
  * 3. Commit and push the PDF and this manifest together.
  */
 export const codeResources: CodeResource[] = [
-  // Add approved Kilele documents here. Keep unpublished planning documents out
-  // of the public folder until the organizers approve them.
+  {
+    id: "kcp-team-participation-agreement-2027",
+    title: "Team Participation Agreement — KCP 2027",
+    description: "Official participation agreement for teams entering the Kilele Challenge Cup 2027.",
+    category: "Tournament Documents",
+    publishedAt: "2026-12-10",
+    filePath: "/resources/tournament/kilele-team-participation-agreement-2027.pdf",
+  },
 ];
 
 export const codeResourceComingSoon: Record<CodeResourceCategory, Array<{ title: string; description: string }>> = {
