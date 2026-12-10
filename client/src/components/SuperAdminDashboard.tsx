@@ -147,6 +147,30 @@ export type AdminCompetition = {
   group_count?: number;
 };
 
+const spelledAgeValues: Record<string, number> = {
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+};
+
+function competitionAgeValue(competition: AdminCompetition) {
+  const label = `${competition.age_band ?? ""} ${competition.name}`;
+  const match = label.match(/\b(?:under|u)[\s_-]*(\d{1,2}|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\b/i);
+  if (!match) return Number.POSITIVE_INFINITY;
+  const value = match[1].toLowerCase();
+  const numericAge = Number(value);
+  return Number.isFinite(numericAge) ? numericAge : spelledAgeValues[value] ?? Number.POSITIVE_INFINITY;
+}
+
 export type AdminEdition = { id: string; slug?: string; name: string; season_label: string | null; status?: string; start_date?: string | null; end_date?: string | null; primary_venue?: string | null };
 export type AdminTeam = { id: string; academy_id: string; academy_name?: string | null; name: string; manager_name: string | null; is_active: boolean; created_at: string };
 export type AdminTeamEntry = { id: string; team_id: string; edition_id: string; category_id: string; status: string; submitted_at: string | null; review_notes: string | null };
@@ -755,6 +779,11 @@ function AdminWorkspace({
   const selectedVerificationPlayers = selectedVerificationTeamId ? players.filter(player => player.team_id === selectedVerificationTeamId) : [];
   const selectedScheduleCompetition = competitions.find(competition => competition.id === scheduleForm.categoryId);
   const selectedScheduleEdition = editions.find(edition => edition.id === selectedScheduleCompetition?.edition_id);
+  const schedulingCompetitions = useMemo(() => [...competitions].sort((left, right) =>
+    competitionAgeValue(left) - competitionAgeValue(right)
+      || left.name.localeCompare(right.name, undefined, { numeric: true, sensitivity: "base" })
+      || left.id.localeCompare(right.id),
+  ), [competitions]);
   const activeCompetitions = competitions.filter(competition => competition.status === "active");
   const displayedCompetitions = competitionView === "active" ? activeCompetitions : competitions;
   const paidPayments = payments.filter(payment => payment.status === "paid");
@@ -1189,7 +1218,7 @@ function AdminWorkspace({
           <SectionHeading eyebrow="AUTOMATED SCHEDULING" title="Generate round-robin fixtures" />
           <form className="portal-form admin-official-form" onSubmit={event => { event.preventDefault(); void onGenerateFixtures({ categoryId: scheduleForm.categoryId, startAt: scheduleForm.startDate && scheduleForm.startTime ? `${scheduleForm.startDate}T${scheduleForm.startTime}` : "", intervalMinutes: scheduleForm.intervalMinutes, durationMinutes: scheduleForm.durationMinutes, venue: scheduleForm.venue }); }}>
             <p>Only approved teams in the selected competition are paired. The competition edition supplies the fixture date automatically, while you choose the first kickoff time. The database rejects overlapping team fixtures and venue double-booking before inserting anything.</p>
-            <div className="portal-form-row"><label>Competition<select required value={scheduleForm.categoryId} onChange={event => { const categoryId = event.target.value; const competition = competitions.find(item => item.id === categoryId); const edition = editions.find(item => item.id === competition?.edition_id); setScheduleForm({ ...scheduleForm, categoryId, startDate: edition?.start_date || "" }); }}><option value="">Select a competition</option>{competitions.map(competition => <option key={competition.id} value={competition.id}>{competition.name}</option>)}</select></label><label>Edition start date<input type="date" required readOnly value={scheduleForm.startDate || selectedScheduleEdition?.start_date || ""} /><small>{selectedScheduleEdition ? `From ${selectedScheduleEdition.name}${selectedScheduleEdition.end_date ? ` · runs through ${selectedScheduleEdition.end_date}` : ""}` : "Select a competition to load the tournament dates."}</small></label></div>
+            <div className="portal-form-row"><label>Competition<select required value={scheduleForm.categoryId} onChange={event => { const categoryId = event.target.value; const competition = competitions.find(item => item.id === categoryId); const edition = editions.find(item => item.id === competition?.edition_id); setScheduleForm({ ...scheduleForm, categoryId, startDate: edition?.start_date || "" }); }}><option value="">Select a competition</option>{schedulingCompetitions.map(competition => <option key={competition.id} value={competition.id}>{competition.name}</option>)}</select></label><label>Edition start date<input type="date" required readOnly value={scheduleForm.startDate || selectedScheduleEdition?.start_date || ""} /><small>{selectedScheduleEdition ? `From ${selectedScheduleEdition.name}${selectedScheduleEdition.end_date ? ` · runs through ${selectedScheduleEdition.end_date}` : ""}` : "Select a competition to load the tournament dates."}</small></label></div>
             <label>First kickoff time<input type="time" required value={scheduleForm.startTime} onChange={event => setScheduleForm({ ...scheduleForm, startTime: event.target.value })} /></label>
             <div className="portal-form-row"><label>Interval (minutes)<input type="number" min="1" required value={scheduleForm.intervalMinutes} onChange={event => setScheduleForm({ ...scheduleForm, intervalMinutes: event.target.value })} /></label><label>Match duration (minutes)<input type="number" min="1" required value={scheduleForm.durationMinutes} onChange={event => setScheduleForm({ ...scheduleForm, durationMinutes: event.target.value })} /></label></div>
             <label>Venue (optional)<input value={scheduleForm.venue} onChange={event => setScheduleForm({ ...scheduleForm, venue: event.target.value })} /></label>
