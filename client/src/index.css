@@ -177,6 +177,33 @@ button:not(:disabled), a[href] { cursor: pointer; }
 .contact-callout-actions { display: flex; flex-wrap: wrap; gap: 8px; flex: 0 0 auto; }
 .contact-callout .button-dark { display: inline-flex; align-items: center; gap: 7px; color: #173f36; background: #fffefa; }
 .contact-callout .button-dark:hover { background: #f5b85a; }
+.about-tournament { display: grid; gap: 17px; }
+.about-tournament-intro, .about-football-principles, .about-tournament-actions { display: flex; align-items: center; justify-content: space-between; gap: 25px; padding: 25px; border: 1px solid #d9e3dc; border-radius: 9px; background: #edf5f0; }
+.about-tournament-intro h2 { max-width: 690px; margin: 8px 0 10px; color: #173f36; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.04; letter-spacing: -.06em; }
+.about-tournament-intro p { max-width: 700px; margin: 0 0 8px; color: #53665b; font-size: 12px; line-height: 1.7; }
+.about-tournament-intro p:last-child { margin-bottom: 0; }
+.about-tournament-badge { width: 145px; min-height: 145px; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 auto; gap: 10px; border: 1px solid #c9dacf; border-radius: 50%; color: #17483d; background: #fffefa; text-align: center; }
+.about-tournament-badge svg { color: #d7892f; }
+.about-tournament-badge strong { font-size: 13px; line-height: 1.15; letter-spacing: .08em; }
+.about-tournament-badge small { color: #75847b; font-size: 9px; }
+.about-journey { padding: 24px 25px; border: 1px solid #e3e4dc; border-radius: 9px; background: #fffefa; }
+.about-section-heading h3, .about-football-principles h3, .about-tournament-actions h3 { margin: 8px 0 0; color: #173f36; font-size: 22px; letter-spacing: -.045em; }
+.about-journey-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 21px; }
+.about-journey-grid article { min-height: 145px; padding: 0 18px; border-left: 1px solid #e1e8e2; }
+.about-journey-grid article:first-child { padding-left: 0; border-left: 0; }
+.about-journey-grid span { color: #d7892f; font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+.about-journey-grid h4 { margin: 9px 0 7px; color: #294638; font-size: 13px; }
+.about-journey-grid p { margin: 0; color: #6a786f; font-size: 11px; line-height: 1.65; }
+.about-football-principles { align-items: flex-start; background: #17483d; }
+.about-football-principles .mini-label { color: #f5b85a; }
+.about-football-principles h3 { max-width: 315px; color: #fff; }
+.about-principle-list { display: grid; gap: 11px; width: min(520px, 100%); }
+.about-principle-list > div { display: flex; align-items: flex-start; gap: 10px; color: rgba(255,255,255,.78); font-size: 11px; line-height: 1.55; }
+.about-principle-list svg { flex: 0 0 auto; color: #f5b85a; }
+.about-principle-list strong { display: block; color: #fff; font-size: 12px; }
+.about-tournament-actions { background: #f4f3eb; }
+.about-tournament-actions > div:last-child { display: flex; align-items: center; flex-wrap: wrap; gap: 15px; }
+.about-tournament-actions .resource-text-link { white-space: nowrap; }
 .registration-panel { overflow: hidden; border: 1px solid #d9e3dc; border-radius: 9px; background: #fffefa; box-shadow: 0 12px 28px rgba(23,63,54,.06); }
 .registration-panel-copy { display: flex; gap: 17px; padding: 26px 27px 24px; background: #edf5f0; }
 .registration-panel-icon { width: 45px; height: 45px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #17483d; }
@@ -921,6 +948,11 @@ button:not(:disabled), a[href] { cursor: pointer; }
   .hero-copy, .football-hero-copy { padding: 34px; }
   .home-hero-visual, .football-hero-media { min-height: 480px; }
   .football-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .about-journey-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 0; }
+  .about-journey-grid article:nth-child(3) { padding-left: 0; border-left: 0; }
+  .about-journey-grid article:nth-child(3), .about-journey-grid article:nth-child(4) { padding-top: 20px; border-top: 1px solid #e1e8e2; }
+  .about-football-principles { align-items: stretch; flex-direction: column; }
+  .about-principle-list { width: 100%; }
 }
 @media (max-width: 720px) {
   .site-header { width: calc(100% - 24px); min-height: 70px; margin: 12px auto; padding: 9px 13px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
@@ -960,6 +992,16 @@ button:not(:disabled), a[href] { cursor: pointer; }
   .football-facts article:nth-child(2n) { border-right: 1px solid #e6dac7; }
   .football-categories-section, .football-requirements-section, .football-documents-section { border-radius: 14px; }
   .football-bottom-cta { width: calc(100% - 24px); padding: 28px 21px; }
+  .about-tournament { gap: 11px; }
+  .about-tournament-intro, .about-football-principles, .about-tournament-actions { align-items: flex-start; flex-direction: column; padding: 21px 18px; }
+  .about-tournament-intro h2 { font-size: 27px; }
+  .about-tournament-badge { align-self: center; width: 125px; min-height: 125px; }
+  .about-journey { padding: 21px 18px; }
+  .about-section-heading h3, .about-football-principles h3, .about-tournament-actions h3 { font-size: 20px; }
+  .about-journey-grid { grid-template-columns: 1fr; gap: 0; margin-top: 18px; }
+  .about-journey-grid article, .about-journey-grid article:nth-child(3), .about-journey-grid article:nth-child(4) { min-height: auto; padding: 16px 0; border-top: 1px solid #e1e8e2; border-left: 0; }
+  .about-journey-grid article:first-child { padding-top: 0; border-top: 0; }
+  .about-tournament-actions > div:last-child { align-items: flex-start; flex-direction: column; gap: 12px; }
 }
 
 /* Kilele event hub landing page */
