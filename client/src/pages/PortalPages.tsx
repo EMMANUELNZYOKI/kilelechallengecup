@@ -112,10 +112,6 @@ export function PortalsPage() {
           <h1>Three portals.<br />One tournament system.</h1>
           <p>The public website is open to everyone. Academy representatives can create an account and submit an organization application. Administration and Match Official access is assigned by the system owner.</p>
         </section>
-        <aside className="portal-security-note" role="status">
-          <LockKeyhole size={19} />
-          <p><strong>Academy applications are open.</strong> Player information, birth certificates, player photos and payments are not collected through this onboarding flow.</p>
-        </aside>
         <section className="portal-card-grid" aria-label="Choose a portal">
           {portalContent.map(({ key, title, audience, summary, icon: Icon, href }) => (
             <article className="portal-card" key={key}>
@@ -127,7 +123,6 @@ export function PortalsPage() {
             </article>
           ))}
         </section>
-        <p className="public-status-note"><ShieldCheck size={17} />Academy onboarding uses verified email and database-enforced access. Administrator roles are never self-assigned.</p>
       </main>
     </PortalShell>
   );
@@ -162,7 +157,6 @@ function PortalDetail({ portal }: { portal: PortalContent }) {
             {portal.registrationHref && <Link href={portal.registrationHref} className="portal-card-link">{portal.registrationLabel} <ArrowRight size={15} /></Link>}
           </aside>
         </div>
-        <aside className="portal-security-note" role="note"><ShieldCheck size={18} /><p>No child records, birth certificates, player photos or payment details are requested here. The related workflows will be enabled only after their safeguards are ready.</p></aside>
       </main>
     </PortalShell>
   );

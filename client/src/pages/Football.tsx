@@ -15,7 +15,7 @@ const sections = [
 const entrySteps = [
   { number: "01", title: "Academy account", text: "An academy representative will create and manage the team account when account access opens." },
   { number: "02", title: "Choose categories", text: "The academy will select one or more published football categories, each subject to its own team cap." },
-  { number: "03", title: "Player eligibility", text: "The planned system will extract player details and date of birth from an original birth certificate, calculate age and determine the eligible category. This document workflow is not active." },
+  { number: "03", title: "Player eligibility", text: "Player eligibility will be checked against the official birth-date cutoff and rules for the selected category." },
   { number: "04", title: "Pay per category", text: "Each category entry costs KES 15,000. Registration is planned to complete after payment is confirmed." },
   { number: "05", title: "Matchday ready", text: "Approved team lists will support pitch-coordinator checks before each match." },
 ];
@@ -30,10 +30,9 @@ const competitionSteps = [
 const questions = [
   { question: "How much does it cost to enter a category?", answer: "KES 15,000 per category. If an academy enters more than one category, the fee applies separately to each category." },
   { question: "How is the total category fee calculated?", answer: "Multiply the number of categories entered by KES 15,000. For example, three categories total KES 45,000 before any late-entry charge." },
-  { question: "Is registration open now?", answer: "No. This site is informational only. It does not create accounts, collect applications, or accept payments." },
+  { question: "Is registration open now?", answer: "Academy representatives can create an account and submit an academy application through the Academy Portal. Team and category entry follows the official tournament publication." },
   { question: "What is the late-entry fee?", answer: "Late entry is intended to cost more, but the surcharge has not been set or published. The organizer must confirm it before registration opens." },
   { question: "Which age categories can an academy enter?", answer: "Kilele's official age bands, birth-date cutoffs, squad sizes and team caps have not been published. The Diani Junior Cup categories are not being copied as Kilele rules." },
-  { question: "Can I upload a birth certificate or player photo here?", answer: "No. Player verification is part of the planned system, but this site does not accept child data, birth certificates, photos or other uploads, and it does not run OCR." },
   { question: "How will a team slot be confirmed?", answer: "The planned policy is first-come allocation within each published category cap, with entry complete after required registration and payment. The live workflow is not active." },
   { question: "What happens if a match result is disputed?", answer: "The planned match record will remain marked disputed until an authorized decision is recorded. A team facing an unresolved eligibility or malpractice decision will not progress until the matter is resolved." },
   { question: "Which payment provider will Kilele use?", answer: "Paystack is the intended provider. Its available Kenyan payment methods and integration are not yet verified or active. Do not send money." },
@@ -88,7 +87,6 @@ export default function Football() {
             <h1>One football tournament.<br />Every stage, clearly set out.</h1>
             <p className="football-hero-description">A tournament information hub for Kenyan academies, planned around category entry, age eligibility, matchday checks, competition pathways and awards.</p>
             <div className="football-hero-actions"><Link href="/registration?sport=football" className="button button-light">See the registration flow <ArrowRight size={16} /></Link><a href="#categories" className="football-anchor-link">Explore categories</a></div>
-            <p className="football-safety-note"><ShieldCheck size={17} />Registration is not open. No accounts, player records, document uploads or payments are active.</p>
           </div>
           <div className="football-hero-media">
             <img src="/images/kilele-pitch-aerial.jpg" alt="Football match at a stadium in the evening" />
@@ -126,7 +124,6 @@ export default function Football() {
       <section className="football-section football-requirements-section" id="requirements">
         <div className="football-section-heading"><p className="eyebrow dark-eyebrow">REQUIREMENTS & VERIFICATION</p><h2>Clear rules before anyone registers.</h2><p>The organizer will publish the final eligibility, participation and matchday rules before the registration workflow opens.</p></div>
         <div className="requirements-grid"><article><span>01</span><h3>Academy and team</h3><p>An authorized academy representative, coach, team details and a responsible contact will be part of the planned team-entry process.</p></article><article><span>02</span><h3>Age eligibility</h3><p>Player ages will be checked against the official birth-date cutoff for the selected category. Those cutoffs have not yet been confirmed.</p></article><article><span>03</span><h3>Matchday verification</h3><p>Pitch coordinators are planned to verify approved players against match team lists before each fixture.</p></article></div>
-        <div className="sensitive-data-notice"><ShieldCheck size={19} /><p><strong>Nothing is being collected here.</strong> Birth-certificate review and player photographs are planned requirements, but uploads, OCR, account creation and child-data intake remain disabled until the complete system and safeguards are ready.</p></div>
       </section>
 
       <section className="football-section" id="awards">
