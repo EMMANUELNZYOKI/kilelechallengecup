@@ -194,6 +194,20 @@ button:not(:disabled), a[href] { cursor: pointer; }
 .about-journey-grid span { color: #d7892f; font-size: 10px; font-weight: 800; letter-spacing: .12em; }
 .about-journey-grid h4 { margin: 9px 0 7px; color: #294638; font-size: 13px; }
 .about-journey-grid p { margin: 0; color: #6a786f; font-size: 11px; line-height: 1.65; }
+.about-reasons { padding: 24px 25px 25px; border: 1px solid #d9e3dc; border-radius: 9px; background: #f4f3eb; }
+.about-reasons .about-section-heading { max-width: 650px; }
+.about-reasons .about-section-heading p { max-width: 580px; margin: 9px 0 0; color: #6a786f; font-size: 12px; line-height: 1.65; }
+.about-reasons-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 22px; }
+.about-reasons-grid article { min-height: 172px; padding: 16px; border: 1px solid #e0e5de; border-radius: 8px; background: #fffefa; }
+.about-reason-top { display: flex; justify-content: space-between; align-items: center; color: #d7892f; }
+.about-reason-top span { font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+.about-reasons-grid h4 { margin: 19px 0 7px; color: #294638; font-size: 13px; }
+.about-reasons-grid p { margin: 0; color: #6a786f; font-size: 11px; line-height: 1.62; }
+.about-expectations { display: grid; grid-template-columns: minmax(230px, .75fr) 1.25fr; align-items: center; gap: 25px; padding: 24px 25px; border: 1px solid #d9e3dc; border-radius: 9px; background: #fffefa; }
+.about-expectations h3 { max-width: 320px; margin: 8px 0 0; color: #173f36; font-size: 22px; line-height: 1.05; letter-spacing: -.045em; }
+.about-expectation-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.about-expectation-list span { display: flex; align-items: flex-start; gap: 8px; padding-top: 10px; border-top: 1px solid #e1e8e2; color: #53665b; font-size: 11px; line-height: 1.45; }
+.about-expectation-list svg { flex: 0 0 auto; color: #d7892f; }
 .about-football-principles { align-items: flex-start; background: #17483d; }
 .about-football-principles .mini-label { color: #f5b85a; }
 .about-football-principles h3 { max-width: 315px; color: #fff; }
@@ -953,6 +967,9 @@ button:not(:disabled), a[href] { cursor: pointer; }
   .about-journey-grid article:nth-child(3), .about-journey-grid article:nth-child(4) { padding-top: 20px; border-top: 1px solid #e1e8e2; }
   .about-football-principles { align-items: stretch; flex-direction: column; }
   .about-principle-list { width: 100%; }
+  .about-reasons-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about-expectations { grid-template-columns: 1fr; }
+  .about-expectations h3 { max-width: 500px; }
 }
 @media (max-width: 720px) {
   .site-header { width: calc(100% - 24px); min-height: 70px; margin: 12px auto; padding: 9px 13px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
@@ -1001,6 +1018,13 @@ button:not(:disabled), a[href] { cursor: pointer; }
   .about-journey-grid { grid-template-columns: 1fr; gap: 0; margin-top: 18px; }
   .about-journey-grid article, .about-journey-grid article:nth-child(3), .about-journey-grid article:nth-child(4) { min-height: auto; padding: 16px 0; border-top: 1px solid #e1e8e2; border-left: 0; }
   .about-journey-grid article:first-child { padding-top: 0; border-top: 0; }
+  .about-reasons { padding: 21px 18px; }
+  .about-reasons-grid { grid-template-columns: 1fr; gap: 8px; margin-top: 18px; }
+  .about-reasons-grid article { min-height: 0; padding: 15px; }
+  .about-reasons-grid h4 { margin-top: 13px; }
+  .about-expectations { padding: 21px 18px; gap: 18px; }
+  .about-expectation-list { grid-template-columns: 1fr; gap: 0; }
+  .about-expectation-list span:first-child { border-top: 0; padding-top: 0; }
   .about-tournament-actions > div:last-child { align-items: flex-start; flex-direction: column; gap: 12px; }
 }
 
