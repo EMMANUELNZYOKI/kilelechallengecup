@@ -27,6 +27,14 @@ export const codeResources: CodeResource[] = [
     publishedAt: "2026-12-10",
     filePath: "/resources/tournament/kilele-team-participation-agreement-2027.pdf",
   },
+  {
+    id: "kpc-participation-contact-acknowledgement-2027",
+    title: "KPC Participation Contact Acknowledgement — 2027",
+    description: "One-page acknowledgement and understanding form for KPC team participation documentation.",
+    category: "Team Documents",
+    publishedAt: "2026-12-10",
+    filePath: "/resources/team/kpc-participation-contact-acknowledgement-2027.pdf",
+  },
 ];
 
 export const codeResourceComingSoon: Record<CodeResourceCategory, Array<{ title: string; description: string }>> = {
