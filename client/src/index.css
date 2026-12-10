@@ -193,6 +193,12 @@ button:not(:disabled), a[href] { cursor: pointer; }
 .registration-steps p { margin: 6px 0 0; color: #6a786f; font-size: 11px; line-height: 1.55; }
 .resources-page .public-info-heading { max-width: 900px; padding-bottom: 27px; }
 .public-resource-centre { display: grid; gap: 17px; }
+.public-resource-lead { display: flex; align-items: center; justify-content: space-between; gap: 25px; padding: 24px 25px; border: 1px solid #d9e3dc; border-radius: 9px; background: #edf5f0; }
+.public-resource-lead h2 { margin: 8px 0 7px; color: #173f36; font-size: 24px; letter-spacing: -.05em; }
+.public-resource-lead p { max-width: 620px; margin: 0; color: #5e7065; font-size: 12px; line-height: 1.7; }
+.public-resource-lead-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 13px; flex: 0 0 auto; }
+.resource-text-link { display: inline-flex; align-items: center; gap: 6px; color: #17483d; font-size: 11px; font-weight: 750; white-space: nowrap; }
+.resource-text-link:hover { color: #d07d22; }
 .public-resource-category { overflow: hidden; border: 1px solid #e3e4dc; border-radius: 9px; background: #fffefa; }
 .public-resource-category-heading { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 5px 18px; padding: 19px 21px 15px; background: #f4f3eb; border-bottom: 1px solid #e3e4dc; }
 .public-resource-category-heading .mini-label { grid-column: 1 / -1; }
@@ -276,6 +282,9 @@ button:not(:disabled), a[href] { cursor: pointer; }
   .public-fixture-card { grid-template-columns: 1fr; gap: 12px; }
   .fixture-status { text-align: left; }
   .public-stat-panels { grid-template-columns: 1fr; }
+  .public-resource-lead { align-items: flex-start; flex-direction: column; padding: 20px 18px; }
+  .public-resource-lead h2 { font-size: 22px; }
+  .public-resource-lead-actions { justify-content: flex-start; }
   .public-resource-table-head { display: none; }
   .public-resource-row { grid-template-columns: 1fr; gap: 10px; padding: 17px 18px; }
   .public-resource-help { align-items: flex-start; flex-direction: column; }
