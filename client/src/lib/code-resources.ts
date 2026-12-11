@@ -20,6 +20,14 @@ export type CodeResource = {
  */
 export const codeResources: CodeResource[] = [
   {
+    id: "kpc-code-of-conduct-2027",
+    title: "KPC Master Code of Conduct & Governance Framework — 2027",
+    description: "Official conduct, governance and shared responsibility framework for KPC 2027 players, coaches, team officials, parents and guardians.",
+    category: "Tournament Documents",
+    publishedAt: "2026-12-11",
+    filePath: "/resources/tournament/kpc-code-of-conduct-2027.pdf",
+  },
+  {
     id: "kcp-team-participation-agreement-2027",
     title: "Team Participation Agreement — KCP 2027",
     description: "Official participation agreement for teams entering the Kilele Challenge Cup 2027.",
