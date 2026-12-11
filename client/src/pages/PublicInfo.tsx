@@ -142,8 +142,8 @@ const pages: Record<string, InfoPage> = {
     title: "Create an account and apply for your academy.",
     description: "The academy onboarding flow is open for verified-email accounts and organization/contact details. Planned entry remains KES 15,000 per category, with a higher late-entry charge.",
     emptyTitle: "Use the secure Academy Portal to apply",
-    emptyText: "The official categories, age cutoffs, deadlines, team caps, late-entry surcharge and payment instructions still need confirmation.",
-    points: ["Coach or academy owner creates and manages the academy account", "Add teams and choose from the officially published categories", "Review the official category and eligibility requirements", "Pay KES 15,000 for each category; late entry will cost more", "Complete the registration steps published by the organizers"],
+    emptyText: "The official categories, age cutoffs, deadlines, category caps, late-entry surcharge and payment instructions still need confirmation.",
+    points: ["Coach or academy owner creates and manages the academy account", "Choose from the officially published categories", "Review the official category and eligibility requirements", "Pay KES 15,000 for each category; late entry will cost more", "Complete the registration steps published by the organizers"],
     icon: FileCheck2,
   },
 };
