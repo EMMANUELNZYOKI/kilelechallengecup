@@ -28,6 +28,14 @@ export const codeResources: CodeResource[] = [
     filePath: "/resources/tournament/kpc-code-of-conduct-2027.pdf",
   },
   {
+    id: "kpc-football-rules-2027",
+    title: "KPC Official Football Rules & Governance Document — 2027",
+    description: "Official tournament rules, player vetting, match operations, discipline and governance guidance for KPC 2027.",
+    category: "Tournament Documents",
+    publishedAt: "2026-12-11",
+    filePath: "/resources/tournament/kpc-football-rules-2027.pdf",
+  },
+  {
     id: "kcp-team-participation-agreement-2027",
     title: "Team Participation Agreement — KCP 2027",
     description: "Official participation agreement for teams entering the Kilele Challenge Cup 2027.",
@@ -63,7 +71,6 @@ export const codeResources: CodeResource[] = [
 
 export const codeResourceComingSoon: Record<CodeResourceCategory, Array<{ title: string; description: string }>> = {
   "Tournament Documents": [
-    { title: "Football Rules & Governance 2027", description: "Official KPC football rules, governance and competition administration · Coming soon" },
     { title: "Tournament Handbook", description: "Arrival, accreditation, venues, schedules and event services." },
     { title: "Safeguarding Policy", description: "Child-protection procedures, reporting routes and welfare responsibilities." },
   ],
