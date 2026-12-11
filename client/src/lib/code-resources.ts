@@ -44,14 +44,6 @@ export const codeResources: CodeResource[] = [
     filePath: "/resources/tournament/kilele-team-participation-agreement-2027.pdf",
   },
   {
-    id: "kpc-team-participation-agreement-2027",
-    title: "Team Participation Agreement — KPC 2027",
-    description: "Official participation agreement for teams entering the Kilele Challenge Cup 2027.",
-    category: "Tournament Documents",
-    publishedAt: "2026-12-11",
-    filePath: "/resources/tournament/kpc-team-participation-agreement-2027.pdf",
-  },
-  {
     id: "kpc-participation-contact-acknowledgement-2027",
     title: "Participation Contract Acknowledgement Form",
     description: "One-page KPC acknowledgement and understanding form for team participation documentation.",
