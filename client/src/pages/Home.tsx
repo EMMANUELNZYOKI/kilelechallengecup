@@ -32,13 +32,13 @@ function SiteHeader() {
         {menuOpen ? <X size={20} /> : <Menu size={20} />}
       </button>
       <nav id="primary-site-nav" className={`site-nav${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
-        <Link href="/football#overview" className={isActive("/football") ? "is-active" : undefined} onClick={closeMenu}>Football</Link>
-        <Link href="/football#categories" className={isActive("/categories") ? "is-active" : undefined} onClick={closeMenu}>Categories</Link>
-        <Link href="/academies" className={isActive("/academies") ? "is-active" : undefined} onClick={closeMenu}>Academies</Link>
-        <Link href="/fixtures" className={isActive("/fixtures") ? "is-active" : undefined} onClick={closeMenu}>Fixtures</Link>
-        <Link href="/results" className={isActive("/results") ? "is-active" : undefined} onClick={closeMenu}>Results</Link>
-        <Link href="/about" className={isActive("/about") ? "is-active" : undefined} onClick={closeMenu}>About</Link>
-        <Link href="/portals" className={isActive("/portals") ? "is-active" : undefined} onClick={closeMenu}>Portal access</Link>
+        <Link href="/football#overview" className={isActive("/football") ? "is-active" : undefined} aria-current={isActive("/football") ? "page" : undefined} onClick={closeMenu}>Football</Link>
+        <Link href="/categories" className={isActive("/categories") ? "is-active" : undefined} aria-current={isActive("/categories") ? "page" : undefined} onClick={closeMenu}>Categories</Link>
+        <Link href="/fixtures" className={isActive("/fixtures") ? "is-active" : undefined} aria-current={isActive("/fixtures") ? "page" : undefined} onClick={closeMenu}>Fixtures</Link>
+        <Link href="/results" className={isActive("/results") ? "is-active" : undefined} aria-current={isActive("/results") ? "page" : undefined} onClick={closeMenu}>Results</Link>
+        <Link href="/resources" className={isActive("/resources") ? "is-active" : undefined} aria-current={isActive("/resources") ? "page" : undefined} onClick={closeMenu}>Resources</Link>
+        <Link href="/about" className={isActive("/about") ? "is-active" : undefined} aria-current={isActive("/about") ? "page" : undefined} onClick={closeMenu}>About</Link>
+        <Link href="/portals" className={isActive("/portals") ? "is-active" : undefined} aria-current={isActive("/portals") ? "page" : undefined} onClick={closeMenu}>Portal access</Link>
       </nav>
       <div className="header-actions"><Link href="/portals" className="button button-dark button-small" onClick={closeMenu}>Portal access <ArrowRight size={15} /></Link></div>
     </header>
@@ -50,7 +50,7 @@ function SiteFooter() {
     <footer className="site-footer">
       <Link href="/" className="brand-link"><BrandMark /></Link>
       <span>Football only · Kenya</span>
-      <nav aria-label="Footer navigation"><Link href="/portals">Portals</Link><Link href="/registration">Registration</Link><Link href="/resources">Resources</Link><Link href="/standings">Standings</Link><Link href="/match-centre">Match centre</Link><Link href="/announcements">Updates</Link><Link href="/contact">Contact</Link><a href="https://wa.me/254719479011" target="_blank" rel="noreferrer">WhatsApp</a></nav>
+      <nav aria-label="Footer navigation"><Link href="/portals">Portals</Link><Link href="/registration">Registration</Link><Link href="/resources">Resources</Link><Link href="/fixtures">Fixtures</Link><Link href="/results">Results</Link><Link href="/standings">Standings</Link><Link href="/contact">Contact</Link><a href="https://wa.me/254719479011" target="_blank" rel="noreferrer">WhatsApp</a></nav>
     </footer>
   );
 }
