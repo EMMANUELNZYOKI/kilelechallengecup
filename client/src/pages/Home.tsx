@@ -125,7 +125,7 @@ export default function Home() {
         </div>
         <div className="event-hero-visual">
           <img src="/images/kilele-pitch-sideline.jpg" alt="Football pitch under evening floodlights" />
-          <div className="hero-image-stamp"><span>KCP</span><small>EST. 2027<br />KENYA</small></div>
+          <div className="hero-image-stamp"><span>KPC</span><small>2027<br />KENYA</small></div>
           <div className="hero-image-caption"><span>THE NEXT GENERATION OF THE GAME</span><strong>Compete with purpose.</strong></div>
         </div>
         <div className="hero-bottomline"><span>01 — THE KILELE EXPERIENCE</span><span>OFFICIAL INFORMATION · LIVE UPDATES · ACADEMY COMMUNITY</span></div>
@@ -148,6 +148,8 @@ export default function Home() {
         <div><p className="eyebrow">COUNTDOWN TO KICK-OFF</p><h2>{nextEdition?.start_date ? `Opening day begins on ${formatDate(nextEdition.start_date)}` : "The next Kilele edition is on its way"}</h2></div>
         {countdown ? <div className="countdown-grid">{[[countdown.days, "DAYS"], [countdown.hours, "HOURS"], [countdown.minutes, "MINUTES"], [countdown.seconds, "SECONDS"]].map(([value, label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div> : <div className="countdown-pending"><Clock3 size={18} /> Official dates will appear here when published.</div>}
       </section>
+
+      <section className="kpc-schedule-section" aria-label="2027 KPC event schedule"><div><p className="eyebrow dark-eyebrow">2027 KPC EVENT SCHEDULE</p><h2>{dateRange(nextEdition ?? { start_date: "2027-07-03", end_date: "2027-07-07" } as PublicEdition)}</h2><p>The official KPC event window is confirmed. Daily fixtures, category matchups and kickoff times will be added to the public match centre when published.</p><Link href="/fixtures" className="button button-dark button-small">View published schedule <ArrowRight size={15} /></Link></div><div className="kpc-schedule-details"><div><span>EVENT WINDOW</span><strong>{dateRange(nextEdition ?? { start_date: "2027-07-03", end_date: "2027-07-07" } as PublicEdition)}</strong></div><div><span>VENUE</span><strong>{nextEdition?.primary_venue || "To be confirmed"}</strong></div><div><span>DAILY FIXTURES</span><strong>Published when confirmed</strong></div></div></section>
 
       <section className="section editions-event-section" id="official-events"><div className="section-heading"><div><p className="eyebrow dark-eyebrow">THE TOURNAMENT</p><h2>One cup. Many journeys.</h2></div><p>A clear, considered football experience for every academy that steps onto the pitch.</p></div><div className="edition-feature-grid"><EditionStateCard state={editionState} /></div></section>
 
