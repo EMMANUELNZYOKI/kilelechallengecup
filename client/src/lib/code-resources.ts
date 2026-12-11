@@ -37,16 +37,27 @@ export const codeResources: CodeResource[] = [
   },
   {
     id: "kpc-participation-contact-acknowledgement-2027",
-    title: "KPC Participation Contact Acknowledgement — 2027",
-    description: "One-page acknowledgement and understanding form for KPC team participation documentation.",
+    title: "Participation Contract Acknowledgement Form",
+    description: "One-page KPC acknowledgement and understanding form for team participation documentation.",
     category: "Team Documents",
     publishedAt: "2026-12-10",
     filePath: "/resources/team/kpc-participation-contact-acknowledgement-2027.pdf",
+  },
+  {
+    id: "kpc-accommodation-policy-2026",
+    title: "Accommodation Policy 2026",
+    description: "KPC guidance for team accommodation choices, official packages, booking channels and responsibilities.",
+    category: "Travel Documents",
+    publishedAt: "2026-12-11",
+    filePath: "/resources/travel/kpc-accommodation-policy-2026.pdf",
   },
 ];
 
 export const codeResourceComingSoon: Record<CodeResourceCategory, Array<{ title: string; description: string }>> = {
   "Tournament Documents": [
+    { title: "Team Participation Agreement 2026", description: "Official KPC team agreement · Coming soon" },
+    { title: "Code of Conduct 2026", description: "Official KPC conduct rules and team responsibilities · Coming soon" },
+    { title: "Football Rules & Governance 2026", description: "Official KPC football rules, governance and competition administration · Coming soon" },
     { title: "Tournament Handbook", description: "Arrival, accreditation, venues, schedules and event services." },
     { title: "Safeguarding Policy", description: "Child-protection procedures, reporting routes and welfare responsibilities." },
   ],
@@ -59,6 +70,5 @@ export const codeResourceComingSoon: Record<CodeResourceCategory, Array<{ title:
     { title: "Team & Player Forms", description: "Team registration, player declaration, medical information and consent templates." },
   ],
   "Travel Documents": [
-    { title: "Accommodation & Travel Policy", description: "Official travel guidance, accommodation expectations and team responsibilities." },
   ],
 };
