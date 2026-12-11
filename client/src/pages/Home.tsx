@@ -123,7 +123,7 @@ export default function Home() {
           <div className="hero-actions"><Link href="/football#categories" className="button button-tangerine">Explore the tournament <ArrowRight size={17} /></Link><Link href="/match-centre" className="hero-text-link">View match centre <ArrowRight size={15} /></Link></div>
           <div className="hero-trust-row"><span><CheckCircle2 size={15} /> Academy-focused</span><span><ShieldCheck size={15} /> Built for fair play</span></div>
         </div>
-        <div className="event-hero-visual">
+        <div className="event-hero-visual scroll-zoom-frame">
           <img src="/images/kilele-pitch-sideline.jpg" alt="Football pitch under evening floodlights" />
           <div className="hero-image-stamp"><span>KPC</span><small>2027<br />KENYA</small></div>
           <div className="hero-image-caption"><span>THE NEXT GENERATION OF THE GAME</span><strong>Compete with purpose.</strong></div>
@@ -153,7 +153,7 @@ export default function Home() {
 
       <section className="section editions-event-section" id="official-events"><div className="section-heading"><div><p className="eyebrow dark-eyebrow">THE TOURNAMENT</p><h2>One cup. Many journeys.</h2></div><p>A clear, considered football experience for every academy that steps onto the pitch.</p></div><div className="edition-feature-grid"><EditionStateCard state={editionState} /></div></section>
 
-      <section className="experience-section"><div className="experience-image"><img src="/images/kilele-pitch-aerial.jpg" alt="Aerial view of a football pitch" /><span>02 — THE EXPERIENCE</span></div><div className="experience-copy"><p className="eyebrow dark-eyebrow">MORE THAN A FIXTURE LIST</p><h2>Competition with a bigger purpose.</h2><p>From academy entry to the final whistle, Kilele is being built to make tournament information clear, matchdays organized and the young participant central to the experience.</p><div className="experience-points"><span><b>01</b>Clear competition pathways</span><span><b>02</b>Professional match organization</span><span><b>03</b>Real-time public updates</span></div><Link href="/about" className="button button-dark">About Kilele <ArrowRight size={16} /></Link></div></section>
+      <section className="experience-section"><div className="experience-image scroll-zoom-frame"><img src="/images/kilele-pitch-aerial.jpg" alt="Aerial view of a football pitch" /><span>02 — THE EXPERIENCE</span></div><div className="experience-copy"><p className="eyebrow dark-eyebrow">MORE THAN A FIXTURE LIST</p><h2>Competition with a bigger purpose.</h2><p>From academy entry to the final whistle, Kilele is being built to make tournament information clear, matchdays organized and the young participant central to the experience.</p><div className="experience-points"><span><b>01</b>Clear competition pathways</span><span><b>02</b>Professional match organization</span><span><b>03</b>Real-time public updates</span></div><Link href="/about" className="button button-dark">About Kilele <ArrowRight size={16} /></Link></div></section>
     </main>
     <SiteFooter />
   </div>;
