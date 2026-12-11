@@ -52,20 +52,18 @@ export const codeResources: CodeResource[] = [
     filePath: "/resources/team/kpc-participation-contact-acknowledgement-2027.pdf",
   },
   {
-    id: "kpc-accommodation-policy-2026",
-    title: "Accommodation Policy 2026",
+    id: "kpc-accommodation-policy-2027",
+    title: "Accommodation Policy 2027",
     description: "KPC guidance for team accommodation choices, official packages, booking channels and responsibilities.",
     category: "Travel Documents",
     publishedAt: "2026-12-11",
-    filePath: "/resources/travel/kpc-accommodation-policy-2026.pdf",
+    filePath: "/resources/travel/kpc-accommodation-policy-2027.pdf",
   },
 ];
 
 export const codeResourceComingSoon: Record<CodeResourceCategory, Array<{ title: string; description: string }>> = {
   "Tournament Documents": [
-    { title: "Team Participation Agreement 2026", description: "Official KPC team agreement · Coming soon" },
-    { title: "Code of Conduct 2026", description: "Official KPC conduct rules and team responsibilities · Coming soon" },
-    { title: "Football Rules & Governance 2026", description: "Official KPC football rules, governance and competition administration · Coming soon" },
+    { title: "Football Rules & Governance 2027", description: "Official KPC football rules, governance and competition administration · Coming soon" },
     { title: "Tournament Handbook", description: "Arrival, accreditation, venues, schedules and event services." },
     { title: "Safeguarding Policy", description: "Child-protection procedures, reporting routes and welfare responsibilities." },
   ],
