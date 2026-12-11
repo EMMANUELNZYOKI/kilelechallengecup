@@ -1079,11 +1079,13 @@ button:not(:disabled), a[href] { cursor: pointer; }
 .event-hero-visual { min-height: 560px; position: relative; overflow: hidden; background: #173f36; }
 .event-hero-visual > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 56% center; }
 .event-hero-visual::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12, 35, 30, .05), rgba(12, 35, 30, .82)); }
-.scroll-zoom-frame > img { transform: scale(1.04); transition: transform .35s ease-out; will-change: transform; }
+.scroll-zoom-frame > img { transform: scale(1.025); transition: transform .55s cubic-bezier(.22,.61,.36,1); will-change: transform; }
 @supports (animation-timeline: view()) {
   .scroll-zoom-frame > img { animation: kpc-scroll-zoom linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
+  .event-hero-visual > img { animation-name: kpc-hero-scroll-zoom; }
 }
-@keyframes kpc-scroll-zoom { 0%, 100% { transform: scale(1.08); } 50% { transform: scale(1); } }
+@keyframes kpc-scroll-zoom { 0%, 100% { transform: scale(1.035); } 50% { transform: scale(1); } }
+@keyframes kpc-hero-scroll-zoom { 0% { transform: scale(1.035); } 50% { transform: scale(1); } 100% { transform: scale(1.025); } }
 .hero-image-stamp { position: absolute; z-index: 1; top: 24px; right: 24px; width: 78px; height: 78px; display: grid; place-items: center; align-content: center; gap: 3px; border: 1px solid rgba(255, 255, 255, .55); border-radius: 50%; color: #fff; background: rgba(12, 45, 36, .52); transform: rotate(8deg); }
 .hero-image-stamp span { font-size: 22px; font-weight: 850; letter-spacing: -.08em; }
 .hero-image-stamp small { color: #f9bc6c; font-size: 7px; font-weight: 800; line-height: 1.3; letter-spacing: .1em; text-align: center; }
@@ -1200,4 +1202,16 @@ h1, h2, h3, h4, h5, h6 { font-weight: 800 !important; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .scroll-zoom-frame > img { animation: none !important; transform: none; transition: none; }
+}
+
+@media (max-width: 600px) {
+  .scroll-zoom-frame > img { transition-duration: .7s; }
+  @supports (animation-timeline: view()) {
+    .scroll-zoom-frame > img { animation-name: kpc-mobile-scroll-zoom; }
+  }
+}
+
+@keyframes kpc-mobile-scroll-zoom {
+  0%, 100% { transform: scale(1.02); }
+  50% { transform: scale(1); }
 }

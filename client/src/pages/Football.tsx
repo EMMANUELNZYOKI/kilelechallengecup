@@ -81,7 +81,7 @@ export default function Football() {
             <p className="football-hero-description">A tournament information hub for Kenyan academies, planned around category entry, age eligibility, matchday checks, competition pathways and awards.</p>
             <div className="football-hero-actions"><Link href="/registration?sport=football" className="button button-light">See the registration flow <ArrowRight size={16} /></Link><a href="#categories" className="football-anchor-link">Explore categories</a></div>
           </div>
-          <div className="football-hero-media">
+          <div className="football-hero-media scroll-zoom-frame">
             <img src="/images/kilele-pitch-aerial.jpg" alt="Football match at a stadium in the evening" />
             <span className="football-hero-status"><span className="status-dot" />REGISTRATION NOT OPEN</span>
             <div className="football-hero-price"><span>ENTRY FEE</span><strong>KES 15,000</strong><small>per category entered</small></div>
