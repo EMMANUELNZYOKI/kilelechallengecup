@@ -20,6 +20,14 @@ export type CodeResource = {
  */
 export const codeResources: CodeResource[] = [
   {
+    id: "kcp-team-participation-agreement-2027",
+    title: "Team Participation Agreement — KCP 2027",
+    description: "Official participation agreement for teams entering the Kilele Challenge Cup 2027.",
+    category: "Tournament Documents",
+    publishedAt: "2026-12-10",
+    filePath: "/resources/tournament/kilele-team-participation-agreement-2027.pdf",
+  },
+  {
     id: "kpc-team-participation-agreement-2027",
     title: "Team Participation Agreement — KPC 2027",
     description: "Official participation agreement for teams entering the Kilele Challenge Cup 2027.",
