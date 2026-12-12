@@ -181,16 +181,18 @@ export type AdminRole = { id: string; user_id: string; role: string; edition_id:
 export type AdminAnnouncement = { id: string; edition_id: string | null; slug: string; title: string; body: string; status: string; published_at: string | null; created_at: string };
 
 export const STANDARD_COMPETITION_CATEGORIES = [
-  { slug: "u5", name: "U5 — Under 5", ageBand: "Under 5", genderDivision: "", minAge: "0", maxAge: "4" },
-  { slug: "u7", name: "U7 — Under 7", ageBand: "Under 7", genderDivision: "", minAge: "0", maxAge: "6" },
-  { slug: "u9", name: "U9 — Under 9", ageBand: "Under 9", genderDivision: "", minAge: "0", maxAge: "8" },
-  { slug: "u11", name: "U11 — Under 11", ageBand: "Under 11", genderDivision: "", minAge: "0", maxAge: "10" },
-  { slug: "u13-boys", name: "U13 Boys", ageBand: "Under 13", genderDivision: "Boys", minAge: "0", maxAge: "12" },
-  { slug: "u13-girls", name: "U13 Girls", ageBand: "Under 13", genderDivision: "Girls", minAge: "0", maxAge: "12" },
-  { slug: "u15-boys", name: "U15 Boys", ageBand: "Under 15", genderDivision: "Boys", minAge: "0", maxAge: "14" },
-  { slug: "u15-girls", name: "U15 Girls", ageBand: "Under 15", genderDivision: "Girls", minAge: "0", maxAge: "14" },
-  { slug: "u18-boys", name: "U18 Boys", ageBand: "Under 18", genderDivision: "Boys", minAge: "0", maxAge: "17" },
-  { slug: "u18-girls", name: "U18 Girls", ageBand: "Under 18", genderDivision: "Girls", minAge: "0", maxAge: "17" },
+  { slug: "u6", name: "U6 — Under 6", ageBand: "Under 6", genderDivision: "", minAge: "0", maxAge: "6" },
+  { slug: "u7", name: "U7 — Under 7", ageBand: "Under 7", genderDivision: "", minAge: "7", maxAge: "7" },
+  { slug: "u9", name: "U9 — Under 9", ageBand: "Under 9", genderDivision: "", minAge: "8", maxAge: "9" },
+  { slug: "u11", name: "U11 — Under 11", ageBand: "Under 11", genderDivision: "", minAge: "10", maxAge: "11" },
+  { slug: "u13-boys", name: "U13 Boys", ageBand: "Under 13", genderDivision: "Boys", minAge: "12", maxAge: "13" },
+  { slug: "u13-girls", name: "U13 Girls", ageBand: "Under 13", genderDivision: "Girls", minAge: "12", maxAge: "13" },
+  { slug: "u15-boys", name: "U15 Boys", ageBand: "Under 15", genderDivision: "Boys", minAge: "14", maxAge: "15" },
+  { slug: "u15-girls", name: "U15 Girls", ageBand: "Under 15", genderDivision: "Girls", minAge: "14", maxAge: "15" },
+  { slug: "u17-boys", name: "U17 Boys", ageBand: "Under 17", genderDivision: "Boys", minAge: "16", maxAge: "17" },
+  { slug: "u17-girls", name: "U17 Girls", ageBand: "Under 17", genderDivision: "Girls", minAge: "16", maxAge: "17" },
+  { slug: "seniors-boys", name: "18+ Boys", ageBand: "18+", genderDivision: "Boys", minAge: "18", maxAge: "99" },
+  { slug: "seniors-girls", name: "18+ Girls", ageBand: "18+", genderDivision: "Girls", minAge: "18", maxAge: "99" },
 ] as const;
 
 export type SuperAdminDashboardProps = {

@@ -267,6 +267,7 @@ button:not(:disabled), a[href] { cursor: pointer; }
 .public-fixtures-summary { display: flex; align-items: end; justify-content: space-between; gap: 20px; padding: 21px; border: 1px solid #e3e4dc; border-radius: 9px; background: #f4f3eb; }
 .public-fixtures-summary h2 { margin: 7px 0 6px; color: #173f36; font-size: 24px; letter-spacing: -.045em; }
 .public-fixtures-summary p { margin: 0; color: #69766d; font-size: 12px; }
+.public-fixtures-summary-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: 0 0 auto; }
 .public-matchday-tabs { display: flex; gap: 7px; overflow-x: auto; padding: 4px 0 13px; border-bottom: 1px solid #e3e4dc; }
 .public-matchday-tabs button { flex: 0 0 auto; padding: 10px 14px; border: 1px solid #d9ded7; border-radius: 7px; color: #536057; background: #fffefa; font-size: 11px; font-weight: 700; cursor: pointer; }
 .public-matchday-tabs button.is-selected { border-color: #173f36; color: #fff; background: #173f36; }
@@ -349,6 +350,7 @@ button:not(:disabled), a[href] { cursor: pointer; }
   .fixture-status { text-align: left; }
   .public-stat-panels { grid-template-columns: 1fr; }
   .public-fixtures-summary { align-items: flex-start; flex-direction: column; }
+  .public-fixtures-summary-actions { justify-content: flex-start; }
   .public-fixture-filters { grid-template-columns: 1fr 1fr; }
   .public-match-card { grid-template-columns: 1fr; gap: 10px; }
   .public-match-time, .public-match-meta { display: flex; justify-content: space-between; text-align: left; }
@@ -403,6 +405,7 @@ button:not(:disabled), a[href] { cursor: pointer; }
   .registration-steps > div, .registration-steps > div:first-child { padding: 0 0 17px; border: 0; border-bottom: 1px solid #e3ebe5; }
   .registration-steps > div:last-child { padding-bottom: 0; border-bottom: 0; }
   .public-fixture-filters { grid-template-columns: 1fr; }
+  .public-fixtures-summary-actions { width: 100%; }
   .public-fixture-group-heading { align-items: flex-start; flex-direction: column; gap: 6px; }
   .public-match-card { padding: 15px 16px; }
   .public-match-teams { grid-template-columns: 1fr; gap: 6px; text-align: left; }
