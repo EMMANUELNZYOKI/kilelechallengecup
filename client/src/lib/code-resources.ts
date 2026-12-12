@@ -36,6 +36,22 @@ export const codeResources: CodeResource[] = [
     filePath: "/resources/tournament/kpc-football-rules-2027.pdf",
   },
   {
+    id: "kpc-tournament-handbook-2027",
+    title: "Tournament Handbook — KPC 2027",
+    description: "Practical guide to team preparation, accreditation, matchday operations, discipline, welfare, travel and communications.",
+    category: "Tournament Documents",
+    publishedAt: "2026-12-11",
+    filePath: "/resources/tournament/kpc-tournament-handbook-2027.pdf",
+  },
+  {
+    id: "kpc-safeguarding-policy-2027",
+    title: "Safeguarding Policy — KPC 2027",
+    description: "Child protection, welfare responsibilities, safe adult conduct and reporting guidance for everyone involved in KPC.",
+    category: "Tournament Documents",
+    publishedAt: "2026-12-11",
+    filePath: "/resources/tournament/kpc-safeguarding-policy-2027.pdf",
+  },
+  {
     id: "kilele-team-participation-agreement-2027",
     title: "Team Participation Agreement — KPC 2027",
     description: "Official participation agreement for teams entering the Kilele Challenge Cup 2027.",
@@ -44,12 +60,28 @@ export const codeResources: CodeResource[] = [
     filePath: "/resources/tournament/kilele-team-participation-agreement-2027.pdf",
   },
   {
+    id: "kcp-team-participation-agreement-2027",
+    title: "Team Participation Agreement — KCP 2027",
+    description: "Separate official KCP participation agreement for teams entering the Kilele Challenge Cup 2027.",
+    category: "Tournament Documents",
+    publishedAt: "2026-12-10",
+    filePath: "/resources/tournament/kpc-team-participation-agreement-2027.pdf",
+  },
+  {
     id: "kpc-participation-contact-acknowledgement-2027",
     title: "Participation Contract Acknowledgement Form",
     description: "One-page KPC acknowledgement and understanding form for team participation documentation.",
     category: "Team Documents",
     publishedAt: "2026-12-10",
     filePath: "/resources/team/kpc-participation-contact-acknowledgement-2027.pdf",
+  },
+  {
+    id: "kpc-team-player-forms-2027",
+    title: "Team & Player Forms — KPC 2027",
+    description: "Printable team registration, player consent, welfare, media preference and matchday incident forms for KPC 2027.",
+    category: "Team Documents",
+    publishedAt: "2026-12-11",
+    filePath: "/resources/team/kpc-team-player-forms-2027.pdf",
   },
   {
     id: "kpc-accommodation-policy-2027",
@@ -62,18 +94,12 @@ export const codeResources: CodeResource[] = [
 ];
 
 export const codeResourceComingSoon: Record<CodeResourceCategory, Array<{ title: string; description: string }>> = {
-  "Tournament Documents": [
-    { title: "Tournament Handbook", description: "Arrival, accreditation, venues, schedules and event services." },
-    { title: "Safeguarding Policy", description: "Child-protection procedures, reporting routes and welfare responsibilities." },
-  ],
+  "Tournament Documents": [],
   "Match Documents": [
     { title: "Fixtures & Event Schedule", description: "Official fixtures, venues, start times and match allocations." },
     { title: "Match-Day Sheets & Reports", description: "Match-day sheets and reporting templates for tournament operations." },
     { title: "Results & Standings", description: "Published results, standings and qualification status." },
   ],
-  "Team Documents": [
-    { title: "Team & Player Forms", description: "Team registration, player declaration, medical information and consent templates." },
-  ],
-  "Travel Documents": [
-  ],
+  "Team Documents": [],
+  "Travel Documents": [],
 };
